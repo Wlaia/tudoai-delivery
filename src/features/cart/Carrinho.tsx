@@ -122,7 +122,7 @@ function Pedido({ c }: { c: Catalog }) {
         {campo('whatsapp', 'WhatsApp', { type: 'tel', inputMode: 'tel', autoComplete: 'tel', placeholder: '(24) 99999-9999' })}
         <div className="grid gap-4 sm:grid-cols-2">
           {campo('date', 'Data do evento', { type: 'date', min: tomorrowISO() })}
-          {campo('time', 'Horário', { type: 'time' })}
+          {campo('time', 'Horário de início do evento', { type: 'time' })}
         </div>
         {isFutureDate(f.date) && !erros.date && (
           <p role="status" className="text-sm font-bold">{disp === null ? 'Conferindo disponibilidade…' : faltam.length ? 'Alguns itens não estão livres nessa data.' : 'Tudo livre nessa data! 🎉'}</p>
