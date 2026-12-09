@@ -1,0 +1,99 @@
+import { PGlite } from '@electric-sql/pglite'
+import { readFileSync } from 'node:fs'
+import { beforeAll, describe, expect, it } from 'vitest'
+
+const sql = (f: string) => readFileSync(new URL(`../../supabase/${f}`, import.meta.url), 'utf8')
+const ADMIN = '11111111-1111-1111-1111-111111111111'
+let db: PGlite
+
+const as = async (role: 'anon' | 'authenticated', uid: string | null = null) => {
+  await db.exec(`reset role; select set_config('request.uid', '${uid ?? ''}', false); set role ${role};`)
+}
+const book = (date: string, items: unknown, name = 'Maria Souza') =>
+  db.query<{ create_booking: string }>(
+    'select create_booking($1,$2,$3,$4,$5,null,30,$6,$7::jsonb) as t',
+    [name, '24999034081', date, '14:00', 'Rua A, 10', '', JSON.stringify(items)],
+  )
+const day = (n: number) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10)
+
+beforeAll(async () => {
+  db = new PGlite()
+  await db.exec(`
+    create role anon nologin; create role authenticated nologin;
+    create schema auth;
+    create function auth.uid() returns uuid language sql stable as
+      $$ select nullif(current_setting('request.uid', true), '')::uuid $$;
+    grant usage on schema auth, public to anon, authenticated;`)
+  for (const f of ['migrations/0001_schema.sql', 'migrations/0002_funcoes.sql', 'migrations/0003_rls.sql', 'seed.sql'])
+    await db.exec(sql(f))
+  // o Supabase concede isso por padrão; o RLS é que restringe
+  await db.exec('grant all on all tables in schema public to anon, authenticated')
+  await db.exec(`insert into admins values ('${ADMIN}')`)
+})
+
+const itemId = async (like: string) =>
+  (await db.query<{ id: string }>(`select id from items where name like '${like}%'`)).rows[0].id
+
+describe('banco', () => {
+  it('público lê catálogo mas não pedidos', async () => {
+    await as('anon')
+    expect((await db.query('select * from items')).rows.length).toBeGreaterThan(0)
+    expect((await db.query('select * from bookings')).rows.length).toBe(0)
+    expect((await db.query('select * from settings where key = \'pix_key\'')).rows.length).toBe(0)
+  })
+
+  it('cria pré-reserva, calcula total e consulta pelo token', async () => {
+    await as('anon')
+    const id = await itemId('Plataforma 360')
+    const { rows } = await book(day(10), [{ item_id: id, qty: 1 }])
+    const t = (rows[0] as any).t
+    const r = await db.query<{ j: any }>('select get_booking_by_token($1) as j', [t])
+    expect(r.rows[0].j.status).toBe('pendente')
+    expect(Number(r.rows[0].j.total)).toBe(100)
+    expect(Number(r.rows[0].j.deposit_amount)).toBe(30)
+  })
+
+  it('bloqueia reserva dupla quando o estoque acaba', async () => {
+    const id = await itemId('Carretinha')
+    const d = day(20)
+    await as('anon')
+    const a = (await book(d, [{ item_id: id, qty: 1 }])).rows[0] as any
+    const b = (await book(d, [{ item_id: id, qty: 1 }], 'Joana Lima')).rows[0] as any
+    // pendente não segura estoque; aceitar a primeira segura
+    await as('authenticated', ADMIN)
+    await db.query(`update bookings set status='aguardando_sinal' where token=$1`, [a.t])
+    // aceitar a segunda deve falhar
+    await expect(db.query(`update bookings set status='aguardando_sinal' where token=$1`, [b.t]))
+      .rejects.toThrow(/indisponivel/)
+    // e uma nova pré-reserva no mesmo dia também
+    await as('anon')
+    await expect(book(d, [{ item_id: id, qty: 1 }], 'Ana Paula')).rejects.toThrow(/indisponivel/)
+    const av = await db.query<{ available: number }>('select available from availability_for_date($1) a where a.item_id=$2', [d, id])
+    expect(av.rows[0].available).toBe(0)
+  })
+
+  it('rejeita data passada, whatsapp inválido e honeypot', async () => {
+    await as('anon')
+    const id = await itemId('Plataforma 360')
+    await expect(book(day(-1), [{ item_id: id, qty: 1 }])).rejects.toThrow(/data_invalida/)
+    await expect(db.query('select create_booking($1,$2,$3,$4,$5,null,1,$6,$7::jsonb)',
+      ['Maria', '123', day(5), '10:00', 'Rua', '', JSON.stringify([{ item_id: id, qty: 1 }])])).rejects.toThrow(/whatsapp_invalido/)
+    await expect(db.query('select create_booking($1,$2,$3,$4,$5,null,1,$6,$7::jsonb,$8)',
+      ['Maria', '24999034081', day(5), '10:00', 'Rua', '', JSON.stringify([{ item_id: id, qty: 1 }]), 'robo'])).rejects.toThrow(/invalido/)
+  })
+
+  it('pix_key só aparece depois de aceito; histórico é gravado', async () => {
+    await as('anon')
+    const id = await itemId('Futebol')
+    const t = ((await book(day(30), [{ item_id: id, qty: 1 }])).rows[0] as any).t
+    expect(((await db.query<{ j: any }>('select get_booking_by_token($1) as j', [t])).rows[0].j.pix_key)).toBeNull()
+    await as('authenticated', ADMIN)
+    await db.query(`update settings set value='chave@pix' where key='pix_key'`)
+    await db.query(`update bookings set status='aguardando_sinal' where token=$1`, [t])
+    await as('anon')
+    expect(((await db.query<{ j: any }>('select get_booking_by_token($1) as j', [t])).rows[0].j.pix_key)).toBe('chave@pix')
+    await as('authenticated', ADMIN)
+    const ev = await db.query(`select to_status from booking_events e join bookings b on b.id=e.booking_id where b.token=$1 order by e.created_at`, [t])
+    expect(ev.rows.map((r: any) => r.to_status)).toEqual(['pendente', 'aguardando_sinal'])
+  })
+})
