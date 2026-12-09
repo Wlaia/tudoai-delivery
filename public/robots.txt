@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /admin
 Disallow: /pedido/
-Sitemap: https://SEU-DOMINIO/sitemap.xml
+Sitemap: https://bemmequer.snappage.com.br/sitemap.xml
