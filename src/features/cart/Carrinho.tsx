@@ -1,0 +1,143 @@
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { ComCatalogo, Vazio } from '@/components/Estados'
+import { createBooking, friendlyError, loadAvailability } from '@/lib/api'
+import { brl, isFutureDate, isValidWhatsapp, tomorrowISO } from '@/lib/format'
+import { cartTotals, itemNeeds, unavailableItems } from '@/lib/pricing'
+import type { Catalog } from '@/types'
+import { useCart } from './CartContext'
+
+function Erro({ id, msg }: { id: string; msg?: string }) {
+  return msg ? <p id={id} role="alert" className="mt-1 text-sm font-bold text-coral" style={{ color: '#B3261E' }}>{msg}</p> : null
+}
+
+function Pedido({ c }: { c: Catalog }) {
+  const { lines, setQty, remove, clear } = useCart()
+  const nav = useNavigate()
+  const [f, setF] = useState({ name: '', whatsapp: '', date: '', time: '14:00', address: '', zoneId: '', guests: '', notes: '', website: '' })
+  const [erros, setErros] = useState<Record<string, string>>({})
+  const [envio, setEnvio] = useState<{ status: 'idle' | 'enviando'; erro?: string }>({ status: 'idle' })
+  const [disp, setDisp] = useState<Record<string, number> | null>(null)
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }))
+
+  useEffect(() => {
+    setDisp(null)
+    if (!isFutureDate(f.date)) return
+    let vivo = true
+    loadAvailability(f.date, c).then((d) => vivo && setDisp(d), () => vivo && setDisp(null))
+    return () => { vivo = false }
+  }, [f.date, c])
+
+  const zona = c.zones.find((z) => z.id === f.zoneId)
+  const pct = Number(c.settings.deposit_percent ?? 30)
+  const t = cartTotals(lines, zona?.fee ?? 0, pct)
+  const faltam = useMemo(() => disp ? unavailableItems(itemNeeds(lines, c.packages), disp) : [], [disp, lines, c.packages])
+  const nomeItem = (id: string) => c.items.find((i) => i.id === id)?.name ?? 'Item'
+  const linhaIndisp = (l: (typeof lines)[number]) => {
+    const ids = l.kind === 'item' ? [l.id] : (c.packages.find((p) => p.id === l.id)?.items.map((i) => i.item_id) ?? [])
+    return ids.filter((id) => faltam.includes(id)).map(nomeItem)
+  }
+
+  const enviar = async (e: FormEvent) => {
+    e.preventDefault()
+    const er: Record<string, string> = {}
+    if (f.name.trim().length < 2) er.name = 'Informe seu nome.'
+    if (!isValidWhatsapp(f.whatsapp)) er.whatsapp = 'Informe um WhatsApp válido com DDD. Ex.: (24) 99999-9999.'
+    if (!f.date) er.date = 'Escolha a data do evento.'
+    else if (!isFutureDate(f.date)) er.date = 'Escolha uma data a partir de amanhã.'
+    if (!f.time) er.time = 'Informe o horário.'
+    if (f.address.trim().length < 3) er.address = 'Informe o local ou bairro do evento.'
+    if (!f.zoneId) er.zoneId = 'Escolha a cidade/bairro para calcular o deslocamento.'
+    if (faltam.length) er.date = 'Há itens indisponíveis nessa data. Escolha outra data ou remova-os.'
+    setErros(er)
+    if (Object.keys(er).length) { document.getElementById(`campo-${Object.keys(er)[0]}`)?.focus(); return }
+    setEnvio({ status: 'enviando' })
+    try {
+      const token = await createBooking({ name: f.name.trim(), whatsapp: f.whatsapp, date: f.date, time: f.time, address: f.address.trim(),
+        zoneId: f.zoneId, guests: f.guests ? Number(f.guests) : null, notes: f.notes, lines, honeypot: f.website,
+        demoFee: zona?.fee ?? 0, demoDepositPercent: pct })
+      clear()
+      nav(`/pedido/${token}`, { state: { novo: true } })
+    } catch (err) { setEnvio({ status: 'idle', erro: friendlyError(err) }) }
+  }
+
+  if (!lines.length)
+    return <main className="mx-auto max-w-md px-5 py-16"><Vazio>Seu pedido está vazio. <Link to="/catalogo" className="font-bold text-laranja underline">Ver o catálogo</Link></Vazio></main>
+
+  const campo = (k: keyof typeof f, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
+    <div>
+      <label htmlFor={`campo-${k}`} className="block font-bold">{label}</label>
+      <input id={`campo-${k}`} className="campo" value={f[k]} onChange={set(k)} aria-invalid={!!erros[k]}
+        aria-describedby={erros[k] ? `erro-${k}` : undefined} {...props} />
+      <Erro id={`erro-${k}`} msg={erros[k]} />
+    </div>
+  )
+
+  return (
+    <main className="mx-auto max-w-3xl px-5 py-8">
+      <h1 className="text-3xl font-extrabold">Meu pedido</h1>
+      <ul className="mt-4 space-y-3">
+        {lines.map((l) => {
+          const x = linhaIndisp(l)
+          return (
+            <li key={l.kind + l.id} className="rounded-festa bg-white p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div><p className="font-bold">{l.name}</p><p className="text-laranja font-bold">{brl(l.price * l.qty)}</p></div>
+                <button className="min-h-[44px] px-2 font-bold underline" onClick={() => remove(l.kind, l.id)} aria-label={`Remover ${l.name}`}>Remover</button>
+              </div>
+              <div className="mt-2 flex items-center gap-2" role="group" aria-label={`Quantidade de ${l.name}`}>
+                <button className="h-11 w-11 rounded-full border-2 border-tinta/20 text-xl font-bold" aria-label="Diminuir" onClick={() => setQty(l.kind, l.id, l.qty - 1)}>−</button>
+                <span className="w-8 text-center font-bold" aria-live="polite">{l.qty}</span>
+                <button className="h-11 w-11 rounded-full border-2 border-tinta/20 text-xl font-bold" aria-label="Aumentar" onClick={() => setQty(l.kind, l.id, l.qty + 1)}>+</button>
+              </div>
+              {x.length > 0 && <p role="alert" className="mt-2 font-bold" style={{ color: '#B3261E' }}>Indisponível nessa data: {x.join(', ')}</p>}
+            </li>
+          )
+        })}
+      </ul>
+
+      <form onSubmit={enviar} noValidate className="mt-8 space-y-4">
+        <h2 className="text-2xl font-extrabold">Dados da festa</h2>
+        {campo('name', 'Seu nome', { autoComplete: 'name' })}
+        {campo('whatsapp', 'WhatsApp', { type: 'tel', inputMode: 'tel', autoComplete: 'tel', placeholder: '(24) 99999-9999' })}
+        <div className="grid gap-4 sm:grid-cols-2">
+          {campo('date', 'Data do evento', { type: 'date', min: tomorrowISO() })}
+          {campo('time', 'Horário', { type: 'time' })}
+        </div>
+        {isFutureDate(f.date) && !erros.date && (
+          <p role="status" className="text-sm font-bold">{disp === null ? 'Conferindo disponibilidade…' : faltam.length ? 'Alguns itens não estão livres nessa data.' : 'Tudo livre nessa data! 🎉'}</p>
+        )}
+        <div>
+          <label htmlFor="campo-zoneId" className="block font-bold">Cidade / bairro</label>
+          <select id="campo-zoneId" className="campo" value={f.zoneId} onChange={set('zoneId')} aria-invalid={!!erros.zoneId} aria-describedby={erros.zoneId ? 'erro-zoneId' : undefined}>
+            <option value="">Escolha…</option>
+            {c.zones.map((z) => <option key={z.id} value={z.id}>{z.city} — {z.name} ({z.fee ? brl(z.fee) : 'sem taxa'})</option>)}
+          </select>
+          <Erro id="erro-zoneId" msg={erros.zoneId} />
+        </div>
+        {campo('address', 'Endereço ou ponto de referência', { autoComplete: 'street-address' })}
+        {campo('guests', 'Número de convidados (opcional)', { type: 'number', inputMode: 'numeric', min: 1 })}
+        <div>
+          <label htmlFor="campo-notes" className="block font-bold">Observações (opcional)</label>
+          <textarea id="campo-notes" className="campo" rows={3} maxLength={1000} value={f.notes} onChange={set('notes')} />
+        </div>
+        {/* isca anti-robô: pessoas não veem nem preenchem */}
+        <div aria-hidden className="absolute -left-[9999px]"><label>Site<input tabIndex={-1} autoComplete="off" value={f.website} onChange={set('website')} /></label></div>
+
+        <dl className="space-y-1 rounded-festa bg-amarelo/30 p-5">
+          <div className="flex justify-between"><dt>Itens</dt><dd>{brl(t.items)}</dd></div>
+          <div className="flex justify-between"><dt>Deslocamento</dt><dd>{brl(t.fee)}</dd></div>
+          <div className="flex justify-between text-xl font-extrabold"><dt>Total estimado</dt><dd>{brl(t.total)}</dd></div>
+          <div className="flex justify-between text-sm"><dt>Sinal ({pct}%) após a aceitação</dt><dd>{brl(t.deposit)}</dd></div>
+        </dl>
+        <p className="text-sm text-tinta/70">Isto é uma pré-reserva: a data só é garantida depois que aceitarmos e o sinal for pago.</p>
+
+        {envio.erro && <p role="alert" className="font-bold" style={{ color: '#B3261E' }}>{envio.erro}</p>}
+        <button className="btn w-full disabled:opacity-60" disabled={envio.status === 'enviando'}>
+          {envio.status === 'enviando' ? 'Enviando…' : 'Enviar pré-reserva'}
+        </button>
+      </form>
+    </main>
+  )
+}
+export const Carrinho = () => <ComCatalogo>{(c) => <Pedido c={c} />}</ComCatalogo>

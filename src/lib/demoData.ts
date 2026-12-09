@@ -1,0 +1,41 @@
+import type { Catalog } from '@/types'
+
+/** Dados de EXEMPLO para rodar sem Supabase (espelha supabase/seed.sql). */
+const cat = (slug: string, name: string) => ({ id: `c-${slug}`, slug, name })
+const item = (id: string, c: string, name: string, short: string, from = false, stock = 1) => ({
+  id, category_id: `c-${c}`, name: `${name} (exemplo)`, short_description: short,
+  description: 'Item exemplo — edite a descrição pelo painel.', includes: ['Montagem', 'Equipe uniformizada'],
+  price: 100, price_from: from, stock, photos: [], is_example: true,
+})
+
+export const demoCatalog: Catalog = {
+  categories: [cat('brinquedos', 'Brinquedos'), cat('buffet', 'Buffet'), cat('doces-bolos', 'Doces e Bolos'),
+    cat('salgados', 'Salgados'), cat('producao', 'Produção')],
+  items: [
+    item('i1', 'brinquedos', 'Plataforma 360', 'Diversão para todas as idades'),
+    item('i2', 'brinquedos', 'Carretinha', 'Carretinha de brinquedos'),
+    item('i3', 'brinquedos', 'Futebol de sabão', 'Campo de sabão para a turma'),
+    item('i4', 'buffet', 'Buffet infantil', 'Buffet completo por convidado', true, 5),
+    item('i5', 'doces-bolos', 'Mesa de doces finos', 'Doces finos variados', true, 5),
+    item('i6', 'doces-bolos', 'Bolo decorado', 'Bolo sob encomenda', true, 5),
+    item('i7', 'salgados', 'Salgados', 'Cento de salgados', true, 5),
+    item('i8', 'producao', 'Produção de evento', 'Ambientação e decoração', true, 2),
+  ],
+  packages: [
+    { id: 'p1', name: 'Festa Completa (exemplo)', description: 'Brinquedos + buffet + doces. Pacote de exemplo.', price: 100, photo: null, featured: true, is_example: true,
+      items: [{ item_id: 'i1', qty: 1 }, { item_id: 'i4', qty: 1 }, { item_id: 'i5', qty: 1 }] },
+    { id: 'p2', name: 'Só brinquedos (exemplo)', description: 'Plataforma 360 + carretinha. Pacote de exemplo.', price: 100, photo: null, featured: true, is_example: true,
+      items: [{ item_id: 'i1', qty: 1 }, { item_id: 'i2', qty: 1 }] },
+    { id: 'p3', name: 'Mesa de doces (exemplo)', description: 'Doces finos + bolo. Pacote de exemplo.', price: 100, photo: null, featured: false, is_example: true,
+      items: [{ item_id: 'i5', qty: 1 }, { item_id: 'i6', qty: 1 }] },
+  ],
+  zones: [
+    { id: 'z1', name: 'Parque Mambucaba / Perequê (exemplo)', city: 'Angra dos Reis', fee: 0 },
+    { id: 'z2', name: 'Centro (exemplo)', city: 'Angra dos Reis', fee: 50 },
+    { id: 'z3', name: 'Centro (exemplo)', city: 'Paraty', fee: 80 },
+    { id: 'z4', name: 'Centro (exemplo)', city: 'Mangaratiba', fee: 100 },
+  ],
+  testimonials: [{ id: 't1', author: 'Cliente exemplo', body: 'Depoimento de exemplo — substitua pelos reais.' }],
+  settings: { whatsapp: '5524999034081', instagram: 'eventosbemmequer13', deposit_percent: '30',
+    address: 'Parque Mambucaba, Perequê, Angra dos Reis (RJ)', company_name: 'Bem Me Quer Festas e Eventos' },
+}

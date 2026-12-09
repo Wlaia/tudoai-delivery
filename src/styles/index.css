@@ -15,3 +15,10 @@ h1, h2, h3 { @apply font-titulo; }
 .btn { @apply inline-flex min-h-[44px] items-center justify-center rounded-full bg-laranja px-6 font-bold text-white transition active:scale-95 hover:brightness-110; }
 .btn-claro { @apply bg-amarelo text-tinta; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+.confete span { position: absolute; top: -12px; width: 9px; height: 14px; border-radius: 2px; animation: cai linear forwards; }
+@keyframes cai { to { transform: translateY(105vh) rotate(540deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .confete { display: none; } }
+.card-festa { @apply overflow-hidden rounded-festa bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md; }
+.campo { @apply mt-1 min-h-[44px] w-full rounded-xl border-2 border-tinta/20 bg-white px-3 py-2; }
+.campo:focus-visible { border-color: rgb(var(--laranja)); }

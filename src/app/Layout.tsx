@@ -1,0 +1,50 @@
+import { Link, NavLink, Outlet } from 'react-router-dom'
+import { useCart } from '@/features/cart/CartContext'
+import { useCatalogState } from '@/features/catalog/CatalogContext'
+import { isDemo } from '@/lib/api'
+import { waLink } from '@/lib/format'
+
+const nav = [{ to: '/catalogo', label: 'Catálogo' }, { to: '/pacotes', label: 'Pacotes' }]
+
+export function Layout() {
+  const { count } = useCart()
+  const { state } = useCatalogState()
+  const wa = state.status === 'ok' ? state.catalog.settings.whatsapp : '5524999034081'
+  const insta = state.status === 'ok' ? state.catalog.settings.instagram : 'eventosbemmequer13'
+  return (
+    <>
+      {isDemo && <p className="bg-tinta px-3 py-1 text-center text-sm text-creme">Modo demonstração — dados de exemplo</p>}
+      <header className="sticky top-0 z-40 border-b border-tinta/10 bg-creme/95 backdrop-blur">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-2">
+          <Link to="/" className="flex min-h-[44px] items-center gap-1 whitespace-nowrap font-titulo text-base font-extrabold min-[400px]:text-lg">
+            <span aria-hidden className="text-xl">🌼</span> Bem Me Quer
+          </Link>
+          <nav aria-label="Principal" className="flex items-center gap-1">
+            {nav.map((n) => (
+              <NavLink key={n.to} to={n.to}
+                className={({ isActive }) => `flex min-h-[44px] items-center rounded-full px-2 text-sm font-bold min-[400px]:px-3 min-[400px]:text-base ${isActive ? 'bg-amarelo' : ''}`}>
+                {n.label}
+              </NavLink>
+            ))}
+            <Link to="/carrinho" aria-label={`Meu pedido, ${count} itens`}
+              className="relative flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-laranja px-3 font-bold text-white">
+              <span aria-hidden>🛒</span>
+              {count > 0 && <span className="ml-1">{count}</span>}
+            </Link>
+          </nav>
+        </div>
+      </header>
+      <Outlet />
+      <footer className="mt-12 bg-tinta px-5 py-10 text-creme">
+        <div className="mx-auto max-w-5xl space-y-2">
+          <p className="font-titulo text-xl font-extrabold">Bem Me Quer Festas e Eventos</p>
+          <p>Parque Mambucaba, Perequê · Angra dos Reis (RJ)</p>
+          <p className="flex flex-wrap gap-x-6">
+            <a className="inline-flex min-h-[44px] items-center underline" href={waLink(wa, 'Olá! Vim pelo site.')}>WhatsApp</a>
+            <a className="inline-flex min-h-[44px] items-center underline" href={`https://instagram.com/${insta}`}>@{insta}</a>
+          </p>
+        </div>
+      </footer>
+    </>
+  )
+}

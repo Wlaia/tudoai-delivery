@@ -1,0 +1,92 @@
+import { useEffect, useState } from 'react'
+import { Link, useLocation, useParams } from 'react-router-dom'
+import { Carregando, Vazio } from '@/components/Estados'
+import { Confete } from '@/components/Confete'
+import { loadBooking } from '@/lib/api'
+import { brl, dateBR, waLink } from '@/lib/format'
+import { useCatalogState } from '@/features/catalog/CatalogContext'
+import type { BookingStatus, BookingView } from '@/types'
+
+const TEXTO: Record<BookingStatus, { t: string; d: string }> = {
+  pendente: { t: 'Pré-reserva enviada', d: 'Estamos analisando. Você receberá a resposta pelo WhatsApp e aqui nesta página.' },
+  aguardando_sinal: { t: 'Pedido aceito! Falta o sinal', d: 'Pague o sinal para garantir a sua data.' },
+  confirmado: { t: 'Reserva confirmada 🎉', d: 'Sua data está garantida. Nos vemos na festa!' },
+  realizado: { t: 'Evento realizado', d: 'Obrigada por festejar com a gente!' },
+  recusado: { t: 'Não conseguimos atender esse pedido', d: 'Veja o motivo abaixo e fale com a gente para ajustar.' },
+  cancelado: { t: 'Pedido cancelado', d: 'Se foi engano, chame no WhatsApp.' },
+}
+const ETAPAS: BookingStatus[] = ['pendente', 'aguardando_sinal', 'confirmado', 'realizado']
+
+export function Pedido() {
+  const { token = '' } = useParams()
+  const { state } = useLocation()
+  const cat = useCatalogState().state
+  const wa = cat.status === 'ok' ? cat.catalog.settings.whatsapp : '5524999034081'
+  const [b, setB] = useState<BookingView | null | undefined>(undefined)
+  const [copiado, setCopiado] = useState(false)
+
+  useEffect(() => {
+    let vivo = true
+    const buscar = () => loadBooking(token).then((v) => vivo && setB(v), () => vivo && setB((x) => x ?? null))
+    buscar()
+    const id = setInterval(buscar, 10000) // acompanha mudanças de status
+    return () => { vivo = false; clearInterval(id) }
+  }, [token])
+
+  if (b === undefined) return <Carregando />
+  if (b === null) return <main className="mx-auto max-w-md px-5 py-16"><Vazio>Pedido não encontrado. Confira o link ou <Link className="font-bold underline" to="/">volte ao início</Link>.</Vazio></main>
+
+  const tx = TEXTO[b.status]
+  const msg = `Olá! Acabei de fazer uma pré-reserva para ${dateBR(b.event_date)} às ${b.event_time.slice(0, 5)}.\n` +
+    b.items.map((i) => `• ${i.qty}x ${i.name}`).join('\n') + `\nTotal estimado: ${brl(b.total)}\nAcompanhar: ${location.href}`
+  const etapa = ETAPAS.indexOf(b.status)
+
+  return (
+    <main className="mx-auto max-w-2xl px-5 py-8">
+      {(state as { novo?: boolean } | null)?.novo && b.status === 'pendente' && <Confete />}
+      <p className="font-bold text-laranja">Olá, {b.customer_name.split(' ')[0]}!</p>
+      <h1 className="text-3xl font-extrabold" aria-live="polite">{tx.t}</h1>
+      <p className="mt-2">{tx.d}</p>
+
+      {etapa >= 0 && (
+        <ol className="mt-5 grid grid-cols-4 gap-1 text-center text-xs font-bold" aria-label="Etapas do pedido">
+          {ETAPAS.map((e, n) => (
+            <li key={e} aria-current={n === etapa ? 'step' : undefined} className={`rounded-full px-1 py-2 ${n <= etapa ? 'bg-laranja text-white' : 'bg-white'}`}>
+              {e === 'aguardando_sinal' ? 'Sinal' : e === 'pendente' ? 'Análise' : e === 'confirmado' ? 'Confirmado' : 'Realizado'}
+            </li>
+          ))}
+        </ol>
+      )}
+
+      {b.status === 'recusado' && b.decline_reason && <p className="mt-4 rounded-festa bg-white p-4"><b>Motivo:</b> {b.decline_reason}</p>}
+
+      {b.status === 'aguardando_sinal' && (
+        <section className="mt-6 rounded-festa bg-amarelo/40 p-5">
+          <h2 className="text-xl font-extrabold">Pagar o sinal: {brl(b.deposit_amount)}</h2>
+          {b.pix_key ? (
+            <>
+              <p className="mt-2">Chave Pix:</p>
+              <p className="break-all rounded-xl bg-white p-3 font-mono">{b.pix_key}</p>
+              <button className="btn mt-3" onClick={() => navigator.clipboard.writeText(b.pix_key!).then(() => setCopiado(true))}>{copiado ? 'Copiado!' : 'Copiar chave Pix'}</button>
+            </>
+          ) : <p className="mt-2">Chame a gente no WhatsApp para receber a chave Pix.</p>}
+          <p className="mt-3 text-sm">Depois do pagamento, a confirmação é feita por nós. Pode mandar o comprovante no WhatsApp.</p>
+        </section>
+      )}
+
+      <section className="mt-6 rounded-festa bg-white p-5">
+        <h2 className="text-xl font-extrabold">Resumo</h2>
+        <p className="mt-1">{dateBR(b.event_date)} às {b.event_time.slice(0, 5)} · {b.address}</p>
+        <ul className="mt-3 space-y-1">{b.items.map((i, n) => <li key={n} className="flex justify-between"><span>{i.qty}× {i.name}</span><span>{brl(i.unit_price * i.qty)}</span></li>)}</ul>
+        <p className="mt-2 flex justify-between"><span>Deslocamento</span><span>{brl(b.delivery_fee)}</span></p>
+        <p className="mt-1 flex justify-between text-lg font-extrabold"><span>Total</span><span>{brl(b.total)}</span></p>
+      </section>
+
+      <div className="mt-6 flex flex-wrap gap-3">
+        <a className="btn" href={waLink(wa, msg)}>Enviar no WhatsApp</a>
+        <Link className="btn btn-claro" to="/catalogo">Ver catálogo</Link>
+      </div>
+      <p className="mt-4 text-sm text-tinta/70">Guarde esta página: o link é só seu e mostra o status em tempo real.</p>
+    </main>
+  )
+}

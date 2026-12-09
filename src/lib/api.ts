@@ -1,0 +1,85 @@
+import { supabase } from './supabase'
+import { demoCatalog } from './demoData'
+import type { BookingInput, BookingView, Catalog, Item, Pkg } from '@/types'
+
+export const isDemo = !supabase
+
+const must = <T>(r: { data: T | null; error: { message: string } | null }): T => {
+  if (r.error) throw new Error(r.error.message)
+  return r.data as T
+}
+
+export async function loadCatalog(): Promise<Catalog> {
+  if (!supabase) return demoCatalog
+  const [cats, items, pkgs, zones, tests, sets] = await Promise.all([
+    supabase.from('categories').select('id,slug,name').order('sort_order'),
+    supabase.from('items').select('*').order('sort_order'),
+    supabase.from('packages').select('*, package_items(item_id, qty)').order('sort_order'),
+    supabase.from('delivery_zones').select('id,name,city,fee').order('city').order('name'),
+    supabase.from('testimonials').select('id,author,body').order('created_at', { ascending: false }),
+    supabase.from('settings').select('key,value'),
+  ])
+  return {
+    categories: must(cats),
+    items: must(items).map((i: Item) => ({ ...i, price: Number(i.price) })),
+    packages: must(pkgs).map((p: Pkg & { package_items: Pkg['items'] }) => ({ ...p, price: Number(p.price), items: p.package_items })),
+    zones: must(zones).map((z) => ({ ...z, fee: Number(z.fee) })),
+    testimonials: must(tests),
+    settings: Object.fromEntries(must(sets).map((s: { key: string; value: string }) => [s.key, s.value])),
+  }
+}
+
+/** item_id -> unidades livres na data */
+export async function loadAvailability(date: string, catalog: Catalog): Promise<Record<string, number>> {
+  if (!supabase) return Object.fromEntries(catalog.items.map((i) => [i.id, i.stock]))
+  const rows = must(await supabase.rpc('availability_for_date', { p_day: date })) as { item_id: string; available: number }[]
+  return Object.fromEntries(rows.map((r) => [r.item_id, r.available]))
+}
+
+const ERROS: Record<string, string> = {
+  nome_invalido: 'Informe seu nome.', whatsapp_invalido: 'WhatsApp inválido. Use DDD + número.',
+  data_invalida: 'Escolha uma data a partir de amanhã.', endereco_invalido: 'Informe o local ou bairro do evento.',
+  pedido_vazio: 'Seu pedido está vazio.', bairro_invalido: 'Bairro/cidade inválido.',
+  quantidade_invalida: 'Quantidade inválida.',
+}
+export const friendlyError = (e: unknown) => {
+  const m = e instanceof Error ? e.message : String(e)
+  const ind = m.match(/indisponivel:(.+)/)
+  if (ind) return `"${ind[1].trim()}" não está mais disponível nessa data. Escolha outra data ou remova o item.`
+  const key = Object.keys(ERROS).find((k) => m.includes(k))
+  return key ? ERROS[key] : 'Não foi possível enviar agora. Tente novamente ou chame no WhatsApp.'
+}
+
+export async function createBooking(b: BookingInput): Promise<string> {
+  const items = b.lines.map((l) => (l.kind === 'item' ? { item_id: l.id, qty: l.qty } : { package_id: l.id, qty: l.qty }))
+  if (!supabase) { // modo demonstração: guarda só neste navegador
+    const token = crypto.randomUUID().replace(/-/g, '')
+    const fee = b.demoFee ?? 0
+    const total = b.lines.reduce((s, l) => s + l.price * l.qty, 0) + fee
+    const view: BookingView = { status: 'pendente', event_date: b.date, event_time: b.time, address: b.address,
+      total, delivery_fee: fee, deposit_amount: Math.round(total * (b.demoDepositPercent ?? 30)) / 100, deposit_paid: false, decline_reason: null,
+      customer_name: b.name, pix_key: null, items: b.lines.map((l) => ({ name: l.name, qty: l.qty, unit_price: l.price })) }
+    localStorage.setItem(`demo-booking-${token}`, JSON.stringify(view))
+    return token
+  }
+  const r = await supabase.rpc('create_booking', {
+    p_name: b.name, p_whatsapp: b.whatsapp, p_date: b.date, p_time: b.time, p_address: b.address,
+    p_zone: b.zoneId, p_guests: b.guests, p_notes: b.notes, p_items: items, p_honeypot: b.honeypot,
+  })
+  return must(r) as string
+}
+
+export async function loadBooking(token: string): Promise<BookingView | null> {
+  if (!supabase) {
+    const raw = localStorage.getItem(`demo-booking-${token}`)
+    return raw ? JSON.parse(raw) : null
+  }
+  const v = must(await supabase.rpc('get_booking_by_token', { p_token: token })) as BookingView | null
+  return v ? { ...v, total: Number(v.total), delivery_fee: Number(v.delivery_fee), deposit_amount: Number(v.deposit_amount) } : null
+}
+
+export function photoUrl(path: string | null | undefined): string | null {
+  if (!path) return null
+  if (/^https?:/.test(path)) return path
+  return supabase ? supabase.storage.from('fotos').getPublicUrl(path).data.publicUrl : null
+}
