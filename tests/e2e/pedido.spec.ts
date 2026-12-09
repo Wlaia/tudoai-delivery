@@ -1,0 +1,58 @@
+import { expect, test, type Page } from '@playwright/test'
+
+/** A página não pode ter rolagem horizontal (cortaria conteúdo no celular). */
+const semRolagemLateral = async (page: Page) => {
+  const sobra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+  expect(sobra, 'rolagem horizontal').toBeLessThanOrEqual(0)
+}
+
+test('telas principais cabem na largura do celular', async ({ page }) => {
+  for (const rota of ['/', '/catalogo', '/pacotes', '/carrinho']) {
+    await page.goto(rota)
+    await expect(page.locator('main')).toBeVisible()
+    await semRolagemLateral(page)
+  }
+})
+
+test('cliente escolhe itens e envia a pré-reserva', async ({ page }) => {
+  await page.goto('/')
+  // menu hambúrguer → catálogo
+  await page.getByRole('button', { name: 'Abrir menu' }).click()
+  await page.getByRole('link', { name: 'Catálogo' }).click()
+  await expect(page.getByRole('heading', { name: 'Catálogo' })).toBeVisible()
+
+  // filtro por categoria pelo menu
+  await page.getByRole('button', { name: /Categorias/ }).click()
+  await page.getByRole('menuitem', { name: 'Brinquedos' }).click()
+  await expect(page.getByText('Plataforma 360', { exact: false }).first()).toBeVisible()
+
+  // item → adicionar ao pedido
+  await page.getByText('Plataforma 360', { exact: false }).first().click()
+  await page.getByRole('button', { name: 'Adicionar ao pedido' }).click()
+  await expect(page.getByText('Adicionado!')).toBeVisible()
+  await page.getByRole('link', { name: 'Ver meu pedido' }).click()
+  await semRolagemLateral(page)
+
+  // validação: enviar vazio mostra os erros e não segue
+  await page.getByRole('button', { name: 'Enviar pré-reserva' }).click()
+  await expect(page.getByText('Informe seu nome.')).toBeVisible()
+
+  // preenche e envia
+  const amanha = new Date(); amanha.setDate(amanha.getDate() + 30)
+  const data = amanha.toISOString().slice(0, 10)
+  await page.getByLabel('Seu nome').fill('Maria Teste')
+  await page.getByLabel('WhatsApp').fill('24999990000')
+  await page.getByLabel('Data do evento').fill(data)
+  await page.getByLabel('Cidade / bairro').selectOption({ index: 1 })
+  await page.getByLabel('Endereço ou ponto de referência').fill('Rua das Flores, 10')
+  await page.getByRole('button', { name: 'Enviar pré-reserva' }).click()
+
+  await expect(page).toHaveURL(/\/pedido\//)
+  await expect(page.getByText('Olá, Maria!')).toBeVisible()
+  await semRolagemLateral(page)
+})
+
+test('painel exige login', async ({ page }) => {
+  await page.goto('/admin')
+  await expect(page.locator('body')).toContainText(/Supabase|Entrar|configurad/i)
+})
