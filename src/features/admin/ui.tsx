@@ -10,8 +10,8 @@ const COR: Record<BookingStatus, string> = {
 }
 /** Cores dos 3 status ativos (mesmas do selo): amarelo = pendente, coral = aguardando sinal, verde = confirmado. */
 export const COR_STATUS = COR
-export const Selo = ({ s }: { s: BookingStatus }) => (
-  <span className={`inline-block rounded-full px-3 py-1 text-sm font-bold ${COR[s]}`}>{ROTULO[s]}</span>
+export const Selo = ({ s, pequeno = false }: { s: BookingStatus; pequeno?: boolean }) => (
+  <span className={`inline-block shrink-0 rounded-full font-bold ${pequeno ? 'px-2 py-0.5 text-xs' : 'px-3 py-1 text-sm'} ${COR[s]}`}>{ROTULO[s]}</span>
 )
 export const Titulo = ({ children }: { children: React.ReactNode }) => <h1 className="mb-4 text-2xl font-extrabold">{children}</h1>
 export const Falha = ({ onRetry }: { onRetry: () => void }) => (

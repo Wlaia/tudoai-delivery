@@ -15,50 +15,66 @@ const ABAS: { k: string; t: string; f: (s: BookingStatus) => boolean }[] = [
   { k: 'todos', t: 'Todos', f: () => true },
 ]
 
-export function CartaoPedido({ b, onChanged }: { b: AdminBooking; onChanged: () => void }) {
+type Vista = 'lista' | 'cards' | 'calendario'
+const VISTAS: [Vista, string][] = [['lista', '☰ Lista'], ['cards', '▦ Cards'], ['calendario', '📅 Calendário']]
+const CHAVE_VISTA = 'bmq-vista-pedidos'
+const vistaSalva = (): Vista => {
+  try { const v = localStorage.getItem(CHAVE_VISTA); return VISTAS.some(([k]) => k === v) ? v as Vista : 'lista' } catch { return 'lista' }
+}
+
+export function CartaoPedido({ b, onChanged, quadrado = false }: { b: AdminBooking; onChanged: () => void; quadrado?: boolean }) {
+  const itens = b.booking_items.map((i) => `${i.qty}× ${i.name.replace(' (exemplo)', '')}`).join(', ')
   return (
-    <article className="rounded-festa bg-white p-4 shadow-sm">
-      <div className="flex items-start justify-between gap-2">
-        <Link to={`/admin/pedidos/${b.id}`} className="block min-h-[44px] flex-1">
-          <p className="text-lg font-extrabold">{b.customers.name}</p>
-          <p className="font-bold text-laranja">{dateBR(b.event_date)} às {b.event_time.slice(0, 5)}</p>
-        </Link>
-        <Selo s={b.status} />
-      </div>
-      <p className="mt-1 text-sm">{b.booking_items.map((i) => `${i.qty}× ${i.name}`).join(', ')}</p>
-      <p className="mt-1 font-bold">{brl(b.total)}</p>
-      <div className="mt-3"><AcoesPedido b={b} onChanged={onChanged} /></div>
+    <article className={`rounded-2xl bg-white p-3 shadow-sm ${quadrado ? 'flex h-full min-h-[10.5rem] flex-col' : ''}`}>
+      <Link to={`/admin/pedidos/${b.id}`} className={`block ${quadrado ? 'flex-1' : ''}`}>
+        <div className={`flex gap-2 ${quadrado ? 'flex-col items-start gap-1' : 'items-center justify-between'}`}>
+          {quadrado && <Selo s={b.status} pequeno />}
+          <p className="min-w-0 max-w-full truncate font-extrabold">{b.customers.name}</p>
+          {!quadrado && <Selo s={b.status} pequeno />}
+        </div>
+        <div className={quadrado ? '' : 'flex items-baseline justify-between gap-2'}>
+          <p className="text-sm font-bold text-laranja">{dateBR(b.event_date)} · {b.event_time.slice(0, 5)}</p>
+          <p className="text-sm font-extrabold">{brl(b.total)}</p>
+        </div>
+        <p className={`text-xs text-tinta/70 ${quadrado ? 'line-clamp-2' : 'truncate'}`}>{itens}</p>
+      </Link>
+      <div className="mt-2 empty:hidden"><AcoesPedido b={b} onChanged={onChanged} compacto /></div>
     </article>
   )
 }
 
 export function Pedidos() {
   const [aba, setAba] = useState('pend')
-  const [vista, setVista] = useState<'lista' | 'calendario'>('lista')
+  const [vista, setVista] = useState<Vista>(vistaSalva)
+  const trocar = (v: Vista) => { setVista(v); try { localStorage.setItem(CHAVE_VISTA, v) } catch { /* modo privado */ } }
+  const lendo = vista !== 'calendario'
   const r = useAsync(listBookings)
   const f = ABAS.find((a) => a.k === aba)!.f
   return (
     <>
       <Titulo>Pedidos</Titulo>
-      <div role="group" aria-label="Forma de ver os pedidos" className="mb-3 grid grid-cols-2 gap-2">
-        {([['lista', 'Lista'], ['calendario', 'Calendário']] as const).map(([k, t]) => (
-          <button key={k} aria-pressed={vista === k} onClick={() => setVista(k)}
-            className={`min-h-[48px] rounded-full border-2 font-bold ${vista === k ? 'border-tinta bg-tinta text-creme' : 'border-tinta/20 bg-white'}`}>{t}</button>
+      <div role="group" aria-label="Forma de ver os pedidos" className="mb-2 grid grid-cols-3 gap-1 rounded-full bg-white p-1">
+        {VISTAS.map(([k, t]) => (
+          <button key={k} aria-pressed={vista === k} onClick={() => trocar(k)}
+            className={`min-h-[36px] rounded-full text-sm font-bold ${vista === k ? 'bg-tinta text-creme' : ''}`}>{t}</button>
         ))}
       </div>
       {vista === 'calendario' && (r.status === 'ok' ? <CalendarioPedidos bookings={r.data} /> : r.status === 'error' ? <Falha onRetry={r.recarregar} /> : <Carregando />)}
-      {vista === 'lista' && <div role="tablist" aria-label="Filtrar pedidos" className="mb-4 flex gap-2 overflow-x-auto pb-1">
+      {lendo && <div role="tablist" aria-label="Filtrar pedidos" className="mb-3 flex gap-1.5 overflow-x-auto pb-1">
         {ABAS.map((a) => (
           <button key={a.k} role="tab" aria-selected={aba === a.k} onClick={() => setAba(a.k)}
-            className={`min-h-[44px] shrink-0 rounded-full border-2 px-4 font-bold ${aba === a.k ? 'border-laranja bg-laranja text-white' : 'border-tinta/20 bg-white'}`}>{a.t}</button>
+            className={`min-h-[36px] shrink-0 rounded-full border-2 px-3 text-sm font-bold ${aba === a.k ? 'border-laranja bg-laranja text-white' : 'border-tinta/20 bg-white'}`}>{a.t}</button>
         ))}
       </div>}
-      {vista === 'lista' && r.status === 'loading' && <Carregando />}
-      {vista === 'lista' && r.status === 'error' && <Falha onRetry={r.recarregar} />}
-      {vista === 'lista' && r.status === 'ok' && (() => {
+      {lendo && r.status === 'loading' && <Carregando />}
+      {lendo && r.status === 'error' && <Falha onRetry={r.recarregar} />}
+      {lendo && r.status === 'ok' && (() => {
         const lista = r.data.filter((b) => f(b.status))
         return lista.length === 0 ? <p className="rounded-festa bg-white p-6 text-center">Nenhum pedido aqui.</p>
-          : <ul className="space-y-3">{lista.map((b) => <li key={b.id}><CartaoPedido b={b} onChanged={r.recarregar} /></li>)}</ul>
+          : <ul className={vista === 'cards' ? 'grid grid-cols-2 gap-2 lg:grid-cols-3' : 'space-y-2'}>
+              {/* ao abrir o formulário de recusa, o card ocupa a linha inteira */}
+              {lista.map((b) => <li key={b.id} className="min-w-0 has-[textarea]:col-span-full"><CartaoPedido b={b} onChanged={r.recarregar} quadrado={vista === 'cards'} /></li>)}
+            </ul>
       })()}
     </>
   )

@@ -5,7 +5,7 @@ import { adminFriendly, patchBooking, type AdminBooking } from './adminApi'
 import { useConfig } from './useConfig'
 
 /** Botões de ação conforme o status. Para WhatsApp usa <a> (celulares bloqueiam janela aberta após await). */
-export function AcoesPedido({ b, onChanged }: { b: AdminBooking; onChanged: () => void }) {
+export function AcoesPedido({ b, onChanged, compacto = false }: { b: AdminBooking; onChanged: () => void; compacto?: boolean }) {
   const { settings, templates } = useConfig()
   const [recusando, setRecusando] = useState(false)
   const [motivo, setMotivo] = useState('')
@@ -24,12 +24,14 @@ export function AcoesPedido({ b, onChanged }: { b: AdminBooking; onChanged: () =
   }
   const confirmar = (msg: string, fn: () => void) => { if (window.confirm(msg)) fn() }
 
-  const bt = 'btn w-full disabled:opacity-60'
-  const sec = 'btn btn-claro w-full'
-  const zap = (rotulo: string, modelo: string, reason?: string) => <a className={sec} href={mensagem(modelo, reason)}>{rotulo}</a>
+  // compacto (lista e cards): botões pequenos lado a lado; o resto fica no detalhe do pedido.
+  const peq = 'inline-flex min-h-[40px] flex-1 items-center justify-center rounded-full px-3 text-center text-sm font-bold leading-tight'
+  const bt = compacto ? `${peq} bg-laranja text-white disabled:opacity-60` : 'btn w-full disabled:opacity-60'
+  const sec = compacto ? `${peq} border-2 border-tinta/20 bg-white` : 'btn btn-claro w-full'
+  const zap = (rotulo: string, modelo: string, reason?: string, curto = rotulo) => <a className={sec} href={mensagem(modelo, reason)}>{compacto ? curto : rotulo}</a>
 
   return (
-    <div className="space-y-2">
+    <div className={compacto && !recusando ? 'flex flex-wrap gap-1.5' : 'space-y-2'}>
       {erro && <p role="alert" className="font-bold" style={{ color: '#B3261E' }}>{erro}</p>}
       {b.status === 'pendente' && !recusando && (
         <>
@@ -52,23 +54,23 @@ export function AcoesPedido({ b, onChanged }: { b: AdminBooking; onChanged: () =
       )}
       {b.status === 'aguardando_sinal' && (
         <>
-          {zap('Enviar pedido de sinal no WhatsApp', 'pedido_sinal')}
+          {zap('Enviar pedido de sinal no WhatsApp', 'pedido_sinal', undefined, 'Pedir sinal')}
           <button className={bt} disabled={ocupado}
             onClick={() => confirmar('Marcar o sinal como recebido e confirmar a reserva?', () => mudar({ status: 'confirmado', deposit_paid: true, deposit_paid_at: new Date().toISOString() }))}>
-            Marcar sinal recebido
+            {compacto ? 'Sinal recebido' : 'Marcar sinal recebido'}
           </button>
         </>
       )}
       {b.status === 'confirmado' && (
         <>
-          {zap('Enviar confirmação no WhatsApp', 'confirmacao')}
-          {zap('Enviar lembrete no WhatsApp', 'lembrete')}
-          <button className={bt} disabled={ocupado} onClick={() => mudar({ status: 'realizado' })}>Marcar como realizado</button>
+          {!compacto && zap('Enviar confirmação no WhatsApp', 'confirmacao')}
+          {zap('Enviar lembrete no WhatsApp', 'lembrete', undefined, 'Lembrete')}
+          <button className={bt} disabled={ocupado} onClick={() => mudar({ status: 'realizado' })}>{compacto ? 'Realizado' : 'Marcar como realizado'}</button>
         </>
       )}
-      {b.status === 'realizado' && zap('Enviar agradecimento no WhatsApp', 'agradecimento')}
-      {b.status === 'recusado' && zap('Avisar a cliente no WhatsApp', 'recusa', b.decline_reason ?? undefined)}
-      {(b.status === 'aguardando_sinal' || b.status === 'confirmado') && (
+      {b.status === 'realizado' && zap('Enviar agradecimento no WhatsApp', 'agradecimento', undefined, 'Agradecer')}
+      {b.status === 'recusado' && zap('Avisar a cliente no WhatsApp', 'recusa', b.decline_reason ?? undefined, 'Avisar')}
+      {!compacto && (b.status === 'aguardando_sinal' || b.status === 'confirmado') && (
         <button className="min-h-[44px] w-full font-bold underline" disabled={ocupado}
           onClick={() => confirmar('Cancelar este pedido? A data será liberada.', () => mudar({ status: 'cancelado' }))}>Cancelar pedido</button>
       )}
