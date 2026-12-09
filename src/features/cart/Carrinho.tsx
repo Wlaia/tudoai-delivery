@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ComCatalogo, Vazio } from '@/components/Estados'
+import { buscarCep, formatarEndereco, maskCep, zonaDoEndereco } from '@/lib/cep'
 import { createBooking, friendlyError, loadAvailability } from '@/lib/api'
 import { brl, isFutureDate, isValidWhatsapp, tomorrowISO } from '@/lib/format'
 import { cartTotals, itemNeeds, unavailableItems } from '@/lib/pricing'
@@ -14,7 +15,8 @@ function Erro({ id, msg }: { id: string; msg?: string }) {
 function Pedido({ c }: { c: Catalog }) {
   const { lines, setQty, remove, clear } = useCart()
   const nav = useNavigate()
-  const [f, setF] = useState({ name: '', whatsapp: '', date: '', time: '14:00', address: '', zoneId: '', guests: '', notes: '', website: '' })
+  const [f, setF] = useState({ name: '', whatsapp: '', date: '', time: '14:00', address: '', zoneId: '', guests: '', notes: '', website: '', cep: '' })
+  const [cepMsg, setCepMsg] = useState('')
   const [erros, setErros] = useState<Record<string, string>>({})
   const [envio, setEnvio] = useState<{ status: 'idle' | 'enviando'; erro?: string }>({ status: 'idle' })
   const [disp, setDisp] = useState<Record<string, number> | null>(null)
@@ -27,6 +29,24 @@ function Pedido({ c }: { c: Catalog }) {
     loadAvailability(f.date, c).then((d) => vivo && setDisp(d), () => vivo && setDisp(null))
     return () => { vivo = false }
   }, [f.date, c])
+
+  const aoDigitarCep = async (e: { target: { value: string } }) => {
+    const v = maskCep(e.target.value)
+    setF((s) => ({ ...s, cep: v }))
+    setCepMsg('')
+    if (v.replace(/\D/g, '').length !== 8) return
+    setCepMsg('Buscando endereço…')
+    try {
+      const end = await buscarCep(v)
+      if (!end) return setCepMsg('CEP não encontrado. Preencha o endereço manualmente.')
+      const z = zonaDoEndereco(c.zones, end)
+      setF((s) => ({ ...s, address: formatarEndereco(end) + ', nº ', zoneId: z?.id ?? s.zoneId }))
+      setErros((er) => ({ ...er, address: '', zoneId: z ? '' : er.zoneId }))
+      setCepMsg(z ? 'Endereço e bairro preenchidos. Complete com o número.' : 'Endereço preenchido. Escolha o bairro e complete com o número.')
+      const el = document.getElementById('campo-address') as HTMLInputElement | null
+      el?.focus(); setTimeout(() => el?.setSelectionRange(el.value.length, el.value.length), 0)
+    } catch { setCepMsg('Não consegui buscar o CEP agora. Preencha o endereço manualmente.') }
+  }
 
   const zona = c.zones.find((z) => z.id === f.zoneId)
   const pct = Number(c.settings.deposit_percent ?? 30)
@@ -114,6 +134,11 @@ function Pedido({ c }: { c: Catalog }) {
             {c.zones.map((z) => <option key={z.id} value={z.id}>{z.city} — {z.name} ({z.fee ? brl(z.fee) : 'sem taxa'})</option>)}
           </select>
           <Erro id="erro-zoneId" msg={erros.zoneId} />
+        </div>
+        <div>
+          <label htmlFor="campo-cep" className="block font-bold">CEP (preenche o endereço sozinho)</label>
+          <input id="campo-cep" className="campo" value={f.cep} onChange={aoDigitarCep} inputMode="numeric" autoComplete="postal-code" placeholder="00000-000" maxLength={9} />
+          <p role="status" className="mt-1 text-sm font-bold">{cepMsg}</p>
         </div>
         {campo('address', 'Endereço ou ponto de referência', { autoComplete: 'street-address' })}
         {campo('guests', 'Número de convidados (opcional)', { type: 'number', inputMode: 'numeric', min: 1 })}
