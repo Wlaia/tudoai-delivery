@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { brl, dateBR } from '@/lib/format'
 import { listBookings, type AdminBooking } from './adminApi'
 import { AcoesPedido } from './AcoesPedido'
+import { CalendarioPedidos } from './CalendarioPedidos'
 import { Carregando, Falha, Selo, Titulo } from './ui'
 import { useAsync } from './useAsync'
 import type { BookingStatus } from '@/types'
@@ -33,20 +34,28 @@ export function CartaoPedido({ b, onChanged }: { b: AdminBooking; onChanged: () 
 
 export function Pedidos() {
   const [aba, setAba] = useState('pend')
+  const [vista, setVista] = useState<'lista' | 'calendario'>('lista')
   const r = useAsync(listBookings)
   const f = ABAS.find((a) => a.k === aba)!.f
   return (
     <>
       <Titulo>Pedidos</Titulo>
-      <div role="tablist" aria-label="Filtrar pedidos" className="mb-4 flex gap-2 overflow-x-auto pb-1">
+      <div role="group" aria-label="Forma de ver os pedidos" className="mb-3 grid grid-cols-2 gap-2">
+        {([['lista', 'Lista'], ['calendario', 'Calendário']] as const).map(([k, t]) => (
+          <button key={k} aria-pressed={vista === k} onClick={() => setVista(k)}
+            className={`min-h-[48px] rounded-full border-2 font-bold ${vista === k ? 'border-tinta bg-tinta text-creme' : 'border-tinta/20 bg-white'}`}>{t}</button>
+        ))}
+      </div>
+      {vista === 'calendario' && (r.status === 'ok' ? <CalendarioPedidos bookings={r.data} /> : r.status === 'error' ? <Falha onRetry={r.recarregar} /> : <Carregando />)}
+      {vista === 'lista' && <div role="tablist" aria-label="Filtrar pedidos" className="mb-4 flex gap-2 overflow-x-auto pb-1">
         {ABAS.map((a) => (
           <button key={a.k} role="tab" aria-selected={aba === a.k} onClick={() => setAba(a.k)}
             className={`min-h-[44px] shrink-0 rounded-full border-2 px-4 font-bold ${aba === a.k ? 'border-laranja bg-laranja text-white' : 'border-tinta/20 bg-white'}`}>{a.t}</button>
         ))}
-      </div>
-      {r.status === 'loading' && <Carregando />}
-      {r.status === 'error' && <Falha onRetry={r.recarregar} />}
-      {r.status === 'ok' && (() => {
+      </div>}
+      {vista === 'lista' && r.status === 'loading' && <Carregando />}
+      {vista === 'lista' && r.status === 'error' && <Falha onRetry={r.recarregar} />}
+      {vista === 'lista' && r.status === 'ok' && (() => {
         const lista = r.data.filter((b) => f(b.status))
         return lista.length === 0 ? <p className="rounded-festa bg-white p-6 text-center">Nenhum pedido aqui.</p>
           : <ul className="space-y-3">{lista.map((b) => <li key={b.id}><CartaoPedido b={b} onChanged={r.recarregar} /></li>)}</ul>

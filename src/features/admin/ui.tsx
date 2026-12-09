@@ -5,9 +5,11 @@ export const ROTULO: Record<BookingStatus, string> = {
   realizado: 'Realizado', recusado: 'Recusado', cancelado: 'Cancelado',
 }
 const COR: Record<BookingStatus, string> = {
-  pendente: 'bg-amarelo text-tinta', aguardando_sinal: 'bg-coral/25 text-tinta', confirmado: 'bg-tinta text-creme',
+  pendente: 'bg-amarelo text-tinta', aguardando_sinal: 'bg-coral text-tinta', confirmado: 'bg-[#2F7D4F] text-white',
   realizado: 'bg-white text-tinta border border-tinta/30', recusado: 'bg-white text-tinta line-through', cancelado: 'bg-white text-tinta line-through',
 }
+/** Cores dos 3 status ativos (mesmas do selo): amarelo = pendente, coral = aguardando sinal, verde = confirmado. */
+export const COR_STATUS = COR
 export const Selo = ({ s }: { s: BookingStatus }) => (
   <span className={`inline-block rounded-full px-3 py-1 text-sm font-bold ${COR[s]}`}>{ROTULO[s]}</span>
 )
