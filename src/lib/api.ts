@@ -49,9 +49,9 @@ export const friendlyError = (e: unknown) => {
   const m = e instanceof Error ? e.message : String(e)
   const ind = m.match(/indisponivel:(.+)/)
   if (ind) return `"${ind[1].trim()}" não está mais disponível nessa data. Escolha outra data ou remova o item.`
-  if (m.includes('tempo_esgotado')) return 'A conexão do aparelho não respondeu. Seus dados continuam aqui: toque em "Enviar pré-reserva" de novo.'
+  if (m.includes('tempo_esgotado')) return 'A conexão do aparelho não respondeu (código T20). Seus dados continuam aqui: toque em "Enviar pré-reserva" de novo.'
   const key = Object.keys(ERROS).find((k) => m.includes(k))
-  return key ? ERROS[key] : 'Não foi possível enviar agora. Tente novamente ou chame no WhatsApp.'
+  return key ? ERROS[key] : `Não foi possível enviar agora. Tente novamente ou chame no WhatsApp. (código: ${m.slice(0, 60)})`
 }
 
 export async function createBooking(b: BookingInput): Promise<string> {
@@ -66,12 +66,20 @@ export async function createBooking(b: BookingInput): Promise<string> {
     localStorage.setItem(`demo-booking-${token}`, JSON.stringify(view))
     return token
   }
-  const banco = supabase
-  const r = await comLimite((sinal) => banco.rpc('create_booking', {
-    p_name: b.name, p_whatsapp: b.whatsapp, p_date: b.date, p_time: b.time, p_address: b.address,
-    p_zone: b.zoneId, p_guests: b.guests, p_notes: b.notes, p_items: items, p_honeypot: b.honeypot,
-  }).abortSignal(sinal), 20000)
-  return must(r) as string
+  // fetch direto (sem a biblioteca) e, no site publicado, pelo próprio domínio: o nginx repassa ao banco.
+  const pelo_site = import.meta.env.VITE_ENVIO_PELO_SITE === 'true'
+  const url = pelo_site ? '/envio/pedido' : `${import.meta.env.VITE_SUPABASE_URL}/rest/v1/rpc/create_booking`
+  const resp = await comLimite((signal) => fetch(url, {
+    method: 'POST', signal, cache: 'no-store',
+    headers: { apikey: import.meta.env.VITE_SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      p_name: b.name, p_whatsapp: b.whatsapp, p_date: b.date, p_time: b.time, p_address: b.address,
+      p_zone: b.zoneId, p_guests: b.guests, p_notes: b.notes, p_items: items, p_honeypot: b.honeypot,
+    }),
+  }).then(async (r) => ({ ok: r.ok, status: r.status, dados: await r.json().catch(() => null) })), 20000)
+  if (!resp.ok) throw new Error(resp.dados?.message ?? `http_${resp.status}`)
+  if (typeof resp.dados !== 'string') throw new Error(`resposta_estranha_${resp.status}`)
+  return resp.dados
 }
 
 export async function loadBooking(token: string): Promise<BookingView | null> {
