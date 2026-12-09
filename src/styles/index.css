@@ -1,0 +1,17 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --creme: 255 248 236;
+  --laranja: 217 83 8;   /* AA sobre creme */
+  --amarelo: 250 190 40;
+  --coral: 240 98 82;
+  --tinta: 42 28 20;
+}
+body { @apply bg-creme font-corpo text-tinta antialiased; }
+h1, h2, h3 { @apply font-titulo; }
+:focus-visible { outline: 3px solid rgb(var(--tinta)); outline-offset: 2px; }
+.btn { @apply inline-flex min-h-[44px] items-center justify-center rounded-full bg-laranja px-6 font-bold text-white transition active:scale-95 hover:brightness-110; }
+.btn-claro { @apply bg-amarelo text-tinta; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
