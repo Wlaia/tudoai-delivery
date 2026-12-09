@@ -15,6 +15,8 @@ test('telas principais cabem na largura do celular', async ({ page }) => {
 })
 
 test('cliente escolhe itens e envia a pré-reserva', async ({ page }) => {
+  // ViaCEP simulado: o teste não depende da internet
+  await page.route('https://viacep.com.br/**', (r) => r.fulfill({ json: { logradouro: 'Rua da Horta', bairro: 'Parque Mambucaba', localidade: 'Angra dos Reis', uf: 'RJ' } }))
   await page.goto('/')
   // menu hambúrguer → catálogo
   await page.getByRole('button', { name: 'Abrir menu' }).click()
@@ -43,7 +45,8 @@ test('cliente escolhe itens e envia a pré-reserva', async ({ page }) => {
   await page.getByLabel('Seu nome').fill('Maria Teste')
   await page.getByLabel('WhatsApp').fill('24999990000')
   await page.getByLabel('Data do evento').fill(data)
-  await page.getByLabel('Cidade / bairro').selectOption({ index: 1 })
+  await page.getByLabel('CEP (preenche o endereço sozinho)').fill('23954000')
+  await expect(page.getByText('Taxa de deslocamento:')).toBeVisible({ timeout: 10_000 })
   await page.getByLabel('Endereço ou ponto de referência').fill('Rua das Flores, 10')
   await page.getByRole('button', { name: 'Enviar pré-reserva' }).click()
 

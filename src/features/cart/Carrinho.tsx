@@ -67,10 +67,10 @@ function Pedido({ c }: { c: Catalog }) {
     else if (!isFutureDate(f.date)) er.date = 'Escolha uma data a partir de amanhã.'
     if (!f.time) er.time = 'Informe o horário.'
     if (f.address.trim().length < 3) er.address = 'Informe o local ou bairro do evento.'
-    if (!f.zoneId) er.zoneId = 'Escolha a cidade/bairro para calcular o deslocamento.'
+    if (!f.zoneId) er.zoneId = 'Informe o CEP (ou escolha a região) para calcular a taxa de deslocamento.'
     if (faltam.length) er.date = 'Há itens indisponíveis nessa data. Escolha outra data ou remova-os.'
     setErros(er)
-    if (Object.keys(er).length) { document.getElementById(`campo-${Object.keys(er)[0]}`)?.focus(); return }
+    if (Object.keys(er).length) { document.getElementById(Object.keys(er)[0] === 'zoneId' ? 'campo-cep' : `campo-${Object.keys(er)[0]}`)?.focus(); return }
     setEnvio({ status: 'enviando' })
     try {
       const token = await createBooking({ name: f.name.trim(), whatsapp: f.whatsapp, date: f.date, time: f.time, address: f.address.trim(),
@@ -128,17 +128,23 @@ function Pedido({ c }: { c: Catalog }) {
           <p role="status" className="text-sm font-bold">{disp === null ? 'Conferindo disponibilidade…' : faltam.length ? 'Alguns itens não estão livres nessa data.' : 'Tudo livre nessa data! 🎉'}</p>
         )}
         <div>
-          <label htmlFor="campo-zoneId" className="block font-bold">Cidade / bairro</label>
-          <select id="campo-zoneId" className="campo" value={f.zoneId} onChange={set('zoneId')} aria-invalid={!!erros.zoneId} aria-describedby={erros.zoneId ? 'erro-zoneId' : undefined}>
-            <option value="">Escolha…</option>
-            {c.zones.map((z) => <option key={z.id} value={z.id}>{z.city} — {z.name} ({z.fee ? brl(z.fee) : 'sem taxa'})</option>)}
-          </select>
-          <Erro id="erro-zoneId" msg={erros.zoneId} />
-        </div>
-        <div>
           <label htmlFor="campo-cep" className="block font-bold">CEP (preenche o endereço sozinho)</label>
           <input id="campo-cep" className="campo" value={f.cep} onChange={aoDigitarCep} inputMode="numeric" autoComplete="postal-code" placeholder="00000-000" maxLength={9} />
           <p role="status" className="mt-1 text-sm font-bold">{cepMsg}</p>
+        </div>
+        <div aria-live="polite">
+          {zona ? (
+            <p className="rounded-festa bg-amarelo/30 p-4"><span className="font-bold">Taxa de deslocamento: </span>{zona.fee ? brl(zona.fee) : 'sem taxa'} <span className="text-sm text-tinta/70">({zona.name.replace(' (exemplo)', '')})</span></p>
+          ) : f.cep.replace(/\D/g, '').length === 8 && !cepMsg.startsWith('Buscando') ? (
+            <div>
+              <label htmlFor="campo-zoneId" className="block font-bold">Não achamos o bairro sozinhos. Escolha a região mais próxima (define a taxa de deslocamento)</label>
+              <select id="campo-zoneId" className="campo" value={f.zoneId} onChange={set('zoneId')} aria-invalid={!!erros.zoneId} aria-describedby={erros.zoneId ? 'erro-zoneId' : undefined}>
+                <option value="">Escolha…</option>
+                {c.zones.map((z) => <option key={z.id} value={z.id}>{z.city} — {z.name.replace(' (exemplo)', '')} ({z.fee ? brl(z.fee) : 'sem taxa'})</option>)}
+              </select>
+            </div>
+          ) : <p className="text-sm text-tinta/70">Digite o CEP para calcular a taxa de deslocamento.</p>}
+          <Erro id="erro-zoneId" msg={erros.zoneId} />
         </div>
         {campo('address', 'Endereço ou ponto de referência', { autoComplete: 'street-address' })}
         {campo('guests', 'Número de convidados (opcional)', { type: 'number', inputMode: 'numeric', min: 1 })}
