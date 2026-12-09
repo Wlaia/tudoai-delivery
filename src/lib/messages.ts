@@ -15,5 +15,5 @@ export function fillTemplate(body: string, vars: Record<string, string | number 
 
 export const varsDoPedido = (b: { customer: string; date: string; total: number; deposit: number; pix?: string | null; link?: string; reason?: string | null }) => ({
   nome: b.customer.split(' ')[0], data: dateBR(b.date), total: brl(b.total), sinal: brl(b.deposit),
-  pix: b.pix ?? '(chave Pix)', link: b.link ?? '', motivo: b.reason ?? '',
+  pix: b.pix || 'enviamos a chave pelo WhatsApp', link: b.link ?? '', motivo: b.reason ?? '',
 })

@@ -25,7 +25,8 @@ beforeAll(async () => {
       $$ select nullif(current_setting('request.uid', true), '')::uuid $$;
     grant usage on schema auth, public to anon, authenticated;`)
   // 0004_storage.sql usa o schema storage do Supabase: não roda aqui
-  for (const f of ['migrations/0001_schema.sql', 'migrations/0002_funcoes.sql', 'migrations/0003_rls.sql', 'migrations/0005_pix.sql', 'seed.sql'])
+  await db.exec('alter default privileges in schema public grant execute on functions to anon, authenticated')
+  for (const f of ['migrations/0001_schema.sql', 'migrations/0002_funcoes.sql', 'migrations/0003_rls.sql', 'migrations/0005_pix.sql', 'migrations/0006_endurecer_funcoes.sql', 'seed.sql'])
     await db.exec(sql(f))
   // o Supabase concede isso por padrão; o RLS é que restringe
   await db.exec('grant all on all tables in schema public to anon, authenticated')
@@ -123,5 +124,13 @@ describe('banco', () => {
     await db.query(`update bookings set deposit_paid=true, deposit_paid_at=now(), status='confirmado' where token=$1`, [t])
     const ev = await db.query(`select to_status from booking_events e join bookings b on b.id=e.booking_id where b.token=$1 order by e.created_at, e.id`, [t])
     expect(ev.rows.map((r: any) => r.to_status)).toEqual(['pendente', 'aguardando_sinal', 'confirmado'])
+  })
+
+  it('funções internas não são chamáveis pelo público (anon)', async () => {
+    await as('anon')
+    await expect(db.query(`select reserved_qty(gen_random_uuid(), current_date)`)).rejects.toThrow(/permission denied/)
+    await expect(db.query(`select assert_booking_available(gen_random_uuid())`)).rejects.toThrow(/permission denied/)
+    // as públicas continuam funcionando
+    expect((await db.query(`select * from availability_for_date(current_date + 1)`)).rows.length).toBeGreaterThan(0)
   })
 })

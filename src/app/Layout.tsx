@@ -1,6 +1,7 @@
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { useCart } from '@/features/cart/CartContext'
 import { useCatalogState } from '@/features/catalog/CatalogContext'
+import { Flor } from '@/components/Flor'
 import { isDemo } from '@/lib/api'
 import { waLink } from '@/lib/format'
 
@@ -17,7 +18,7 @@ export function Layout() {
       <header className="sticky top-0 z-40 border-b border-tinta/10 bg-creme/95 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-2">
           <Link to="/" className="flex min-h-[44px] items-center gap-1 whitespace-nowrap font-titulo text-base font-extrabold min-[400px]:text-lg">
-            <span aria-hidden className="text-xl">🌼</span> Bem Me Quer
+            <Flor className="h-9 w-auto" /> Bem Me Quer
           </Link>
           <nav aria-label="Principal" className="flex items-center gap-1">
             {nav.map((n) => (
@@ -37,7 +38,7 @@ export function Layout() {
       <Outlet />
       <footer className="mt-12 bg-tinta px-5 py-10 text-creme">
         <div className="mx-auto max-w-5xl space-y-2">
-          <p className="font-titulo text-xl font-extrabold">Bem Me Quer Festas e Eventos</p>
+          <p className="flex items-center gap-2 font-titulo text-xl font-extrabold"><Flor className="h-10 w-auto" /> Bem Me Quer Festas e Eventos</p>
           <p>Parque Mambucaba, Perequê · Angra dos Reis (RJ)</p>
           <p className="flex flex-wrap gap-x-6">
             <a className="inline-flex min-h-[44px] items-center underline" href={waLink(wa, 'Olá! Vim pelo site.')}>WhatsApp</a>

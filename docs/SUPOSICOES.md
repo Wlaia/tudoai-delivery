@@ -9,3 +9,4 @@
 - Lembretes: 2 a 7 dias antes (confirmar), 1 dia antes (véspera) e 1 a 3 dias depois (agradecimento). "Marcar como enviado" grava no histórico do pedido.
 - Depoimentos entram pelo painel (a proprietária cola o que a cliente mandou) e só aparecem no site depois de aprovados.
 - O txid do Pix é o início do token do pedido (coluna `deposit_txid`), para um futuro webhook casar o pagamento com o pedido.
+- A logo original chegou só como imagem na conversa; a flor foi redesenhada em SVG (`src/components/Flor.tsx`, `public/favicon.svg`). Para usar o arquivo oficial, salve em `public/logo.png`.
