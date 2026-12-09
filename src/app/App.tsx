@@ -7,9 +7,18 @@ import { Pacotes } from '@/features/catalog/Pacotes'
 import { Carrinho } from '@/features/cart/Carrinho'
 import { Pedido } from '@/features/booking/Pedido'
 import { CartProvider } from '@/features/cart/CartContext'
+import { AuthProvider } from '@/features/admin/AuthContext'
+import { AdminLayout } from '@/features/admin/AdminLayout'
+import { Inicio } from '@/features/admin/Inicio'
+import { Pedidos } from '@/features/admin/Pedidos'
+import { PedidoAdmin } from '@/features/admin/PedidoAdmin'
+import { Agenda } from '@/features/admin/Agenda'
+import { CatalogoAdmin } from '@/features/admin/CatalogoAdmin'
+import { Mais, Financeiro, Config } from '@/features/admin/Mais'
 import { CatalogProvider } from '@/features/catalog/CatalogContext'
 
 export const App = () => (
+  <AuthProvider>
   <CatalogProvider>
     <CartProvider>
       <Routes>
@@ -22,7 +31,18 @@ export const App = () => (
           <Route path="/pedido/:token" element={<Pedido />} />
           <Route path="*" element={<p className="px-5 py-16 text-center font-bold">Página não encontrada.</p>} />
         </Route>
+        <Route path="/admin" element={<AdminLayout />}>
+          <Route index element={<Inicio />} />
+          <Route path="pedidos" element={<Pedidos />} />
+          <Route path="pedidos/:id" element={<PedidoAdmin />} />
+          <Route path="agenda" element={<Agenda />} />
+          <Route path="catalogo" element={<CatalogoAdmin />} />
+          <Route path="mais" element={<Mais />} />
+          <Route path="financeiro" element={<Financeiro />} />
+          <Route path="config" element={<Config />} />
+        </Route>
       </Routes>
     </CartProvider>
   </CatalogProvider>
+  </AuthProvider>
 )

@@ -24,6 +24,7 @@ beforeAll(async () => {
     create function auth.uid() returns uuid language sql stable as
       $$ select nullif(current_setting('request.uid', true), '')::uuid $$;
     grant usage on schema auth, public to anon, authenticated;`)
+  // 0004_storage.sql usa o schema storage do Supabase: não roda aqui
   for (const f of ['migrations/0001_schema.sql', 'migrations/0002_funcoes.sql', 'migrations/0003_rls.sql', 'seed.sql'])
     await db.exec(sql(f))
   // o Supabase concede isso por padrão; o RLS é que restringe
@@ -95,5 +96,32 @@ describe('banco', () => {
     await as('authenticated', ADMIN)
     const ev = await db.query(`select to_status from booking_events e join bookings b on b.id=e.booking_id where b.token=$1 order by e.created_at`, [t])
     expect(ev.rows.map((r: any) => r.to_status)).toEqual(['pendente', 'aguardando_sinal'])
+  })
+  it('só o admin altera pedidos e bloqueia datas; bloqueio zera a disponibilidade', async () => {
+    const id = await itemId('Plataforma 360')
+    const d = day(40)
+    await as('anon')
+    const t = ((await book(d, [{ item_id: id, qty: 1 }])).rows[0] as any).t
+    // anon não consegue alterar (RLS filtra a linha: 0 linhas afetadas)
+    const r = await db.query(`update bookings set status='confirmado' where token=$1`, [t])
+    expect(r.affectedRows).toBe(0)
+    await expect(db.query(`insert into blocked_dates (day) values ($1)`, [d])).rejects.toThrow()
+    await as('authenticated', ADMIN)
+    await db.query(`insert into blocked_dates (day, item_id, reason) values ($1,$2,'manutenção')`, [d, id])
+    await as('anon')
+    const av = await db.query<{ available: number }>('select available from availability_for_date($1) a where a.item_id=$2', [d, id])
+    expect(av.rows[0].available).toBe(0)
+    await expect(book(d, [{ item_id: id, qty: 1 }], 'Carla Dias')).rejects.toThrow(/indisponivel/)
+  })
+
+  it('marcar sinal recebido e confirmar grava o histórico', async () => {
+    const id = await itemId('Futebol')
+    await as('anon')
+    const t = ((await book(day(50), [{ item_id: id, qty: 1 }])).rows[0] as any).t
+    await as('authenticated', ADMIN)
+    await db.query(`update bookings set status='aguardando_sinal' where token=$1`, [t])
+    await db.query(`update bookings set deposit_paid=true, deposit_paid_at=now(), status='confirmado' where token=$1`, [t])
+    const ev = await db.query(`select to_status from booking_events e join bookings b on b.id=e.booking_id where b.token=$1 order by e.created_at, e.id`, [t])
+    expect(ev.rows.map((r: any) => r.to_status)).toEqual(['pendente', 'aguardando_sinal', 'confirmado'])
   })
 })

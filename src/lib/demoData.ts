@@ -5,7 +5,7 @@ const cat = (slug: string, name: string) => ({ id: `c-${slug}`, slug, name })
 const item = (id: string, c: string, name: string, short: string, from = false, stock = 1) => ({
   id, category_id: `c-${c}`, name: `${name} (exemplo)`, short_description: short,
   description: 'Item exemplo — edite a descrição pelo painel.', includes: ['Montagem', 'Equipe uniformizada'],
-  price: 100, price_from: from, stock, photos: [], is_example: true,
+  price: 100, price_from: from, stock, photos: [], is_example: true, active: true, sort_order: 0,
 })
 
 export const demoCatalog: Catalog = {

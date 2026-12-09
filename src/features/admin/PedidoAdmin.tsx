@@ -1,0 +1,69 @@
+import { useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { brl, dateBR, onlyDigits, toWaNumber, waLink } from '@/lib/format'
+import { adminFriendly, getBooking, patchBooking } from './adminApi'
+import { AcoesPedido } from './AcoesPedido'
+import { Carregando, Falha, Selo } from './ui'
+import { useAsync } from './useAsync'
+
+export function PedidoAdmin() {
+  const { id = '' } = useParams()
+  const r = useAsync(() => getBooking(id), [id])
+  const [nota, setNota] = useState<string | null>(null)
+  const [msg, setMsg] = useState('')
+
+  if (r.status === 'loading') return <Carregando />
+  if (r.status === 'error') return <Falha onRetry={r.recarregar} />
+  const b = r.data
+  const texto = nota ?? b.internal_notes
+  const salvar = async () => {
+    try { await patchBooking(b.id, { internal_notes: texto }); setMsg('Salvo.') } catch (e) { setMsg(adminFriendly(e)) }
+  }
+  return (
+    <>
+      <Link to="/admin/pedidos" className="inline-flex min-h-[44px] items-center font-bold text-laranja">← Pedidos</Link>
+      <div className="flex items-start justify-between gap-2">
+        <h1 className="text-2xl font-extrabold">{b.customers.name}</h1><Selo s={b.status} />
+      </div>
+      <p className="mt-1 font-bold text-laranja">{dateBR(b.event_date)} às {b.event_time.slice(0, 5)}</p>
+
+      <section className="mt-4 rounded-festa bg-white p-4">
+        <h2 className="text-lg font-extrabold">Cliente e local</h2>
+        <p className="mt-1">
+          <a className="inline-flex min-h-[44px] items-center font-bold underline" href={`tel:+${toWaNumber(b.customers.whatsapp)}`}>{onlyDigits(b.customers.whatsapp)}</a>
+          {' · '}<a className="inline-flex min-h-[44px] items-center font-bold underline" href={waLink(b.customers.whatsapp, `Olá, ${b.customers.name.split(' ')[0]}!`)}>WhatsApp</a>
+        </p>
+        <p>{b.address}</p>
+        {b.guests && <p>{b.guests} convidados</p>}
+        {b.notes && <p className="mt-2 italic">“{b.notes}”</p>}
+      </section>
+
+      <section className="mt-4 rounded-festa bg-white p-4">
+        <h2 className="text-lg font-extrabold">Itens e valores</h2>
+        <ul className="mt-2 space-y-1">{b.booking_items.map((i, n) => <li key={n} className="flex justify-between"><span>{i.qty}× {i.name}</span><span>{brl(i.unit_price * i.qty)}</span></li>)}</ul>
+        <p className="mt-2 flex justify-between"><span>Deslocamento</span><span>{brl(b.delivery_fee)}</span></p>
+        <p className="flex justify-between text-lg font-extrabold"><span>Total</span><span>{brl(b.total)}</span></p>
+        <p className="flex justify-between"><span>Sinal {b.deposit_paid ? '(recebido)' : '(a receber)'}</span><span>{brl(b.deposit_amount)}</span></p>
+        {b.decline_reason && <p className="mt-2"><b>Motivo da recusa:</b> {b.decline_reason}</p>}
+      </section>
+
+      <div className="mt-4"><AcoesPedido b={b} onChanged={r.recarregar} /></div>
+
+      <section className="mt-6 rounded-festa bg-white p-4">
+        <label htmlFor="nota" className="block text-lg font-extrabold">Observações internas</label>
+        <textarea id="nota" className="campo" rows={3} value={texto} onChange={(e) => { setNota(e.target.value); setMsg('') }} />
+        <button className="btn btn-claro mt-2" onClick={salvar}>Salvar observação</button>
+        <span role="status" className="ml-3 font-bold">{msg}</span>
+      </section>
+
+      <section className="mt-6 rounded-festa bg-white p-4">
+        <h2 className="text-lg font-extrabold">Histórico</h2>
+        <ol className="mt-2 space-y-1 text-sm">
+          {(b.booking_events ?? []).slice().sort((a, c) => a.created_at.localeCompare(c.created_at)).map((e, n) => (
+            <li key={n}>{new Date(e.created_at).toLocaleString('pt-BR')} — <b>{e.to_status.replace('_', ' ')}</b>{e.note ? ` (${e.note})` : ''}</li>
+          ))}
+        </ol>
+      </section>
+    </>
+  )
+}

@@ -1,0 +1,77 @@
+import { useState } from 'react'
+import { waLink } from '@/lib/format'
+import { fillTemplate, varsDoPedido } from '@/lib/messages'
+import { adminFriendly, patchBooking, type AdminBooking } from './adminApi'
+import { useConfig } from './useConfig'
+
+/** Botões de ação conforme o status. Para WhatsApp usa <a> (celulares bloqueiam janela aberta após await). */
+export function AcoesPedido({ b, onChanged }: { b: AdminBooking; onChanged: () => void }) {
+  const { settings, templates } = useConfig()
+  const [recusando, setRecusando] = useState(false)
+  const [motivo, setMotivo] = useState('')
+  const [novaData, setNovaData] = useState('')
+  const [ocupado, setOcupado] = useState(false)
+  const [erro, setErro] = useState('')
+
+  const mensagem = (modelo: string, reason?: string) => waLink(b.customers.whatsapp, fillTemplate(templates[modelo] ?? '', varsDoPedido({
+    customer: b.customers.name, date: b.event_date, total: b.total, deposit: b.deposit_amount,
+    pix: settings.pix_key || null, link: `${location.origin}/pedido/${b.token}`, reason,
+  })))
+
+  const mudar = async (patch: Record<string, unknown>) => {
+    setOcupado(true); setErro('')
+    try { await patchBooking(b.id, patch); onChanged() } catch (e) { setErro(adminFriendly(e)) } finally { setOcupado(false) }
+  }
+  const confirmar = (msg: string, fn: () => void) => { if (window.confirm(msg)) fn() }
+
+  const bt = 'btn w-full disabled:opacity-60'
+  const sec = 'btn btn-claro w-full'
+  const zap = (rotulo: string, modelo: string, reason?: string) => <a className={sec} href={mensagem(modelo, reason)}>{rotulo}</a>
+
+  return (
+    <div className="space-y-2">
+      {erro && <p role="alert" className="font-bold" style={{ color: '#B3261E' }}>{erro}</p>}
+      {b.status === 'pendente' && !recusando && (
+        <>
+          <button className={bt} disabled={ocupado} onClick={() => mudar({ status: 'aguardando_sinal' })}>Aceitar</button>
+          <button className={sec} onClick={() => setRecusando(true)}>Recusar…</button>
+        </>
+      )}
+      {b.status === 'pendente' && recusando && (
+        <div className="space-y-2 rounded-festa bg-white p-4">
+          <label htmlFor={`motivo-${b.id}`} className="block font-bold">Motivo (opcional)</label>
+          <textarea id={`motivo-${b.id}`} className="campo" rows={2} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+          <label htmlFor={`data-${b.id}`} className="block font-bold">Sugerir outra data (opcional)</label>
+          <input id={`data-${b.id}`} type="date" className="campo" value={novaData} onChange={(e) => setNovaData(e.target.value)} />
+          <button className={bt} disabled={ocupado}
+            onClick={() => mudar({ status: 'recusado', decline_reason: [motivo.trim(), novaData && `Sugestão: ${novaData.split('-').reverse().join('/')}`].filter(Boolean).join(' · ') || null })}>
+            Confirmar recusa
+          </button>
+          <button className={sec} onClick={() => setRecusando(false)}>Voltar</button>
+        </div>
+      )}
+      {b.status === 'aguardando_sinal' && (
+        <>
+          {zap('Enviar pedido de sinal no WhatsApp', 'pedido_sinal')}
+          <button className={bt} disabled={ocupado}
+            onClick={() => confirmar('Marcar o sinal como recebido e confirmar a reserva?', () => mudar({ status: 'confirmado', deposit_paid: true, deposit_paid_at: new Date().toISOString() }))}>
+            Marcar sinal recebido
+          </button>
+        </>
+      )}
+      {b.status === 'confirmado' && (
+        <>
+          {zap('Enviar confirmação no WhatsApp', 'confirmacao')}
+          {zap('Enviar lembrete no WhatsApp', 'lembrete')}
+          <button className={bt} disabled={ocupado} onClick={() => mudar({ status: 'realizado' })}>Marcar como realizado</button>
+        </>
+      )}
+      {b.status === 'realizado' && zap('Enviar agradecimento no WhatsApp', 'agradecimento')}
+      {b.status === 'recusado' && zap('Avisar a cliente no WhatsApp', 'recusa', b.decline_reason ?? undefined)}
+      {(b.status === 'aguardando_sinal' || b.status === 'confirmado') && (
+        <button className="min-h-[44px] w-full font-bold underline" disabled={ocupado}
+          onClick={() => confirmar('Cancelar este pedido? A data será liberada.', () => mudar({ status: 'cancelado' }))}>Cancelar pedido</button>
+      )}
+    </div>
+  )
+}
