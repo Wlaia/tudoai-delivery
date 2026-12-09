@@ -41,6 +41,10 @@ export function Pedido() {
   const tx = TEXTO[b.status]
   const msg = `Olá! Acabei de fazer uma pré-reserva para ${dateBR(b.event_date)} às ${b.event_time.slice(0, 5)}.\n` +
     b.items.map((i) => `• ${i.qty}x ${i.name}`).join('\n') + `\nTotal estimado: ${brl(b.total)}\nAcompanhar: ${location.href}`
+  const msgComprovante = `Olá! Segue o comprovante do sinal do meu pedido para ${dateBR(b.event_date)} (${b.customer_name}).
+Acompanhar: ${location.href}`
+  const msgContato = `Olá! Sobre o meu pedido para ${dateBR(b.event_date)} (${b.customer_name}).
+Acompanhar: ${location.href}`
   const etapa = ETAPAS.indexOf(b.status)
 
   return (
@@ -81,7 +85,10 @@ export function Pedido() {
       </section>
 
       <div className="mt-6 flex flex-wrap gap-3">
-        <a className="btn" href={waLink(wa, msg)}>Enviar meu pedido para a loja no WhatsApp</a>
+        {/* O botão muda com o status: o pedido só é "enviado" à loja enquanto está pendente. */}
+        {b.status === 'pendente' && <a className="btn" href={waLink(wa, msg)}>Enviar meu pedido para a loja no WhatsApp</a>}
+        {b.status === 'aguardando_sinal' && <a className="btn" href={waLink(wa, msgComprovante)}>Enviar comprovante do sinal</a>}
+        {['confirmado', 'realizado', 'recusado', 'cancelado'].includes(b.status) && <a className="btn" href={waLink(wa, msgContato)}>Falar com a loja</a>}
         <button type="button" className="btn btn-claro" onClick={() => {
           navigator.clipboard?.writeText(location.href).then(() => { setCopiado(true); setTimeout(() => setCopiado(false), 2500) }, () => undefined)
         }}>{copiado ? 'Link copiado ✔' : 'Copiar link do pedido'}</button>
