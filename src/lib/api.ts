@@ -1,5 +1,6 @@
 import { supabase } from './supabase'
 import { demoCatalog } from './demoData'
+import { comLimite } from './limite'
 import type { BookingInput, BookingView, Catalog, Item, Pkg } from '@/types'
 
 export const isDemo = !supabase
@@ -48,6 +49,7 @@ export const friendlyError = (e: unknown) => {
   const m = e instanceof Error ? e.message : String(e)
   const ind = m.match(/indisponivel:(.+)/)
   if (ind) return `"${ind[1].trim()}" não está mais disponível nessa data. Escolha outra data ou remova o item.`
+  if (m.includes('tempo_esgotado')) return 'A conexão do aparelho não respondeu. Seus dados continuam aqui: toque em "Enviar pré-reserva" de novo.'
   const key = Object.keys(ERROS).find((k) => m.includes(k))
   return key ? ERROS[key] : 'Não foi possível enviar agora. Tente novamente ou chame no WhatsApp.'
 }
@@ -64,10 +66,11 @@ export async function createBooking(b: BookingInput): Promise<string> {
     localStorage.setItem(`demo-booking-${token}`, JSON.stringify(view))
     return token
   }
-  const r = await supabase.rpc('create_booking', {
+  const banco = supabase
+  const r = await comLimite((sinal) => banco.rpc('create_booking', {
     p_name: b.name, p_whatsapp: b.whatsapp, p_date: b.date, p_time: b.time, p_address: b.address,
     p_zone: b.zoneId, p_guests: b.guests, p_notes: b.notes, p_items: items, p_honeypot: b.honeypot,
-  })
+  }).abortSignal(sinal), 20000)
   return must(r) as string
 }
 

@@ -169,7 +169,15 @@ function Pedido({ c }: { c: Catalog }) {
         </dl>
         <p className="text-sm text-tinta/70">Isto é uma pré-reserva: a data só é garantida depois que aceitarmos e o sinal for pago.</p>
 
-        {envio.erro && <p role="alert" className="font-bold" style={{ color: '#B3261E' }}>{envio.erro}</p>}
+        {envio.erro && (
+          <div role="alert" className="font-bold" style={{ color: '#B3261E' }}>
+            <p>{envio.erro}</p>
+            <a className="inline-flex min-h-[44px] items-center underline" target="_blank" rel="noreferrer"
+              href={`https://wa.me/${c.settings.whatsapp ?? '5524999034081'}?text=${encodeURIComponent(`Olá! Tentei fazer a pré-reserva pelo site e não consegui. Data: ${f.date.split('-').reverse().join('/')}. Itens: ${lines.map((l) => `${l.qty}x ${l.name}`).join(', ')}.`)}`}>
+              Pedir pelo WhatsApp
+            </a>
+          </div>
+        )}
         <button className="btn w-full disabled:opacity-60" disabled={envio.status === 'enviando'}>
           {envio.status === 'enviando' ? 'Enviando…' : 'Enviar pré-reserva'}
         </button>
