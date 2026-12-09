@@ -15,7 +15,7 @@ function Erro({ id, msg }: { id: string; msg?: string }) {
 function Pedido({ c }: { c: Catalog }) {
   const { lines, setQty, remove, clear } = useCart()
   const nav = useNavigate()
-  const [f, setF] = useState({ name: '', whatsapp: '', date: '', time: '14:00', address: '', zoneId: '', guests: '', notes: '', website: '', cep: '' })
+  const [f, setF] = useState({ name: '', whatsapp: '', date: '', time: '14:00', address: '', zoneId: '', guests: '', notes: '', website: '', cep: '', numero: '', ref: '' })
   const [cepMsg, setCepMsg] = useState('')
   const [erros, setErros] = useState<Record<string, string>>({})
   const [envio, setEnvio] = useState<{ status: 'idle' | 'enviando'; erro?: string }>({ status: 'idle' })
@@ -40,11 +40,10 @@ function Pedido({ c }: { c: Catalog }) {
       const end = await buscarCep(v)
       if (!end) return setCepMsg('CEP não encontrado. Preencha o endereço manualmente.')
       const z = zonaDoEndereco(c.zones, end)
-      setF((s) => ({ ...s, address: formatarEndereco(end) + ', nº ', zoneId: z?.id ?? s.zoneId }))
+      setF((s) => ({ ...s, address: formatarEndereco(end), zoneId: z?.id ?? s.zoneId }))
       setErros((er) => ({ ...er, address: '', zoneId: z ? '' : er.zoneId }))
-      setCepMsg(z ? 'Endereço e bairro preenchidos. Complete com o número.' : 'Endereço preenchido. Escolha o bairro e complete com o número.')
-      const el = document.getElementById('campo-address') as HTMLInputElement | null
-      el?.focus(); setTimeout(() => el?.setSelectionRange(el.value.length, el.value.length), 0)
+      setCepMsg(z ? 'Endereço e bairro preenchidos. Informe o número.' : 'Endereço preenchido. Escolha a região e informe o número.')
+      document.getElementById('campo-numero')?.focus()
     } catch { setCepMsg('Não consegui buscar o CEP agora. Preencha o endereço manualmente.') }
   }
 
@@ -66,14 +65,15 @@ function Pedido({ c }: { c: Catalog }) {
     if (!f.date) er.date = 'Escolha a data do evento.'
     else if (!isFutureDate(f.date)) er.date = 'Escolha uma data a partir de amanhã.'
     if (!f.time) er.time = 'Informe o horário.'
-    if (f.address.trim().length < 3) er.address = 'Informe o local ou bairro do evento.'
+    if (f.address.trim().length < 3) er.address = 'Informe o endereço (ou digite o CEP).'
+    if (!f.numero.trim()) er.numero = 'Informe o número (ou "s/n").'
     if (!f.zoneId) er.zoneId = 'Informe o CEP (ou escolha a região) para calcular a taxa de deslocamento.'
     if (faltam.length) er.date = 'Há itens indisponíveis nessa data. Escolha outra data ou remova-os.'
     setErros(er)
     if (Object.keys(er).length) { document.getElementById(Object.keys(er)[0] === 'zoneId' ? 'campo-cep' : `campo-${Object.keys(er)[0]}`)?.focus(); return }
     setEnvio({ status: 'enviando' })
     try {
-      const token = await createBooking({ name: f.name.trim(), whatsapp: f.whatsapp, date: f.date, time: f.time, address: f.address.trim(),
+      const token = await createBooking({ name: f.name.trim(), whatsapp: f.whatsapp, date: f.date, time: f.time, address: [f.address.trim(), `nº ${f.numero.trim()}`, f.ref.trim() && `Ref.: ${f.ref.trim()}`].filter(Boolean).join(' — '),
         zoneId: f.zoneId, guests: f.guests ? Number(f.guests) : null, notes: f.notes, lines, honeypot: f.website,
         demoFee: zona?.fee ?? 0, demoDepositPercent: pct })
       clear()
@@ -146,7 +146,11 @@ function Pedido({ c }: { c: Catalog }) {
           ) : <p className="text-sm text-tinta/70">Digite o CEP para calcular a taxa de deslocamento.</p>}
           <Erro id="erro-zoneId" msg={erros.zoneId} />
         </div>
-        {campo('address', 'Endereço ou ponto de referência', { autoComplete: 'street-address' })}
+        {campo('address', 'Endereço (rua, bairro e cidade)', { autoComplete: 'street-address' })}
+        <div className="grid gap-4 sm:grid-cols-[10rem_1fr]">
+          {campo('numero', 'Número', { inputMode: 'text', autoComplete: 'off', placeholder: 'Ex.: 28 ou s/n' })}
+          {campo('ref', 'Ponto de referência / complemento (opcional)', { autoComplete: 'off', placeholder: 'Ex.: casa azul, em frente à padaria' })}
+        </div>
         {campo('guests', 'Número de convidados (opcional)', { type: 'number', inputMode: 'numeric', min: 1 })}
         <div>
           <label htmlFor="campo-notes" className="block font-bold">Observações (opcional)</label>

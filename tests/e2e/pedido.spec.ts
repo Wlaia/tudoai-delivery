@@ -47,7 +47,9 @@ test('cliente escolhe itens e envia a pré-reserva', async ({ page }) => {
   await page.getByLabel('Data do evento').fill(data)
   await page.getByLabel('CEP (preenche o endereço sozinho)').fill('23954000')
   await expect(page.getByText('Taxa de deslocamento:')).toBeVisible({ timeout: 10_000 })
-  await page.getByLabel('Endereço ou ponto de referência').fill('Rua das Flores, 10')
+  await expect(page.getByLabel('Endereço (rua, bairro e cidade)')).toHaveValue(/Rua da Horta/)
+  await page.getByLabel('Número', { exact: true }).fill('10')
+  await page.getByLabel('Ponto de referência / complemento (opcional)').fill('casa azul')
   await page.getByRole('button', { name: 'Enviar pré-reserva' }).click()
 
   await expect(page).toHaveURL(/\/pedido\//)
