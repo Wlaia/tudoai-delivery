@@ -22,3 +22,19 @@ self.addEventListener('fetch', (e) => {
     return hit || rede
   }))
 })
+
+// Aviso de pré-reserva nova (Web Push)
+self.addEventListener('push', (e) => {
+  const d = e.data ? e.data.json() : {}
+  e.waitUntil(self.registration.showNotification(d.title || 'Bem Me Quer', {
+    body: d.body || '', icon: '/icon-192.png', badge: '/icon-192.png', data: { url: d.url || '/admin' },
+  }))
+})
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close()
+  const url = (e.notification.data && e.notification.data.url) || '/admin'
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((ws) => {
+    for (const w of ws) if ('focus' in w) { w.navigate(url); return w.focus() }
+    return self.clients.openWindow(url)
+  }))
+})

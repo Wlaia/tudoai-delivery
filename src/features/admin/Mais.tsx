@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { MESES } from '@/lib/calendar'
 import { computeFinance } from '@/lib/finance'
 import { brl, todayISO } from '@/lib/format'
 import { MODELOS_PADRAO } from '@/lib/messages'
+import { ativarAvisos, avisosAtivos, desativarAvisos, pushDisponivel } from '@/lib/push'
 import { listBookings, listSettings, listTemplates, saveSetting, saveTemplate, TITULOS_MODELO } from './adminApi'
 import { useAuth } from './AuthContext'
 import { Carregando, Falha, Titulo } from './ui'
@@ -75,7 +76,8 @@ export function Config() {
   return (
     <>
       <Titulo>Configurações</Titulo>
-      <div className="space-y-3">
+      <Avisos />
+      <div className="mt-6 space-y-3">
         {CAMPOS.map(([k, rot, tipo]) => (
           <div key={k}><label htmlFor={`c-${k}`} className="block font-bold">{rot}</label>
             {k === 'cancel_rules' ? <textarea id={`c-${k}`} rows={4} className="campo" value={v(k)} onChange={(e) => { setVals({ ...vals, [k]: e.target.value }); setMsg('') }} />
@@ -87,6 +89,28 @@ export function Config() {
       <p role="status" className="mt-2 font-bold">{msg}</p>
       <Modelos />
     </>
+  )
+}
+
+function Avisos() {
+  const [ativo, setAtivo] = useState<boolean | null>(null)
+  const [msg, setMsg] = useState('')
+  useEffect(() => { avisosAtivos().then(setAtivo).catch(() => setAtivo(false)) }, [])
+  if (!pushDisponivel()) return <p className="rounded-festa bg-white p-4 text-sm">Avisos no celular indisponíveis neste aparelho ou navegador. No iPhone, instale o site na tela inicial primeiro.</p>
+  const alternar = async () => {
+    try {
+      if (ativo) { await desativarAvisos(); setAtivo(false); setMsg('Avisos desligados neste aparelho.') }
+      else if ((await ativarAvisos()) === 'ok') { setAtivo(true); setMsg('Pronto! Você será avisada a cada pré-reserva nova.') }
+      else setMsg('Permissão negada. Libere as notificações nas configurações do navegador.')
+    } catch { setMsg('Não foi possível ativar agora. Tente de novo.') }
+  }
+  return (
+    <section className="rounded-festa bg-white p-4">
+      <h2 className="text-xl font-extrabold">Avisos no celular</h2>
+      <p className="text-sm">Receba uma notificação quando chegar uma pré-reserva nova, mesmo com o painel fechado.</p>
+      <button className="btn mt-3 w-full" onClick={alternar} disabled={ativo === null}>{ativo ? 'Desligar avisos neste aparelho' : 'Ativar avisos neste aparelho'}</button>
+      <p role="status" className="mt-2 font-bold">{msg}</p>
+    </section>
   )
 }
 
