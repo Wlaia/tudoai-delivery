@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ComCatalogo, Vazio } from '@/components/Estados'
+import { guardarPedido } from '@/lib/meusPedidos'
 import { buscarCep, formatarEndereco, maskCep, zonaDoEndereco } from '@/lib/cep'
 import { createBooking, friendlyError, loadAvailability } from '@/lib/api'
 import { brl, isFutureDate, isValidWhatsapp, tomorrowISO } from '@/lib/format'
@@ -76,6 +77,7 @@ function Pedido({ c }: { c: Catalog }) {
       const token = await createBooking({ name: f.name.trim(), whatsapp: f.whatsapp, date: f.date, time: f.time, address: [f.address.trim(), `nº ${f.numero.trim()}`, f.ref.trim() && `Ref.: ${f.ref.trim()}`].filter(Boolean).join(' — '),
         zoneId: f.zoneId, guests: f.guests ? Number(f.guests) : null, notes: f.notes, lines, honeypot: f.website,
         demoFee: zona?.fee ?? 0, demoDepositPercent: pct })
+      guardarPedido(token, f.date)
       clear()
       nav(`/pedido/${token}`, { state: { novo: true } })
     } catch (err) { setEnvio({ status: 'idle', erro: friendlyError(err) }) }

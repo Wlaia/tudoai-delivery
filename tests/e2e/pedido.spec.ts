@@ -54,7 +54,15 @@ test('cliente escolhe itens e envia a pré-reserva', async ({ page }) => {
 
   await expect(page).toHaveURL(/\/pedido\//)
   await expect(page.getByText('Olá, Maria!')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Copiar link do pedido' })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Enviar meu pedido para a loja/ })).toBeVisible()
   await semRolagemLateral(page)
+
+  // Fechou a página? O pedido fica salvo no aparelho e o aviso leva de volta a ele.
+  await page.goto('/catalogo')
+  await page.getByRole('link', { name: /Acompanhar meu pedido/ }).click()
+  await expect(page).toHaveURL(/\/pedido\//)
+  await expect(page.getByText('Olá, Maria!')).toBeVisible()
 })
 
 test('painel exige login', async ({ page }) => {

@@ -4,6 +4,7 @@ import { Carregando, Vazio } from '@/components/Estados'
 import { Confete } from '@/components/Confete'
 import { PixPagamento } from './PixPagamento'
 import { loadBooking } from '@/lib/api'
+import { esquecerPedido, guardarPedido } from '@/lib/meusPedidos'
 import { brl, dateBR, waLink } from '@/lib/format'
 import { useCatalogState } from '@/features/catalog/CatalogContext'
 import type { BookingStatus, BookingView } from '@/types'
@@ -24,10 +25,11 @@ export function Pedido() {
   const cat = useCatalogState().state
   const wa = cat.status === 'ok' ? cat.catalog.settings.whatsapp : '5524999034081'
   const [b, setB] = useState<BookingView | null | undefined>(undefined)
+  const [copiado, setCopiado] = useState(false)
 
   useEffect(() => {
     let vivo = true
-    const buscar = () => loadBooking(token).then((v) => vivo && setB(v), () => vivo && setB((x) => x ?? null))
+    const buscar = () => loadBooking(token).then((v) => { if (!vivo) return; setB(v); if (v) guardarPedido(token, v.event_date); else esquecerPedido(token) }, () => vivo && setB((x) => x ?? null))
     buscar()
     const id = setInterval(buscar, 10000) // acompanha mudanças de status
     return () => { vivo = false; clearInterval(id) }
@@ -79,10 +81,13 @@ export function Pedido() {
       </section>
 
       <div className="mt-6 flex flex-wrap gap-3">
-        <a className="btn" href={waLink(wa, msg)}>Enviar no WhatsApp</a>
+        <a className="btn" href={waLink(wa, msg)}>Enviar meu pedido para a loja no WhatsApp</a>
+        <button type="button" className="btn btn-claro" onClick={() => {
+          navigator.clipboard?.writeText(location.href).then(() => { setCopiado(true); setTimeout(() => setCopiado(false), 2500) }, () => undefined)
+        }}>{copiado ? 'Link copiado ✔' : 'Copiar link do pedido'}</button>
         <Link className="btn btn-claro" to="/catalogo">Ver catálogo</Link>
       </div>
-      <p className="mt-4 text-sm text-tinta/70">Guarde esta página: o link é só seu e mostra o status em tempo real.</p>
+      <p className="mt-4 text-sm text-tinta/70">Este pedido fica salvo neste aparelho: é só abrir o site e tocar em “Acompanhar meu pedido”. O link é só seu e mostra o status em tempo real; copie ou envie pelo WhatsApp para abrir em outro aparelho.</p>
     </main>
   )
 }

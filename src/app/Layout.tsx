@@ -5,6 +5,7 @@ import { useCatalogState } from '@/features/catalog/CatalogContext'
 import { Flor } from '@/components/Flor'
 import { isDemo } from '@/lib/api'
 import { waLink } from '@/lib/format'
+import { listarPedidos } from '@/lib/meusPedidos'
 
 const nav = [{ to: '/', label: 'Início' }, { to: '/catalogo', label: 'Catálogo' }, { to: '/pacotes', label: 'Pacotes' }]
 
@@ -24,6 +25,8 @@ export function Layout() {
     document.addEventListener('keydown', esc)
     return () => { document.removeEventListener('mousedown', fora); document.removeEventListener('keydown', esc) }
   }, [aberto])
+  const [ultimo, setUltimo] = useState<string | null>(null)
+  useEffect(() => setUltimo(listarPedidos()[0]?.token ?? null), [pathname])
   const insta = state.status === 'ok' ? state.catalog.settings.instagram : 'eventosbemmequer13'
   return (
     <>
@@ -65,6 +68,11 @@ export function Layout() {
           </div>
         </div>
       </header>
+      {ultimo && !pathname.startsWith('/pedido/') && !pathname.startsWith('/admin') && (
+        <Link to={`/pedido/${ultimo}`} className="flex min-h-[48px] items-center justify-center bg-amarelo px-4 text-center font-extrabold">
+          🎉 Você tem uma pré-reserva · Acompanhar meu pedido ›
+        </Link>
+      )}
       <Outlet />
       <footer className="mt-12 bg-tinta px-5 py-10 text-creme">
         <div className="mx-auto max-w-5xl space-y-2">
