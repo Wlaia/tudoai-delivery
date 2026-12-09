@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom'
 import { MESES } from '@/lib/calendar'
 import { computeFinance } from '@/lib/finance'
 import { brl, todayISO } from '@/lib/format'
-import { listBookings, listSettings, saveSetting } from './adminApi'
+import { MODELOS_PADRAO } from '@/lib/messages'
+import { listBookings, listSettings, listTemplates, saveSetting, saveTemplate, TITULOS_MODELO } from './adminApi'
 import { useAuth } from './AuthContext'
 import { Carregando, Falha, Titulo } from './ui'
 import { useAsync } from './useAsync'
@@ -15,7 +16,9 @@ export function Mais() {
     <>
       <Titulo>Mais</Titulo>
       <ul className="space-y-3">
+        <li><Link className={link} to="/admin/lembretes">🔔 Lembretes de hoje</Link></li>
         <li><Link className={link} to="/admin/financeiro">💰 Financeiro</Link></li>
+        <li><Link className={link} to="/admin/depoimentos">💬 Depoimentos</Link></li>
         <li><Link className={link} to="/admin/config">⚙️ Configurações</Link></li>
         <li><button className={`${link} w-full`} onClick={sair}>Sair</button></li>
       </ul>
@@ -82,6 +85,33 @@ export function Config() {
       </div>
       <button className="btn mt-4 w-full" onClick={salvar}>Salvar</button>
       <p role="status" className="mt-2 font-bold">{msg}</p>
+      <Modelos />
     </>
+  )
+}
+
+const VARIAVEIS = '{nome} {data} {total} {sinal} {pix} {link} {motivo}'
+function Modelos() {
+  const r = useAsync(listTemplates)
+  const [edit, setEdit] = useState<Record<string, string>>({})
+  const [msg, setMsg] = useState('')
+  if (r.status !== 'ok') return null
+  const atual = (k: string) => edit[k] ?? r.data[k] ?? MODELOS_PADRAO[k]
+  const salvar = async () => {
+    try { for (const k of Object.keys(edit)) await saveTemplate(k, edit[k]); setEdit({}); setMsg('Modelos salvos!'); r.recarregar() } catch { setMsg('Não foi possível salvar.') }
+  }
+  return (
+    <section className="mt-8">
+      <h2 className="text-xl font-extrabold">Modelos de mensagem</h2>
+      <p className="text-sm">Variáveis: <code>{VARIAVEIS}</code></p>
+      <div className="mt-3 space-y-3">
+        {Object.keys(TITULOS_MODELO).map((k) => (
+          <div key={k}><label htmlFor={`m-${k}`} className="block font-bold">{TITULOS_MODELO[k]}</label>
+            <textarea id={`m-${k}`} rows={3} className="campo" value={atual(k)} onChange={(e) => { setEdit({ ...edit, [k]: e.target.value }); setMsg('') }} /></div>
+        ))}
+      </div>
+      <button className="btn mt-3 w-full" onClick={salvar}>Salvar modelos</button>
+      <p role="status" className="mt-2 font-bold">{msg}</p>
+    </section>
   )
 }

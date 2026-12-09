@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { Carregando, Vazio } from '@/components/Estados'
 import { Confete } from '@/components/Confete'
+import { PixPagamento } from './PixPagamento'
 import { loadBooking } from '@/lib/api'
 import { brl, dateBR, waLink } from '@/lib/format'
 import { useCatalogState } from '@/features/catalog/CatalogContext'
@@ -23,7 +24,6 @@ export function Pedido() {
   const cat = useCatalogState().state
   const wa = cat.status === 'ok' ? cat.catalog.settings.whatsapp : '5524999034081'
   const [b, setB] = useState<BookingView | null | undefined>(undefined)
-  const [copiado, setCopiado] = useState(false)
 
   useEffect(() => {
     let vivo = true
@@ -64,11 +64,7 @@ export function Pedido() {
         <section className="mt-6 rounded-festa bg-amarelo/40 p-5">
           <h2 className="text-xl font-extrabold">Pagar o sinal: {brl(b.deposit_amount)}</h2>
           {b.pix_key ? (
-            <>
-              <p className="mt-2">Chave Pix:</p>
-              <p className="break-all rounded-xl bg-white p-3 font-mono">{b.pix_key}</p>
-              <button className="btn mt-3" onClick={() => navigator.clipboard.writeText(b.pix_key!).then(() => setCopiado(true))}>{copiado ? 'Copiado!' : 'Copiar chave Pix'}</button>
-            </>
+            <PixPagamento chave={b.pix_key} nome={b.pix_name || 'Bem Me Quer Festas'} cidade={b.pix_city || 'Angra dos Reis'} valor={b.deposit_amount} txid={b.txid ?? undefined} />
           ) : <p className="mt-2">Chame a gente no WhatsApp para receber a chave Pix.</p>}
           <p className="mt-3 text-sm">Depois do pagamento, a confirmação é feita por nós. Pode mandar o comprovante no WhatsApp.</p>
         </section>

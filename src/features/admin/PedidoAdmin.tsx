@@ -1,7 +1,10 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { brl, dateBR, onlyDigits, toWaNumber, waLink } from '@/lib/format'
-import { adminFriendly, getBooking, patchBooking } from './adminApi'
+import { montarChecklist } from '@/lib/checklist'
+import { gerarIcs } from '@/lib/ics'
+import { adminFriendly, conteudoPacotes, getBooking, patchBooking } from './adminApi'
+import { useConfig } from './useConfig'
 import { AcoesPedido } from './AcoesPedido'
 import { Carregando, Falha, Selo } from './ui'
 import { useAsync } from './useAsync'
@@ -11,11 +14,35 @@ export function PedidoAdmin() {
   const r = useAsync(() => getBooking(id), [id])
   const [nota, setNota] = useState<string | null>(null)
   const [msg, setMsg] = useState('')
+  const { settings } = useConfig()
+  const lista = useAsync(async () => {
+    if (r.status !== 'ok') return []
+    const b = r.data
+    return montarChecklist(b.booking_items, await conteudoPacotes(b.booking_items.map((i) => i.package_id).filter((x): x is string => !!x)))
+  }, [r.status === 'ok' ? r.data.id : ''])
 
   if (r.status === 'loading') return <Carregando />
   if (r.status === 'error') return <Falha onRetry={r.recarregar} />
   const b = r.data
   const texto = nota ?? b.internal_notes
+  const baixar = (blob: Blob, nome: string) => {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+  }
+  const contrato = async () => {
+    const { gerarContratoPdf } = await import('@/features/contract/contract')
+    baixar(await gerarContratoPdf({
+      empresa: settings.company_name || 'Bem Me Quer Festas e Eventos', enderecoEmpresa: settings.address || '', whatsappEmpresa: settings.whatsapp || '',
+      cliente: b.customers.name, whatsappCliente: b.customers.whatsapp, data: b.event_date, hora: b.event_time, local: b.address, convidados: b.guests,
+      itens: b.booking_items, taxa: b.delivery_fee, total: b.total, sinal: b.deposit_amount, sinalPago: b.deposit_paid,
+      regras: settings.cancel_rules || '', numero: b.token.slice(0, 8).toUpperCase(),
+    }), `contrato-${b.customers.name.split(' ')[0].toLowerCase()}-${b.event_date}.pdf`)
+  }
+  const ics = () => baixar(new Blob([gerarIcs({
+    uid: b.id, titulo: `Festa - ${b.customers.name}`, data: b.event_date, hora: b.event_time, local: b.address,
+    descricao: `Itens: ${b.booking_items.map((i) => `${i.qty}x ${i.name}`).join(', ')}`,
+  })], { type: 'text/calendar' }), `evento-${b.event_date}.ics`)
+  const itensLista = lista.status === 'ok' ? lista.data : []
+  const textoEquipe = `Montagem ${dateBR(b.event_date)} às ${b.event_time.slice(0, 5)}\nLocal: ${b.address}\n` + itensLista.map((i) => `- ${i.qty}x ${i.name}`).join('\n')
   const salvar = async () => {
     try { await patchBooking(b.id, { internal_notes: texto }); setMsg('Salvo.') } catch (e) { setMsg(adminFriendly(e)) }
   }
@@ -48,6 +75,23 @@ export function PedidoAdmin() {
       </section>
 
       <div className="mt-4"><AcoesPedido b={b} onChanged={r.recarregar} /></div>
+
+      <section className="mt-6 space-y-2 rounded-festa bg-white p-4">
+        <h2 className="text-lg font-extrabold">Documentos e equipe</h2>
+        <button className="btn btn-claro w-full" onClick={contrato}>Gerar contrato (PDF)</button>
+        {b.status === 'confirmado' && <button className="btn btn-claro w-full" onClick={ics}>Adicionar ao calendário (.ics)</button>}
+      </section>
+
+      <section className="mt-6 rounded-festa bg-white p-4">
+        <h2 className="text-lg font-extrabold">Lista de montagem</h2>
+        <p className="text-sm">{dateBR(b.event_date)} às {b.event_time.slice(0, 5)} · {b.address}</p>
+        {lista.status === 'loading' && <p role="status">Carregando…</p>}
+        {lista.status === 'error' && <p role="alert">Não foi possível montar a lista.</p>}
+        <ul className="mt-2 space-y-1">
+          {itensLista.map((i) => <li key={i.name}><label className="flex min-h-[44px] items-center gap-3"><input type="checkbox" className="h-6 w-6" /> {i.qty}× {i.name}</label></li>)}
+        </ul>
+        <a className="btn btn-claro mt-2 w-full" href={`https://wa.me/?text=${encodeURIComponent(textoEquipe)}`}>Enviar para a equipe (WhatsApp)</a>
+      </section>
 
       <section className="mt-6 rounded-festa bg-white p-4">
         <label htmlFor="nota" className="block text-lg font-extrabold">Observações internas</label>

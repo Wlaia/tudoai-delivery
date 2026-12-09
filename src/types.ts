@@ -20,6 +20,7 @@ export interface BookingView {
   status: BookingStatus; event_date: string; event_time: string; address: string
   total: number; delivery_fee: number; deposit_amount: number; deposit_paid: boolean
   decline_reason: string | null; customer_name: string; pix_key: string | null
+  pix_name?: string | null; pix_city?: string | null; txid?: string | null
   items: { name: string; qty: number; unit_price: number }[]
 }
 export interface BookingInput {

@@ -7,7 +7,7 @@ export interface AdminBooking {
   items_total: number; delivery_fee: number; total: number; deposit_amount: number; deposit_paid: boolean
   created_at: string
   customers: { name: string; whatsapp: string }
-  booking_items: { name: string; qty: number; unit_price: number }[]
+  booking_items: { name: string; qty: number; unit_price: number; item_id: string | null; package_id: string | null }[]
   booking_events?: { to_status: BookingStatus; note: string; created_at: string }[]
 }
 export interface Blocked { id: string; day: string; item_id: string | null; reason: string }
@@ -15,13 +15,13 @@ export interface Blocked { id: string; day: string; item_id: string | null; reas
 const db = () => { if (!supabase) throw new Error('Supabase não configurado'); return supabase }
 const must = <T,>(r: { data: T | null; error: { message: string } | null }) => { if (r.error) throw new Error(r.error.message); return r.data as T }
 const num = (b: AdminBooking): AdminBooking => ({ ...b, items_total: Number(b.items_total), delivery_fee: Number(b.delivery_fee), total: Number(b.total), deposit_amount: Number(b.deposit_amount) })
-const SEL = '*, customers(name, whatsapp), booking_items(name, qty, unit_price)'
+const SEL = '*, customers(name, whatsapp), booking_items(name, qty, unit_price, item_id, package_id), booking_events(to_status, note, created_at)'
 
 export const listBookings = async (): Promise<AdminBooking[]> =>
   must(await db().from('bookings').select(SEL).order('event_date')).map(num)
 
 export const getBooking = async (id: string): Promise<AdminBooking> =>
-  num(must(await db().from('bookings').select(`${SEL}, booking_events(to_status, note, created_at)`).eq('id', id).single()) as AdminBooking)
+  num(must(await db().from('bookings').select(SEL).eq('id', id).single()) as AdminBooking)
 
 export const patchBooking = async (id: string, patch: Partial<AdminBooking> | Record<string, unknown>) =>
   must(await db().from('bookings').update(patch).eq('id', id).select('id'))
@@ -67,3 +67,29 @@ export const countPending = async (): Promise<number> => {
 }
 export const listCategories = async (): Promise<{ id: string; name: string }[]> =>
   must(await db().from('categories').select('id,name').order('sort_order'))
+
+/** Grava no histórico que um lembrete foi enviado (some da lista "Lembretes de hoje"). */
+export const marcarLembrete = async (b: AdminBooking, marca: string) =>
+  must(await db().from('booking_events').insert({ booking_id: b.id, to_status: b.status, note: marca }).select('id'))
+
+export const conteudoPacotes = async (ids: string[]): Promise<Record<string, { name: string; qty: number }[]>> => {
+  if (!ids.length) return {}
+  const rows = must(await db().from('package_items').select('package_id, qty, items(name)').in('package_id', ids)) as unknown as { package_id: string; qty: number; items: { name: string } | { name: string }[] }[]
+  const out: Record<string, { name: string; qty: number }[]> = {}
+  for (const r of rows) (out[r.package_id] ??= []).push({ name: (Array.isArray(r.items) ? r.items[0] : r.items).name, qty: r.qty })
+  return out
+}
+
+export const TITULOS_MODELO: Record<string, string> = {
+  confirmacao: 'Confirmação', pedido_sinal: 'Pedido de sinal', recusa: 'Recusa', lembrete: 'Lembrete', agradecimento: 'Agradecimento',
+}
+export const saveTemplate = async (key: string, body: string) =>
+  must(await db().from('message_templates').upsert({ key, title: TITULOS_MODELO[key] ?? key, body }).select('key'))
+
+export interface Depoimento { id: string; author: string; body: string; approved: boolean }
+export const listTestimonials = async (): Promise<Depoimento[]> => must(await db().from('testimonials').select('id,author,body,approved').order('created_at', { ascending: false }))
+export const saveTestimonial = async (t: Partial<Depoimento>) => {
+  const { id, ...rest } = t
+  return id ? must(await db().from('testimonials').update(rest).eq('id', id).select('id')) : must(await db().from('testimonials').insert(rest).select('id'))
+}
+export const deleteTestimonial = async (id: string) => must(await db().from('testimonials').delete().eq('id', id).select('id'))
