@@ -2,10 +2,10 @@ import type { Catalog } from '@/types'
 
 /** Dados de EXEMPLO para rodar sem Supabase (espelha supabase/seed.sql). */
 const cat = (slug: string, name: string) => ({ id: `c-${slug}`, slug, name })
-const item = (id: string, c: string, name: string, short: string, from = false, stock = 1) => ({
+const item = (id: string, c: string, name: string, short: string, from = false, stock = 1, foto?: string) => ({
   id, category_id: `c-${c}`, name: `${name} (exemplo)`, short_description: short,
   description: 'Item exemplo — edite a descrição pelo painel.', includes: ['Montagem', 'Equipe uniformizada'],
-  price: 100, price_from: from, stock, photos: [], is_example: true, active: true, sort_order: 0,
+  price: 100, price_from: from, stock, photos: foto ? [`/fotos/${foto}.jpg`] : [], is_example: true, active: true, sort_order: 0,
 })
 
 export const demoCatalog: Catalog = {
@@ -16,10 +16,13 @@ export const demoCatalog: Catalog = {
     item('i2', 'brinquedos', 'Carretinha', 'Carretinha de brinquedos'),
     item('i3', 'brinquedos', 'Futebol de sabão', 'Campo de sabão para a turma'),
     item('i4', 'buffet', 'Buffet infantil', 'Buffet completo por convidado', true, 5),
-    item('i5', 'doces-bolos', 'Mesa de doces finos', 'Doces finos variados', true, 5),
-    item('i6', 'doces-bolos', 'Bolo decorado', 'Bolo sob encomenda', true, 5),
+    item('i5', 'doces-bolos', 'Mesa de doces finos', 'Doces finos variados', true, 5, 'doces-mario'),
+    item('i6', 'doces-bolos', 'Bolo decorado', 'Bolo sob encomenda', true, 5, 'bolo-hello22'),
     item('i7', 'salgados', 'Salgados', 'Cento de salgados', true, 5),
-    item('i8', 'producao', 'Produção de evento', 'Ambientação e decoração', true, 2),
+    item('i8', 'producao', 'Produção de evento', 'Ambientação e decoração', true, 2, 'mesa-rosa'),
+    item('i9', 'doces-bolos', 'Brigadeiros gourmet', 'Brigadeiros e docinhos por cento', true, 5, 'brigadeiros'),
+    item('i10', 'doces-bolos', 'Bolo de morango', 'Bolo com morangos e brigadeiros', true, 5, 'bolo-morango'),
+    item('i11', 'producao', 'Festa na piscina', 'Decoração iluminada para a área externa', true, 2, 'festa-piscina'),
   ],
   packages: [
     { id: 'p1', name: 'Festa Completa (exemplo)', description: 'Brinquedos + buffet + doces. Pacote de exemplo.', price: 100, photo: null, featured: true, is_example: true,

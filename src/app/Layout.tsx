@@ -1,16 +1,29 @@
-import { Link, NavLink, Outlet } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useCart } from '@/features/cart/CartContext'
 import { useCatalogState } from '@/features/catalog/CatalogContext'
 import { Flor } from '@/components/Flor'
 import { isDemo } from '@/lib/api'
 import { waLink } from '@/lib/format'
 
-const nav = [{ to: '/catalogo', label: 'Catálogo' }, { to: '/pacotes', label: 'Pacotes' }]
+const nav = [{ to: '/', label: 'Início' }, { to: '/catalogo', label: 'Catálogo' }, { to: '/pacotes', label: 'Pacotes' }]
 
 export function Layout() {
   const { count } = useCart()
   const { state } = useCatalogState()
   const wa = state.status === 'ok' ? state.catalog.settings.whatsapp : '5524999034081'
+  const [aberto, setAberto] = useState(false)
+  const caixa = useRef<HTMLDivElement>(null)
+  const { pathname } = useLocation()
+  useEffect(() => setAberto(false), [pathname])
+  useEffect(() => {
+    if (!aberto) return
+    const fora = (e: MouseEvent) => { if (!caixa.current?.contains(e.target as Node)) setAberto(false) }
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setAberto(false) }
+    document.addEventListener('mousedown', fora)
+    document.addEventListener('keydown', esc)
+    return () => { document.removeEventListener('mousedown', fora); document.removeEventListener('keydown', esc) }
+  }, [aberto])
   const insta = state.status === 'ok' ? state.catalog.settings.instagram : 'eventosbemmequer13'
   return (
     <>
@@ -20,19 +33,36 @@ export function Layout() {
           <Link to="/" className="flex min-h-[44px] items-center gap-1 whitespace-nowrap font-titulo text-base font-extrabold min-[400px]:text-lg">
             <Flor className="h-9 w-auto" /> Bem Me Quer
           </Link>
-          <nav aria-label="Principal" className="flex items-center gap-1">
-            {nav.map((n) => (
-              <NavLink key={n.to} to={n.to}
-                className={({ isActive }) => `flex min-h-[44px] items-center rounded-full px-2 text-sm font-bold min-[400px]:px-3 min-[400px]:text-base ${isActive ? 'bg-amarelo' : ''}`}>
-                {n.label}
-              </NavLink>
-            ))}
+          <div ref={caixa} className="flex items-center gap-2">
+            <nav aria-label="Principal" className="hidden items-center gap-1 sm:flex">
+              {nav.map((n) => (
+                <NavLink key={n.to} to={n.to} end={n.to === '/'}
+                  className={({ isActive }) => `flex min-h-[44px] items-center rounded-full px-4 text-base font-bold ${isActive ? 'bg-amarelo' : ''}`}>
+                  {n.label}
+                </NavLink>
+              ))}
+            </nav>
             <Link to="/carrinho" aria-label={`Meu pedido, ${count} itens`}
-              className="relative flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-laranja px-3 font-bold text-white">
+              className="relative flex min-h-[48px] min-w-[48px] items-center justify-center rounded-full bg-laranja px-3 font-bold text-white">
               <span aria-hidden>🛒</span>
               {count > 0 && <span className="ml-1">{count}</span>}
             </Link>
-          </nav>
+            <button type="button" aria-label="Abrir menu" aria-expanded={aberto} aria-controls="menu-topo" onClick={() => setAberto((v) => !v)}
+              className="flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-laranja bg-white sm:hidden">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" className="text-laranja" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+            </button>
+            {aberto && (
+              <div id="menu-topo" className="absolute left-0 right-0 top-full z-50 border-b border-tinta/10 bg-creme py-2 shadow-lg sm:hidden">
+                {nav.map((n) => (
+                  <NavLink key={n.to} to={n.to} end={n.to === '/'}
+                    className={({ isActive }) => `flex min-h-[52px] items-center px-5 text-lg font-extrabold ${isActive ? 'bg-amarelo' : ''}`}>
+                    {n.label}
+                  </NavLink>
+                ))}
+                <a href={waLink(wa, 'Olá! Vim pelo site.')} className="mx-5 mt-2 flex min-h-[48px] items-center justify-center rounded-full bg-laranja font-bold text-white">Falar no WhatsApp</a>
+              </div>
+            )}
+          </div>
         </div>
       </header>
       <Outlet />

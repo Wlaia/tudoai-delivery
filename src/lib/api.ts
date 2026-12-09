@@ -80,6 +80,6 @@ export async function loadBooking(token: string): Promise<BookingView | null> {
 
 export function photoUrl(path: string | null | undefined): string | null {
   if (!path) return null
-  if (/^https?:/.test(path)) return path
+  if (/^https?:/.test(path) || path.startsWith('/')) return path
   return supabase ? supabase.storage.from('fotos').getPublicUrl(path).data.publicUrl : null
 }

@@ -4,18 +4,21 @@ insert into categories (slug, name, sort_order) values
   ('brinquedos','Brinquedos',1), ('buffet','Buffet',2), ('doces-bolos','Doces e Bolos',3),
   ('salgados','Salgados',4), ('producao','Produção',5);
 
-insert into items (category_id, name, short_description, description, includes, price, price_from, stock, is_example, sort_order)
-select c.id, v.name, v.short, 'Item exemplo — edite a descrição pelo painel.', v.includes, v.price, v.pf, v.stock, true, v.ord
+insert into items (category_id, name, short_description, description, includes, price, price_from, stock, is_example, sort_order, photos)
+select c.id, v.name, v.short, 'Item exemplo — edite a descrição pelo painel.', v.includes, v.price, v.pf, v.stock, true, v.ord, case when v.foto = '' then array[]::text[] else array['/fotos/' || v.foto || '.jpg'] end
 from (values
-  ('brinquedos','Plataforma 360 (exemplo)','Diversão para todas as idades', array['Montagem','Monitor'], 100.00, false, 1, 1),
-  ('brinquedos','Carretinha (exemplo)','Carretinha de brinquedos', array['Montagem'], 100.00, false, 1, 2),
-  ('brinquedos','Futebol de sabão (exemplo)','Campo de sabão para a turma', array['Montagem','Sabão'], 100.00, false, 1, 3),
-  ('buffet','Buffet infantil (exemplo)','Buffet completo por convidado', array['Equipe uniformizada'], 100.00, true, 5, 1),
-  ('doces-bolos','Mesa de doces finos (exemplo)','Doces finos variados', array['Cento de doces'], 100.00, true, 5, 1),
-  ('doces-bolos','Bolo decorado (exemplo)','Bolo sob encomenda', array[]::text[], 100.00, true, 5, 2),
-  ('salgados','Salgados (exemplo)','Cento de salgados', array['Cento'], 100.00, true, 5, 1),
-  ('producao','Produção de evento (exemplo)','Ambientação e decoração', array['Decoração'], 100.00, true, 2, 1)
-) as v(cat, name, short, includes, price, pf, stock, ord)
+  ('brinquedos','Plataforma 360 (exemplo)','Diversão para todas as idades', array['Montagem','Monitor'], 100.00, false, 1, 1, ''),
+  ('brinquedos','Carretinha (exemplo)','Carretinha de brinquedos', array['Montagem'], 100.00, false, 1, 2, ''),
+  ('brinquedos','Futebol de sabão (exemplo)','Campo de sabão para a turma', array['Montagem','Sabão'], 100.00, false, 1, 3, ''),
+  ('buffet','Buffet infantil (exemplo)','Buffet completo por convidado', array['Equipe uniformizada'], 100.00, true, 5, 1, ''),
+  ('doces-bolos','Mesa de doces finos (exemplo)','Doces finos variados', array['Cento de doces'], 100.00, true, 5, 1, 'doces-mario'),
+  ('doces-bolos','Bolo decorado (exemplo)','Bolo sob encomenda', array[]::text[], 100.00, true, 5, 2, 'bolo-hello22'),
+  ('salgados','Salgados (exemplo)','Cento de salgados', array['Cento'], 100.00, true, 5, 1, ''),
+  ('producao','Produção de evento (exemplo)','Ambientação e decoração', array['Decoração'], 100.00, true, 2, 1, 'mesa-rosa'),
+  ('doces-bolos','Brigadeiros gourmet (exemplo)','Brigadeiros e docinhos por cento', array['Cento'], 100.00, true, 5, 3, 'brigadeiros'),
+  ('doces-bolos','Bolo de morango (exemplo)','Bolo com morangos e brigadeiros', array[]::text[], 100.00, true, 5, 4, 'bolo-morango'),
+  ('producao','Festa na piscina (exemplo)','Decoração iluminada para a área externa', array['Decoração'], 100.00, true, 2, 2, 'festa-piscina')
+) as v(cat, name, short, includes, price, pf, stock, ord, foto)
 join categories c on c.slug = v.cat;
 
 insert into packages (name, description, price, featured, is_example, sort_order) values
