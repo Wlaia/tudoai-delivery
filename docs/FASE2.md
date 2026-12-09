@@ -8,7 +8,7 @@ Nada disto é necessário para vender hoje; entra conforme o uso mostrar a dor.
 4. **Vários usuários** (equipe/funcionárias) com permissões diferentes: só agenda, só financeiro etc.
 5. **Relatórios avançados:** itens mais pedidos, faturamento por mês/categoria, taxa de aceite, origem dos clientes.
 6. **Modelo B (formal)** como tema alternativo escolhido por configuração.
-7. **Edição pelo painel** de categorias, pacotes e bairros/taxas (hoje só itens; o resto é por SQL).
+7. **Edição pelo painel** de pacotes e bairros/taxas (hoje só itens e categorias; o resto é por SQL).
 8. **Fotos otimizadas** (várias resoluções) e galeria "eventos realizados" com as fotos do Instagram.
 9. **Avaliação pós-evento** que vira depoimento aprovado pela proprietária.
 10. **Cupom/desconto** e preço por temporada.

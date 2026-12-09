@@ -19,9 +19,11 @@ export async function loadCatalog(): Promise<Catalog> {
     supabase.from('testimonials').select('id,author,body').order('created_at', { ascending: false }),
     supabase.from('settings').select('key,value'),
   ])
+  const categorias = must(cats) as Catalog['categories']
+  const visiveis = new Set(categorias.map((c) => c.id)) // categoria oculta some do site (RLS) e leva os itens junto
   return {
-    categories: must(cats),
-    items: must(items).map((i: Item) => ({ ...i, price: Number(i.price) })),
+    categories: categorias,
+    items: must(items).filter((i: Item) => visiveis.has(i.category_id)).map((i: Item) => ({ ...i, price: Number(i.price) })),
     packages: must(pkgs).map((p: Pkg & { package_items: Pkg['items'] }) => ({ ...p, price: Number(p.price), items: p.package_items })),
     zones: must(zones).map((z) => ({ ...z, fee: Number(z.fee) })),
     testimonials: must(tests),

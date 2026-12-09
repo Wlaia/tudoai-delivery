@@ -13,6 +13,7 @@ import { Inicio } from '@/features/admin/Inicio'
 import { Pedidos } from '@/features/admin/Pedidos'
 import { PedidoAdmin } from '@/features/admin/PedidoAdmin'
 import { Agenda } from '@/features/admin/Agenda'
+import { Categorias } from '@/features/admin/Categorias'
 import { CatalogoAdmin } from '@/features/admin/CatalogoAdmin'
 import { Lembretes } from '@/features/admin/Lembretes'
 import { Depoimentos } from '@/features/admin/Depoimentos'
@@ -39,6 +40,7 @@ export const App = () => (
           <Route path="pedidos/:id" element={<PedidoAdmin />} />
           <Route path="agenda" element={<Agenda />} />
           <Route path="catalogo" element={<CatalogoAdmin />} />
+          <Route path="categorias" element={<Categorias />} />
           <Route path="mais" element={<Mais />} />
           <Route path="financeiro" element={<Financeiro />} />
           <Route path="config" element={<Config />} />

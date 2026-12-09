@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { Foto } from '@/components/Foto'
 import { brl } from '@/lib/format'
 import type { Item } from '@/types'
@@ -93,7 +94,8 @@ export function CatalogoAdmin() {
   return (
     <>
       <Titulo>Catálogo</Titulo>
-      <button className="btn mb-4 w-full" onClick={() => setEdit(VAZIO)}>+ Novo item</button>
+      <button className="btn mb-3 w-full" onClick={() => setEdit(VAZIO)}>+ Novo item</button>
+      <Link to="/admin/categorias" className="btn btn-claro mb-4 flex w-full items-center justify-center">🏷️ Categorias ({cats.length})</Link>
       <ul className="space-y-3">
         {itens.map((i) => (
           <li key={i.id} className={`flex gap-3 rounded-festa bg-white p-3 ${i.active ? '' : 'opacity-60'}`}>
