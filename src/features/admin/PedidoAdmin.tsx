@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { brl, dateBR, onlyDigits, toWaNumber, waLink } from '@/lib/format'
+import { comEscolhas, brl, dateBR, onlyDigits, toWaNumber, waLink } from '@/lib/format'
 import { montarChecklist } from '@/lib/checklist'
 import { gerarIcs } from '@/lib/ics'
 import { adminFriendly, conteudoPacotes, getBooking, patchBooking } from './adminApi'
@@ -39,7 +39,7 @@ export function PedidoAdmin() {
   }
   const ics = () => baixar(new Blob([gerarIcs({
     uid: b.id, titulo: `Festa - ${b.customers.name}`, data: b.event_date, hora: b.event_time, local: b.address,
-    descricao: `Itens: ${b.booking_items.map((i) => `${i.qty}x ${i.name}`).join(', ')}`,
+    descricao: `Itens: ${b.booking_items.map((i) => `${i.qty}x ${comEscolhas(i)}`).join(', ')}`,
   })], { type: 'text/calendar' }), `evento-${b.event_date}.ics`)
   const itensLista = lista.status === 'ok' ? lista.data : []
   const textoEquipe = `Montagem ${dateBR(b.event_date)} às ${b.event_time.slice(0, 5)}\nLocal: ${b.address}\n` + itensLista.map((i) => `- ${i.qty}x ${i.name}`).join('\n')
@@ -67,7 +67,7 @@ export function PedidoAdmin() {
 
       <section className="mt-4 rounded-festa bg-white p-4">
         <h2 className="text-lg font-extrabold">Itens e valores</h2>
-        <ul className="mt-2 space-y-1">{b.booking_items.map((i, n) => <li key={n} className="flex justify-between"><span>{i.qty}× {i.name}</span><span>{brl(i.unit_price * i.qty)}</span></li>)}</ul>
+        <ul className="mt-2 space-y-1">{b.booking_items.map((i, n) => <li key={n} className="flex justify-between"><span>{i.qty}× {i.name}{i.details && <span className="block text-sm text-tinta/70">{i.details}</span>}</span><span>{brl(i.unit_price * i.qty)}</span></li>)}</ul>
         <p className="mt-2 flex justify-between"><span>Deslocamento</span><span>{brl(b.delivery_fee)}</span></p>
         <p className="flex justify-between text-lg font-extrabold"><span>Total</span><span>{brl(b.total)}</span></p>
         <p className="flex justify-between"><span>Sinal {b.deposit_paid ? '(recebido)' : '(a receber)'}</span><span>{brl(b.deposit_amount)}</span></p>

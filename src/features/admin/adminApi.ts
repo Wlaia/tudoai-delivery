@@ -7,7 +7,7 @@ export interface AdminBooking {
   items_total: number; delivery_fee: number; total: number; deposit_amount: number; deposit_paid: boolean
   created_at: string
   customers: { name: string; whatsapp: string }
-  booking_items: { name: string; qty: number; unit_price: number; item_id: string | null; package_id: string | null }[]
+  booking_items: { name: string; qty: number; unit_price: number; item_id: string | null; package_id: string | null; details?: string }[]
   booking_events?: { to_status: BookingStatus; note: string; created_at: string }[]
 }
 export interface Blocked { id: string; day: string; item_id: string | null; reason: string }
@@ -15,7 +15,7 @@ export interface Blocked { id: string; day: string; item_id: string | null; reas
 const db = () => { if (!supabase) throw new Error('Supabase não configurado'); return supabase }
 const must = <T,>(r: { data: T | null; error: { message: string } | null }) => { if (r.error) throw new Error(r.error.message); return r.data as T }
 const num = (b: AdminBooking): AdminBooking => ({ ...b, items_total: Number(b.items_total), delivery_fee: Number(b.delivery_fee), total: Number(b.total), deposit_amount: Number(b.deposit_amount) })
-const SEL = '*, customers(name, whatsapp), booking_items(name, qty, unit_price, item_id, package_id), booking_events(to_status, note, created_at)'
+const SEL = '*, customers(name, whatsapp), booking_items(name, qty, unit_price, item_id, package_id, details), booking_events(to_status, note, created_at)'
 
 export const listBookings = async (): Promise<AdminBooking[]> =>
   must(await db().from('bookings').select(SEL).order('event_date')).map(num)

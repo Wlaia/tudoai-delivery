@@ -1,10 +1,10 @@
-import { brl, dateBR } from '@/lib/format'
+import { brl, comEscolhas, dateBR } from '@/lib/format'
 
 export interface DadosContrato {
   empresa: string; enderecoEmpresa: string; whatsappEmpresa: string
   cliente: string; whatsappCliente: string
   data: string; hora: string; local: string; convidados: number | null
-  itens: { name: string; qty: number; unit_price: number }[]
+  itens: { name: string; qty: number; unit_price: number; details?: string }[]
   taxa: number; total: number; sinal: number; sinalPago: boolean; regras: string; numero: string
 }
 
@@ -24,7 +24,7 @@ export function linhasContrato(d: DadosContrato): { texto: string; estilo?: 'tit
   L.push({ texto: `Data: ${dateBR(d.data)} às ${d.hora.slice(0, 5)}${d.convidados ? ` · ${d.convidados} convidados` : ''}` })
   L.push({ texto: `Local: ${d.local}` })
   L.push({ texto: 'ITENS CONTRATADOS', estilo: 'sub' })
-  for (const i of d.itens) L.push({ texto: `${i.qty} x ${i.name} - ${R(i.unit_price * i.qty)}` })
+  for (const i of d.itens) L.push({ texto: `${i.qty} x ${comEscolhas(i)} - ${R(i.unit_price * i.qty)}` })
   L.push({ texto: 'VALORES', estilo: 'sub' })
   L.push({ texto: `Deslocamento: ${R(d.taxa)}` })
   L.push({ texto: `Total: ${R(d.total)}` })

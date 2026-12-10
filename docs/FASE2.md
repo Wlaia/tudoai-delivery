@@ -12,3 +12,7 @@ Nada disto é necessário para vender hoje; entra conforme o uso mostrar a dor.
 8. **Fotos otimizadas** (várias resoluções) e galeria "eventos realizados" com as fotos do Instagram.
 9. **Avaliação pós-evento** que vira depoimento aprovado pela proprietária.
 10. **Cupom/desconto** e preço por temporada.
+
+## Publicação das opções de produto
+Rodar `supabase/migrations/0008_opcoes.sql` no Supabase **antes** de publicar o site (o site anterior continua funcionando com ela).
+Ainda sem decisão da cliente: sinal fixo de R$ 500 e quitação 7 dias antes (hoje o sinal é % do total).

@@ -51,3 +51,16 @@ describe('contrato', () => {
     expect(head).toBe('%PDF-'); expect(blob.size).toBeGreaterThan(1500)
   })
 })
+
+describe('escolhas do produto', () => {
+  it('aparecem na linha do contrato', () => {
+    const t = linhasContrato({ ...contrato, itens: [{ name: 'Buffet', qty: 1, unit_price: 7800, details: '80 pessoas' }] }).map((l) => l.texto)
+    expect(t).toContain('1 x Buffet (80 pessoas) - R$ 7.800,00')
+    expect(linhasContrato(contrato).map((l) => l.texto)).toContain('1 x Plataforma 360 - R$ 100,00')
+  })
+  it('separam linhas do mesmo item na lista de montagem', () => {
+    const l = { name: 'Salgados', qty: 1, package_id: null, item_id: 's' }
+    expect(montarChecklist([{ ...l, details: 'Sabores: Kibe' }, { ...l, details: 'Sabores: Coxinha' }], {}).map((x) => x.name))
+      .toEqual(['Salgados (Sabores: Coxinha)', 'Salgados (Sabores: Kibe)'])
+  })
+})

@@ -26,3 +26,6 @@ export const isFutureDate = (iso: string, now = new Date()) => /^\d{4}-\d{2}-\d{
 
 export const waLink = (number: string, text: string) =>
   `https://wa.me/${toWaNumber(number)}?text=${encodeURIComponent(text)}`
+
+/** Nome do item com as escolhas do cliente, quando houver. */
+export const comEscolhas = (i: { name: string; details?: string }) => (i.details ? `${i.name} (${i.details})` : i.name)

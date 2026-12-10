@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { addDays, addMonths, DIAS_SEMANA, MESES, monthMatrix, weekDays } from '@/lib/calendar'
-import { brl, dateBR, todayISO } from '@/lib/format'
+import { comEscolhas, brl, dateBR, todayISO } from '@/lib/format'
 import type { BookingStatus } from '@/types'
 import type { AdminBooking } from './adminApi'
 import { COR_STATUS, ROTULO, Selo } from './ui'
@@ -17,7 +17,7 @@ const Cartao = ({ b }: { b: AdminBooking }) => (
       <span className="font-extrabold">{b.event_time.slice(0, 5)} · {b.customers.name}</span>
       <Selo s={b.status} />
     </span>
-    <span className="mt-1 block text-sm">{b.booking_items.map((i) => `${i.qty}× ${i.name}`).join(', ')}</span>
+    <span className="mt-1 block text-sm">{b.booking_items.map((i) => `${i.qty}× ${comEscolhas(i)}`).join(', ')}</span>
     <span className="mt-1 block text-sm font-bold">{brl(b.total)}</span>
   </Link>
 )

@@ -5,7 +5,7 @@ import { Confete } from '@/components/Confete'
 import { PixPagamento } from './PixPagamento'
 import { loadBooking } from '@/lib/api'
 import { esquecerPedido, guardarPedido } from '@/lib/meusPedidos'
-import { brl, dateBR, waLink } from '@/lib/format'
+import { comEscolhas, brl, dateBR, waLink } from '@/lib/format'
 import { useCatalogState } from '@/features/catalog/CatalogContext'
 import type { BookingStatus, BookingView } from '@/types'
 
@@ -40,7 +40,7 @@ export function Pedido() {
 
   const tx = TEXTO[b.status]
   const msg = `Olá! Acabei de fazer uma pré-reserva para ${dateBR(b.event_date)} às ${b.event_time.slice(0, 5)}.\n` +
-    b.items.map((i) => `• ${i.qty}x ${i.name}`).join('\n') + `\nTotal estimado: ${brl(b.total)}\nAcompanhar: ${location.href}`
+    b.items.map((i) => `• ${i.qty}x ${comEscolhas(i)}`).join('\n') + `\nTotal estimado: ${brl(b.total)}\nAcompanhar: ${location.href}`
   const msgComprovante = `Olá! Segue o comprovante do sinal do meu pedido para ${dateBR(b.event_date)} (${b.customer_name}).
 Acompanhar: ${location.href}`
   const msgContato = `Olá! Sobre o meu pedido para ${dateBR(b.event_date)} (${b.customer_name}).
@@ -79,7 +79,7 @@ Acompanhar: ${location.href}`
       <section className="mt-6 rounded-festa bg-white p-5">
         <h2 className="text-xl font-extrabold">Resumo</h2>
         <p className="mt-1">{dateBR(b.event_date)} às {b.event_time.slice(0, 5)} · {b.address}</p>
-        <ul className="mt-3 space-y-1">{b.items.map((i, n) => <li key={n} className="flex justify-between"><span>{i.qty}× {i.name}</span><span>{brl(i.unit_price * i.qty)}</span></li>)}</ul>
+        <ul className="mt-3 space-y-1">{b.items.map((i, n) => <li key={n} className="flex justify-between"><span>{i.qty}× {i.name}{i.details && <span className="block text-sm text-tinta/70">{i.details}</span>}</span><span>{brl(i.unit_price * i.qty)}</span></li>)}</ul>
         <p className="mt-2 flex justify-between"><span>Deslocamento</span><span>{brl(b.delivery_fee)}</span></p>
         <p className="mt-1 flex justify-between text-lg font-extrabold"><span>Total</span><span>{brl(b.total)}</span></p>
       </section>

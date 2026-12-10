@@ -4,7 +4,7 @@ import { ComCatalogo, Vazio } from '@/components/Estados'
 import { guardarPedido } from '@/lib/meusPedidos'
 import { buscarCep, formatarEndereco, maskCep, zonaDoEndereco } from '@/lib/cep'
 import { createBooking, friendlyError, loadAvailability } from '@/lib/api'
-import { brl, isFutureDate, isValidWhatsapp, tomorrowISO } from '@/lib/format'
+import { comEscolhas, brl, isFutureDate, isValidWhatsapp, tomorrowISO } from '@/lib/format'
 import { cartTotals, itemNeeds, unavailableItems } from '@/lib/pricing'
 import { descreverSelecao, precoUnitario, validarSelecao } from '@/lib/opcoes'
 import type { Catalog } from '@/types'
@@ -189,7 +189,7 @@ function Pedido({ c }: { c: Catalog }) {
           <div role="alert" className="font-bold" style={{ color: '#B3261E' }}>
             <p>{envio.erro}</p>
             <a className="inline-flex min-h-[44px] items-center underline" target="_blank" rel="noreferrer"
-              href={`https://wa.me/${c.settings.whatsapp ?? '5524999034081'}?text=${encodeURIComponent(`Olá! Tentei fazer a pré-reserva pelo site e não consegui. Data: ${f.date.split('-').reverse().join('/')}. Itens: ${lines.map((l) => `${l.qty}x ${l.name}`).join(', ')}.`)}`}>
+              href={`https://wa.me/${c.settings.whatsapp ?? '5524999034081'}?text=${encodeURIComponent(`Olá! Tentei fazer a pré-reserva pelo site e não consegui. Data: ${f.date.split('-').reverse().join('/')}. Itens: ${linhas.map((l) => `${l.qty}x ${comEscolhas(l)}`).join(', ')}.`)}`}>
               Pedir pelo WhatsApp
             </a>
           </div>
