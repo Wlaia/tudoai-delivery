@@ -170,3 +170,18 @@ test('festa para logo pede o valor total', async ({ page }) => {
   await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuetext', 'Passo 2 de 4: Pagamento')
   await expect(page.getByText(/sinal/i)).toHaveCount(0)
 })
+
+test('carrinho: data de amanhã mostra o valor total, não o sinal', async ({ page }) => {
+  await page.goto('/catalogo')
+  await page.getByText('Plataforma 360', { exact: false }).first().click()
+  await page.getByRole('button', { name: 'Adicionar ao pedido' }).click()
+  await page.getByRole('link', { name: 'Ver meu pedido' }).click()
+  const emDias = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+  const resumo = page.locator('form dl')
+  await page.getByLabel('Data do evento').fill(emDias(30))
+  await expect(resumo).toContainText('Sinal (')
+  await page.getByLabel('Data do evento').fill(emDias(1))
+  await expect(resumo).toContainText('Pagamento total após a aceitação')
+  await expect(resumo).not.toContainText('Sinal')
+  await expect(page.getByText('o sinal for pago')).toHaveCount(0)
+})

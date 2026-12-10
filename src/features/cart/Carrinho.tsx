@@ -64,6 +64,8 @@ function Pedido({ c }: { c: Catalog }) {
     return qty >= 1 && qty <= 50 && (l.kind === 'package' || !item || !!l.erro || !validarSelecao(item, l.sel ?? {}, qty))
   }
   const t = cartTotals(linhas, zona?.fee ?? 0, pct)
+  // festa para amanhã (ou sinal de 100%): paga tudo de uma vez, como o banco grava
+  const integral = pct >= 100 || (isFutureDate(f.date) && f.date <= tomorrowISO())
   const faltam = useMemo(() => disp ? unavailableItems(itemNeeds(lines, c.packages), disp) : [], [disp, lines, c.packages])
   const nomeItem = (id: string) => c.items.find((i) => i.id === id)?.name ?? 'Item'
   const linhaIndisp = (l: (typeof lines)[number]) => {
@@ -181,9 +183,9 @@ function Pedido({ c }: { c: Catalog }) {
           <div className="flex justify-between"><dt>Itens</dt><dd>{brl(t.items)}</dd></div>
           <div className="flex justify-between"><dt>Deslocamento</dt><dd>{brl(t.fee)}</dd></div>
           <div className="flex justify-between text-xl font-extrabold"><dt>Total estimado</dt><dd>{brl(t.total)}</dd></div>
-          <div className="flex justify-between text-sm"><dt>Sinal ({pct}%) após a aceitação</dt><dd>{brl(t.deposit)}</dd></div>
+          <div className="flex justify-between text-sm"><dt>{integral ? 'Pagamento total após a aceitação' : `Sinal (${pct}%) após a aceitação`}</dt><dd>{brl(integral ? t.total : t.deposit)}</dd></div>
         </dl>
-        <p className="text-sm text-tinta/70">Isto é uma pré-reserva: a data só é garantida depois que aceitarmos e o sinal for pago.</p>
+        <p className="text-sm text-tinta/70">Isto é uma pré-reserva: a data só é garantida depois que aceitarmos e {integral ? 'o valor total' : 'o sinal'} for pago.</p>
 
         {envio.erro && (
           <div role="alert" className="font-bold" style={{ color: '#B3261E' }}>

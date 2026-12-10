@@ -18,7 +18,7 @@ export function PixPagamento({ chave, nome, cidade, valor, txid }: { chave: stri
   if (!payload) return <p>Chame a gente no WhatsApp para receber os dados do Pix.</p>
   return (
     <div className="mt-3 space-y-3">
-      {qr ? <img src={qr} alt="QR Code do Pix para pagar o sinal" width={240} height={240} className="mx-auto rounded-xl bg-white p-2" />
+      {qr ? <img src={qr} alt="QR Code do Pix" width={240} height={240} className="mx-auto rounded-xl bg-white p-2" />
           : <div className="mx-auto h-60 w-60 animate-pulse rounded-xl bg-white" role="status"><span className="sr-only">Gerando QR Code…</span></div>}
       <p className="font-bold">Pix copia e cola:</p>
       <p className="break-all rounded-xl bg-white p-3 font-mono text-xs">{payload}</p>

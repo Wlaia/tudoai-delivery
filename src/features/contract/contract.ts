@@ -28,7 +28,7 @@ export function linhasContrato(d: DadosContrato): { texto: string; estilo?: 'tit
   L.push({ texto: 'VALORES', estilo: 'sub' })
   L.push({ texto: `Deslocamento: ${R(d.taxa)}` })
   L.push({ texto: `Total: ${R(d.total)}` })
-  L.push({ texto: `Sinal: ${R(d.sinal)} (${d.sinalPago ? 'recebido' : 'a receber'}) · Saldo: ${R(d.total - (d.sinalPago ? d.sinal : 0))}` })
+  L.push({ texto: d.sinal >= d.total ? `Pagamento total: ${R(d.total)} (${d.sinalPago ? 'recebido' : 'a receber'})` : `Sinal: ${R(d.sinal)} (${d.sinalPago ? 'recebido' : 'a receber'}) · Saldo: ${R(d.total - (d.sinalPago ? d.sinal : 0))}` })
   L.push({ texto: 'REGRAS DE CANCELAMENTO', estilo: 'sub' })
   L.push({ texto: d.regras.trim() || '(definir regras de cancelamento nas Configurações)' })
   return L
