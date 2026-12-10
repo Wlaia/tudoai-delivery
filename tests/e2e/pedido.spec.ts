@@ -117,3 +117,13 @@ test('o aviso de divisão por igual só aparece onde a quantidade é dividida', 
   await expect(page.getByText('Recheio', { exact: false }).first()).toBeVisible()
   await expect(page.getByText('dividida por igual', { exact: false })).toHaveCount(0)
 })
+
+test('bolo: o topo soma R$ 35 ao tamanho', async ({ page }) => {
+  await page.goto('/item/i6')
+  await page.getByRole('button', { name: /2 kg/ }).click()
+  await page.getByLabel('Chocolate').check()
+  await page.getByLabel('Ninho').check()
+  await page.getByLabel(/Topo de bolo/).check()
+  await expect(page.getByText('R$ 205,00')).toBeVisible()
+  await semRolagemLateral(page)
+})

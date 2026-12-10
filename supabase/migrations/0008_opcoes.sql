@@ -101,6 +101,9 @@ begin
                         jsonb_array_length(g->'options')) then
         raise exception 'escolha_invalida';
       end if;
+      -- opções que somam valor: o valor vem do cadastro, nunca do navegador
+      v_price := v_price + coalesce((select sum((g->'extras'->>o.v)::numeric)
+        from jsonb_array_elements_text(g->'options') o(v) where v_chosen ? o.v), 0);
       if v_names is not null then v_det := array_append(v_det, (g->>'name') || ': ' || v_names); end if;
     end loop;
 

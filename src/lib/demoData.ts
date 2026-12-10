@@ -14,7 +14,8 @@ const regras: Record<string, Partial<Item>> = {
   i4: { price_mode: 'pessoas', min_people: 30, price_table: faixas, price: 4900 },
   i6: { price_mode: 'tamanho', price: 90, price_table: [{ label: '1 kg', people: null, price: 90 }, { label: '2 kg', people: null, price: 170 }],
     choice_groups: [{ name: 'Massa', min: 1, max: 1, per_unit: false, options: ['Branca', 'Chocolate'] },
-      { name: 'Recheio', min: 1, max: 2, per_unit: false, options: ['Brigadeiro', 'Ninho', 'Morango'] }] },
+      { name: 'Recheio', min: 1, max: 2, per_unit: false, options: ['Brigadeiro', 'Ninho', 'Morango'] },
+      { name: 'Decoração', min: 0, max: 2, per_unit: false, options: ['Topo de bolo', 'Glitter'], extras: { 'Topo de bolo': 35 } }] },
   i7: { unit_label: 'cento', choice_groups: [{ name: 'Sabores', min: 1, max: 4, per_unit: true, options: ['Coxinha', 'Kibe', 'Risole', 'Bolinha de queijo', 'Empada', 'Pastel'] }] },
 }
 

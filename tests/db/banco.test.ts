@@ -165,4 +165,15 @@ describe('banco', () => {
     await as('anon')
     await expect(pedir(63, { item_id: salgados, qty: 2, choices: { Sabores: ['Kibe'] } })).rejects.toThrow(/quantidade_minima/)
   })
+
+  it('opção que soma valor entra no preço calculado pelo banco', async () => {
+    await as('authenticated', ADMIN)
+    const bolo = await itemId('Bolo de morango')
+    await db.query(`update items set choice_groups=$2::jsonb where id=$1`, [bolo, JSON.stringify([
+      { name: 'Decoração', min: 0, max: 2, per_unit: false, options: ['Topo', 'Morangos'], extras: { Topo: 35 } }])])
+    await as('anon')
+    const t = ((await book(day(70), [{ item_id: bolo, qty: 2, choices: { 'Decoração': ['Topo', 'Morangos'] }, extras: { Topo: -500 } }])).rows[0] as any).t
+    const j = (await db.query<{ j: any }>('select get_booking_by_token($1) as j', [t])).rows[0].j
+    expect([Number(j.total), Number(j.items[0].unit_price)]).toEqual([270, 135])
+  })
 })

@@ -67,7 +67,7 @@ export function EscolhaOpcoes({ item, onAdd }: { item: Item; onAdd: (sel: Select
                 <label key={o} className="flex min-h-[44px] items-center gap-2">
                   <input type="checkbox" className="h-6 w-6 shrink-0" checked={marcadas.includes(o)}
                     disabled={!marcadas.includes(o) && marcadas.length >= teto} onChange={(e) => marcar(g.name, o, e.target.checked)} />
-                  <span>{o}</span>
+                  <span>{o}{!!g.extras?.[o] && <span className="font-bold text-laranja"> + {brl(g.extras[o])}</span>}</span>
                 </label>
               ))}
             </div>

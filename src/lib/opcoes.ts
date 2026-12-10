@@ -6,6 +6,14 @@ type Regras = Partial<Item>
 const faixasPessoas = (i: Regras): PriceRow[] => [...(i.price_table ?? [])].sort((a, b) => (a.people ?? 0) - (b.people ?? 0))
 
 export function precoUnitario(item: Item, sel: Selection): number | null {
+  const base = precoBase(item, sel)
+  if (base === null) return null
+  // opções que somam valor (ex.: topo de bolo) entram em cada unidade
+  const extras = (item.choice_groups ?? []).flatMap((g) => (sel.choices?.[g.name] ?? []).map((o) => g.extras?.[o] ?? 0))
+  return Math.round(extras.reduce((s, v) => s + v, base) * 100) / 100
+}
+
+function precoBase(item: Item, sel: Selection): number | null {
   if (item.price_mode === 'pessoas') {
     const p = sel.people
     if (p === undefined || !Number.isInteger(p) || p < (item.min_people ?? 1)) return null
@@ -88,11 +96,26 @@ export function validarRegras(item: Regras): string | null {
     if (!g.name.trim()) return 'Dê um nome a cada grupo de opções.'
     if (!g.options.length) return `Cadastre as opções de ${g.name}.`
     if (repetido(g.options)) return `Há opções repetidas em ${g.name}.`
+    if (Object.values(g.extras ?? {}).some((v) => !(v >= 0))) return `Há um valor inválido em ${g.name}. Exemplo: Topo de bolo = 35,00`
     if (!Number.isInteger(g.min) || !Number.isInteger(g.max) || g.min < 0 || g.max < 1 || g.min > g.max || g.min > g.options.length)
       return `Confira o mínimo e o máximo de ${g.name}.`
   }
   return null
 }
+
+/** Uma opção por linha; "Topo de bolo = 35,00" soma o valor ao preço. */
+export function parseOpcoes(texto: string): { options: string[]; extras: Record<string, number> } {
+  const options: string[] = [], extras: Record<string, number> = {}
+  for (const linha of texto.split('\n').map((x) => x.trim()).filter(Boolean)) {
+    const [nome, ...resto] = linha.split('=')
+    options.push(nome.trim())
+    if (resto.length) extras[nome.trim()] = parsePreco(resto.join('=')) ?? NaN
+  }
+  return { options, extras }
+}
+
+export const textoOpcoes = (g: ChoiceGroup) =>
+  g.options.map((o) => (g.extras?.[o] ? `${o} = ${g.extras[o].toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : o)).join('\n')
 
 /** Ajusta o item antes de gravar: com tabela, o preço da vitrine é o menor valor dela. */
 export function prepararRegras<T extends Regras>(item: T): T {

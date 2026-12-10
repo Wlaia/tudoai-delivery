@@ -46,7 +46,9 @@ Na vitrine, produto com tabela mostra "a partir de" o menor valor.
 
 ## Fora deste trabalho
 - Escolhas dentro de pacotes (pacote segue com preço fixo).
-- Opção que soma valor (recheio especial).
+- ~~Opção que soma valor~~ Incluída depois (cliente: topo de bolo cobrado à parte, R$ 35):
+  escrita no cadastro como "Topo de bolo = 35,00" e somada a cada unidade. Recheios
+  especiais e frutas sem valor definido ficam com "(valor a consultar)" no nome.
 - Sinal fixo de R$ 500 e quitação 7 dias antes (hoje o sinal é % do total): confirmar
   com a cliente.
 

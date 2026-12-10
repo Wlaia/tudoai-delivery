@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chaveLinha, descreverSelecao, parsePreco, prepararRegras, precoUnitario, tetoEscolhas, validarRegras, validarSelecao } from '@/lib/opcoes'
+import { chaveLinha, descreverSelecao, parseOpcoes, parsePreco, prepararRegras, textoOpcoes, precoUnitario, tetoEscolhas, validarRegras, validarSelecao } from '@/lib/opcoes'
 import type { ChoiceGroup, Item } from '@/types'
 
 const base: Item = { id: 'i', category_id: 'c', name: 'X', short_description: '', description: '', includes: [], price: 100,
@@ -90,5 +90,19 @@ describe('ajustes da revisão', () => {
   })
   it('avisa qual campo está errado no mínimo de pessoas', () => {
     for (const min_people of [0, -1, 30.5]) expect(validarRegras({ ...buffet, min_people })).toMatch(/Mínimo de pessoas/)
+  })
+})
+
+describe('opção que soma valor', () => {
+  const deco: ChoiceGroup = { name: 'Decoração', min: 0, max: 2, per_unit: false, options: ['Topo de bolo', 'Morangos'], extras: { 'Topo de bolo': 35 } }
+  const comDeco: Item = { ...bolo, choice_groups: [deco] }
+  it('soma ao preço do tamanho', () => {
+    expect(precoUnitario(comDeco, { size: '2 kg', choices: { 'Decoração': ['Topo de bolo', 'Morangos'] } })).toBe(205)
+    expect(precoUnitario(comDeco, { size: '2 kg' })).toBe(170)
+  })
+  it('é lida e escrita como "nome = valor"', () => {
+    expect(parseOpcoes('Topo de bolo = R$ 35,00\n Morangos \n')).toEqual({ options: ['Topo de bolo', 'Morangos'], extras: { 'Topo de bolo': 35 } })
+    expect(textoOpcoes(deco)).toBe('Topo de bolo = 35,00\nMorangos')
+    expect(validarRegras({ choice_groups: [{ ...deco, ...parseOpcoes('Topo = abc') }] })).toMatch(/valor/i)
   })
 })

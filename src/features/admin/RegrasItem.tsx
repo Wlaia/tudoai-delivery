@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { parsePreco } from '@/lib/opcoes'
+import { parseOpcoes, parsePreco, textoOpcoes } from '@/lib/opcoes'
 import type { ChoiceGroup, Item, PriceMode } from '@/types'
 
 interface Linha { label: string; people: string; price: string }
-interface Grupo extends Omit<ChoiceGroup, 'options'> { texto: string }
+interface Grupo extends Omit<ChoiceGroup, 'options' | 'extras'> { texto: string }
 
 const preco = (v: number) => (Number.isFinite(v) ? v.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) : '')
 const botao = 'min-h-[40px] rounded-full border-2 border-tinta/20 bg-white px-3 text-sm font-bold'
@@ -12,7 +12,7 @@ const botao = 'min-h-[40px] rounded-full border-2 border-tinta/20 bg-white px-3 
 export function RegrasItem({ valor, onChange }: { valor: Partial<Item>; onChange: (patch: Partial<Item>) => void }) {
   const modo = valor.price_mode ?? 'fixo'
   const [linhas, setLinhas] = useState<Linha[]>(() => (valor.price_table ?? []).map((f) => ({ label: f.label, people: f.people ? String(f.people) : '', price: preco(f.price) })))
-  const [grupos, setGrupos] = useState<Grupo[]>(() => (valor.choice_groups ?? []).map(({ options, ...g }) => ({ ...g, texto: options.join('\n') })))
+  const [grupos, setGrupos] = useState<Grupo[]>(() => (valor.choice_groups ?? []).map(({ options, extras, ...g }) => ({ ...g, texto: textoOpcoes({ ...g, options, extras }) })))
 
   const mudarLinhas = (novas: Linha[]) => {
     setLinhas(novas)
@@ -20,7 +20,7 @@ export function RegrasItem({ valor, onChange }: { valor: Partial<Item>; onChange
   }
   const mudarGrupos = (novos: Grupo[]) => {
     setGrupos(novos)
-    onChange({ choice_groups: novos.map(({ texto, ...g }) => ({ ...g, name: g.name.trim(), options: texto.split('\n').map((x) => x.trim()).filter(Boolean) })) })
+    onChange({ choice_groups: novos.map(({ texto, ...g }) => ({ ...g, name: g.name.trim(), ...parseOpcoes(texto) })) })
   }
   const linha = (n: number, p: Partial<Linha>) => mudarLinhas(linhas.map((l, i) => (i === n ? { ...l, ...p } : l)))
   const grupo = (n: number, p: Partial<Grupo>) => mudarGrupos(grupos.map((g, i) => (i === n ? { ...g, ...p } : g)))
@@ -64,10 +64,11 @@ export function RegrasItem({ valor, onChange }: { valor: Partial<Item>; onChange
 
       <div className="space-y-3">
         <p className="font-bold">Escolhas do cliente (sabores, massa, recheio…)</p>
+        <p className="text-sm text-tinta/70">Para uma opção cobrada à parte, escreva o valor: Topo de bolo = 35,00</p>
         {grupos.map((g, n) => (
           <div key={n} className="space-y-2 rounded-xl bg-white p-3">
             <input aria-label={`Nome do grupo ${n + 1}`} placeholder="Nome (ex.: Sabores)" className="campo" value={g.name} onChange={(e) => grupo(n, { name: e.target.value })} />
-            <textarea aria-label={`Opções do grupo ${n + 1}, uma por linha`} placeholder="Uma opção por linha" rows={4} className="campo" value={g.texto} onChange={(e) => grupo(n, { texto: e.target.value })} />
+            <textarea aria-label={`Opções do grupo ${n + 1}, uma por linha`} placeholder={'Uma opção por linha. Para cobrar a mais: Topo de bolo = 35,00'} rows={4} className="campo" value={g.texto} onChange={(e) => grupo(n, { texto: e.target.value })} />
             <div className="grid grid-cols-2 gap-2">
               <label className="block text-sm font-bold">Escolher no mínimo<input type="number" min="0" inputMode="numeric" className="campo" value={g.min} onChange={(e) => grupo(n, { min: Number(e.target.value) })} /></label>
               <label className="block text-sm font-bold">No máximo<input type="number" min="1" inputMode="numeric" className="campo" value={g.max} onChange={(e) => grupo(n, { max: Number(e.target.value) })} /></label>
