@@ -4,6 +4,7 @@ import { Foto } from '@/components/Foto'
 import { ItemCard } from '@/features/catalog/ItemCard'
 import { PacoteCard } from '@/features/catalog/Pacotes'
 import { waLink } from '@/lib/format'
+import { HeroFundo } from './HeroFundo'
 
 const passos = [
   ['1', 'Escolha', 'Monte seu pedido com brinquedos, buffet e doces, ou um pacote pronto.'],
@@ -18,6 +19,8 @@ export const Home = () => (
     const itensDestaque = c.items.filter((i) => i.featured)
     return (
       <main>
+        <div className="relative isolate">
+        <HeroFundo fotos={c.gallery.map((f) => f.path)} />
         <section className="mx-auto max-w-5xl px-5 pb-12 pt-10">
           <p className="font-bold text-laranja">Parque Mambucaba · Angra dos Reis</p>
           <h1 className="mt-2 text-4xl font-extrabold leading-tight sm:text-6xl">Bem Me Quer<br />Festas e Eventos</h1>
@@ -27,6 +30,7 @@ export const Home = () => (
             <a className="btn btn-claro" href={waLink(wa, 'Olá! Quero um orçamento.')}>Falar no WhatsApp</a>
           </div>
         </section>
+        </div>
 
         {itensDestaque.length > 0 && (
           <section aria-labelledby="titulo-destaques" className="mx-auto max-w-5xl px-5 pb-12">
