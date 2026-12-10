@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { brl } from '@/lib/format'
-import { descreverSelecao, precoUnitario, tetoEscolhas, validarSelecao } from '@/lib/opcoes'
+import { descreverSelecao, pedePessoas, precoUnitario, tetoEscolhas, validarSelecao } from '@/lib/opcoes'
 import type { Item, Selection } from '@/types'
 
 /** Produto tem alguma regra? Sem regra, a página segue com o botão simples. */
@@ -11,7 +11,7 @@ export function EscolhaOpcoes({ item, onAdd }: { item: Item; onAdd: (sel: Select
   const [tamanho, setTamanho] = useState('')
   const [escolhas, setEscolhas] = useState<Record<string, string[]>>({})
   const [qty, setQty] = useState(item.min_qty ?? 1)
-  const porPessoas = item.price_mode === 'pessoas'
+  const porPessoas = pedePessoas(item.price_mode)
   const sel: Selection = {
     ...(porPessoas && pessoas ? { people: Number(pessoas) } : {}),
     ...(item.price_mode === 'tamanho' && tamanho ? { size: tamanho } : {}),

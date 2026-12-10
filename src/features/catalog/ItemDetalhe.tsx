@@ -34,7 +34,7 @@ export const ItemDetalhe = () => {
           <div className="mt-6 md:mt-0">
             <Link to="/catalogo" className="inline-flex min-h-[44px] items-center font-bold text-laranja">← Catálogo</Link>
             <h1 className="text-3xl font-extrabold">{item.name}</h1>
-            <p className="mt-2 text-2xl font-bold text-laranja">{item.price_from && <span className="text-base font-semibold text-tinta/70">a partir de </span>}{brl(item.price)}</p>
+            <p className="mt-2 text-2xl font-bold text-laranja">{item.price_from && <span className="text-base font-semibold text-tinta/70">a partir de </span>}{brl(item.price)}{item.price_mode === 'por_pessoa' && <span className="text-sm font-semibold text-tinta/70"> por pessoa</span>}</p>
             <p className="mt-4">{item.description || item.short_description}</p>
             {item.includes.length > 0 && (
               <>

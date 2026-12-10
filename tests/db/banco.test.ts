@@ -26,7 +26,7 @@ beforeAll(async () => {
     grant usage on schema auth, public to anon, authenticated;`)
   // 0004_storage.sql usa o schema storage do Supabase: não roda aqui
   await db.exec('alter default privileges in schema public grant execute on functions to anon, authenticated')
-  for (const f of ['migrations/0001_schema.sql', 'migrations/0002_funcoes.sql', 'migrations/0003_rls.sql', 'migrations/0005_pix.sql', 'migrations/0006_endurecer_funcoes.sql', 'migrations/0008_opcoes.sql', 'migrations/0009_capa_e_destaque.sql', 'migrations/0010_notificacoes.sql', 'migrations/0011_valor_total.sql', 'migrations/0012_fuso_pedido.sql', 'migrations/0013_limite_por_tamanho.sql', 'seed.sql'])
+  for (const f of ['migrations/0001_schema.sql', 'migrations/0002_funcoes.sql', 'migrations/0003_rls.sql', 'migrations/0005_pix.sql', 'migrations/0006_endurecer_funcoes.sql', 'migrations/0008_opcoes.sql', 'migrations/0009_capa_e_destaque.sql', 'migrations/0010_notificacoes.sql', 'migrations/0011_valor_total.sql', 'migrations/0012_fuso_pedido.sql', 'migrations/0013_limite_por_tamanho.sql', 'migrations/0014_preco_por_pessoa.sql', 'seed.sql'])
     await db.exec(sql(f))
   // o Supabase concede isso por padrão; o RLS é que restringe
   await db.exec('grant all on all tables in schema public to anon, authenticated')
@@ -299,5 +299,22 @@ describe('limite de opções por tamanho', () => {
     await db.exec('reset role')
     const cfg = (await db.query<{ c: string }>("select array_to_string(proconfig, ',') c from pg_proc where proname = 'create_booking'")).rows[0].c
     expect(cfg).toContain('America/Sao_Paulo')
+  })
+})
+
+describe('preço por pessoa', () => {
+  it('o banco multiplica pelo número de pessoas e respeita mínimo e máximo', async () => {
+    await db.exec('reset role')
+    await db.exec('delete from bookings')
+    const id = await itemId('Plataforma')
+    await db.query(`update items set price_mode='por_pessoa', min_people=30, price_table='[{"label":"","people":250,"price":15}]', choice_groups='[]' where id=$1`, [id])
+    await as('anon')
+    const pedir = (people: number, d: number) => book(day(d), [{ item_id: id, qty: 1, people }], 'Rui Alves')
+    await expect(pedir(29, 340)).rejects.toThrow('pessoas_invalidas')
+    await expect(pedir(251, 340)).rejects.toThrow('pessoas_invalidas')
+    await expect(pedir(100, 341)).resolves.toBeTruthy()
+    await db.exec('reset role')
+    const r = (await db.query<{ u: string; d: string }>('select unit_price u, details d from booking_items where item_id = $1', [id])).rows[0]
+    expect([Number(r.u), r.d]).toEqual([1500, '100 pessoas'])
   })
 })

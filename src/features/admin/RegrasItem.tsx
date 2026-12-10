@@ -31,15 +31,24 @@ export function RegrasItem({ valor, onChange }: { valor: Partial<Item>; onChange
       <div><label htmlFor="r-modo" className="block font-bold">Como é o preço</label>
         <select id="r-modo" className="campo" value={modo} onChange={(e) => onChange({ price_mode: e.target.value as PriceMode })}>
           <option value="fixo">Preço único</option>
-          <option value="pessoas">Por número de pessoas</option>
+          <option value="por_pessoa">Valor por pessoa (multiplica)</option>
+          <option value="pessoas">Faixas de pessoas (valor fechado)</option>
           <option value="tamanho">Por tamanho</option>
         </select></div>
 
-      {modo === 'pessoas' && (
+      {(modo === 'pessoas' || modo === 'por_pessoa') && (
         <div><label htmlFor="r-min-pessoas" className="block font-bold">Mínimo de pessoas</label>
           <input id="r-min-pessoas" type="number" min="1" inputMode="numeric" className="campo" value={valor.min_people ?? ''} onChange={(e) => onChange({ min_people: e.target.value ? Number(e.target.value) : null })} /></div>
       )}
-      {modo !== 'fixo' && (
+      {modo === 'por_pessoa' && (
+        <div className="grid grid-cols-2 gap-3">
+          <label className="block font-bold">Preço por pessoa (R$)
+            <input inputMode="decimal" placeholder="0,00" className="campo" value={linhas[0]?.price ?? ''} onChange={(e) => mudarLinhas([{ label: '', people: linhas[0]?.people ?? '', price: e.target.value }])} /></label>
+          <label className="block font-bold">Máximo de pessoas
+            <input type="number" min="1" inputMode="numeric" className="campo" value={linhas[0]?.people ?? ''} onChange={(e) => mudarLinhas([{ label: '', price: linhas[0]?.price ?? '', people: e.target.value }])} /></label>
+        </div>
+      )}
+      {(modo === 'pessoas' || modo === 'tamanho') && (
         <div className="space-y-2">
           <p className="font-bold">Tabela de preços</p>
           {linhas.map((l, n) => (
@@ -55,7 +64,7 @@ export function RegrasItem({ valor, onChange }: { valor: Partial<Item>; onChange
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className={modo === 'por_pessoa' ? 'hidden' : 'grid grid-cols-2 gap-3'}>
         <div><label htmlFor="r-unidade" className="block font-bold">Vendido por</label>
           <input id="r-unidade" placeholder="ex.: cento" className="campo" value={valor.unit_label ?? ''} onChange={(e) => onChange({ unit_label: e.target.value })} /></div>
         {modo !== 'pessoas' && <div><label htmlFor="r-min" className="block font-bold">Mínimo</label>

@@ -1,5 +1,5 @@
 export interface Category { id: string; slug: string; name: string; cover?: string | null }
-export type PriceMode = 'fixo' | 'pessoas' | 'tamanho'
+export type PriceMode = 'fixo' | 'pessoas' | 'por_pessoa' | 'tamanho'
 export interface PriceRow { label: string; people: number | null; price: number }
 export interface ChoiceGroup { name: string; min: number; max: number; per_unit: boolean; options: string[]; extras?: Record<string, number>; max_by_size?: Record<string, number> }
 export interface Selection { people?: number; size?: string; choices?: Record<string, string[]> }

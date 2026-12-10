@@ -1,7 +1,10 @@
 // Regras por produto. O banco (0008_opcoes.sql) repete estas contas e é quem manda no preço.
-import type { ChoiceGroup, Item, PriceRow, Selection } from '@/types'
+import type { ChoiceGroup, Item, PriceMode, PriceRow, Selection } from '@/types'
 
 type Regras = Partial<Item>
+
+/** Os dois modos em que o cliente informa o número de pessoas. */
+export const pedePessoas = (modo?: PriceMode) => modo === 'pessoas' || modo === 'por_pessoa'
 
 const faixasPessoas = (i: Regras): PriceRow[] => [...(i.price_table ?? [])].sort((a, b) => (a.people ?? 0) - (b.people ?? 0))
 
@@ -14,10 +17,13 @@ export function precoUnitario(item: Item, sel: Selection): number | null {
 }
 
 function precoBase(item: Item, sel: Selection): number | null {
-  if (item.price_mode === 'pessoas') {
+  if (pedePessoas(item.price_mode)) {
     const p = sel.people
     if (p === undefined || !Number.isInteger(p) || p < (item.min_people ?? 1)) return null
-    return faixasPessoas(item).find((f) => p <= (f.people ?? 0))?.price ?? null
+    const faixa = faixasPessoas(item).find((f) => p <= (f.people ?? 0))
+    if (!faixa) return null
+    // por pessoa: a única linha guarda o valor de cada uma e o máximo
+    return item.price_mode === 'por_pessoa' ? Math.round(faixa.price * p * 100) / 100 : faixa.price
   }
   if (item.price_mode === 'tamanho') return item.price_table?.find((f) => f.label === sel.size)?.price ?? null
   return item.price
@@ -29,7 +35,7 @@ export const tetoEscolhas = (g: ChoiceGroup, qty: number, size?: string) =>
 
 export function validarSelecao(item: Item, sel: Selection, qty: number): string | null {
   if (qty < (item.min_qty ?? 1)) return `O mínimo é ${item.min_qty} ${item.unit_label || 'unidades'}.`
-  if (item.price_mode === 'pessoas') {
+  if (pedePessoas(item.price_mode)) {
     const faixas = faixasPessoas(item)
     if (precoUnitario(item, sel) === null) return `Informe de ${item.min_people ?? 1} a ${faixas.at(-1)?.people} pessoas.`
     if (qty !== 1) return 'Para este item a quantidade é 1.'
@@ -49,7 +55,7 @@ export function validarSelecao(item: Item, sel: Selection, qty: number): string 
 
 export function descreverSelecao(item: Item, sel: Selection): string {
   const partes: string[] = []
-  if (item.price_mode === 'pessoas' && sel.people) partes.push(`${sel.people} pessoas`)
+  if (pedePessoas(item.price_mode) && sel.people) partes.push(`${sel.people} pessoas`)
   if (item.price_mode === 'tamanho' && sel.size) partes.push(`Tamanho: ${sel.size}`)
   for (const g of item.choice_groups ?? []) {
     const marcadas = g.options.filter((o) => sel.choices?.[g.name]?.includes(o))
@@ -78,6 +84,12 @@ const repetido = (xs: (string | number)[]) => new Set(xs.map((x) => String(x).tr
 export function validarRegras(item: Regras): string | null {
   const modo = item.price_mode ?? 'fixo'
   const tabela = item.price_table ?? []
+  if (modo === 'por_pessoa') {
+    const f = tabela[0]
+    if (!f || !(f.price > 0) || !Number.isInteger(f.people) || (f.people ?? 0) < 1) return 'Informe o preço por pessoa e o máximo de pessoas.'
+    if (!Number.isInteger(item.min_people ?? 1) || (item.min_people ?? 1) < 1) return 'Mínimo de pessoas: use um número inteiro a partir de 1.'
+    if ((item.min_people ?? 1) > (f.people ?? 0)) return 'O mínimo de pessoas é maior que o máximo.'
+  }
   if (modo !== 'fixo') {
     if (!tabela.length) return 'Preencha pelo menos uma linha da tabela de preços.'
     if (tabela.some((f) => !(f.price >= 0))) return 'Há um preço inválido na tabela.'
@@ -92,7 +104,7 @@ export function validarRegras(item: Regras): string | null {
     if (tabela.some((f) => !f.label.trim())) return 'Dê um nome a cada tamanho.'
     if (repetido(tabela.map((f) => f.label))) return 'Há dois tamanhos com o mesmo nome.'
   }
-  if (modo !== 'pessoas' && (!Number.isInteger(item.min_qty ?? 1) || (item.min_qty ?? 1) < 1 || (item.min_qty ?? 1) > 50)) return 'Quantidade mínima: de 1 a 50.'
+  if (!pedePessoas(modo) && (!Number.isInteger(item.min_qty ?? 1) || (item.min_qty ?? 1) < 1 || (item.min_qty ?? 1) > 50)) return 'Quantidade mínima: de 1 a 50.'
   const grupos = item.choice_groups ?? []
   if (repetido(grupos.map((g) => g.name))) return 'Há dois grupos com o mesmo nome.'
   for (const g of grupos) {
@@ -124,6 +136,10 @@ export const textoOpcoes = (g: ChoiceGroup) =>
 export function prepararRegras<T extends Regras>(item: T): T {
   const modo = item.price_mode ?? 'fixo'
   if (modo === 'fixo') return { ...item, price_table: [], min_people: null }
+  if (modo === 'por_pessoa') {
+    const [f] = item.price_table ?? []
+    return { ...item, price_table: [f], min_people: item.min_people ?? 1, min_qty: 1, unit_label: 'pessoa', price: f.price, price_from: false }
+  }
   const tabela = modo === 'pessoas' ? faixasPessoas(item) : [...(item.price_table ?? [])]
   return { ...item, price_table: tabela, min_people: modo === 'pessoas' ? (item.min_people ?? 1) : null, ...(modo === 'pessoas' ? { min_qty: 1 } : {}), price: Math.min(...tabela.map((f) => f.price)), price_from: true }
 }
