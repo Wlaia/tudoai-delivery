@@ -23,7 +23,9 @@ function precoBase(item: Item, sel: Selection): number | null {
   return item.price
 }
 
-export const tetoEscolhas = (g: ChoiceGroup, qty: number) => Math.min(g.max * (g.per_unit ? qty : 1), g.options.length)
+// max_by_size: o limite muda com o tamanho (ex.: kit de 200 lanches deixa escolher mais)
+export const tetoEscolhas = (g: ChoiceGroup, qty: number, size?: string) =>
+  Math.min((g.max_by_size?.[size ?? ''] ?? g.max) * (g.per_unit ? qty : 1), g.options.length)
 
 export function validarSelecao(item: Item, sel: Selection, qty: number): string | null {
   if (qty < (item.min_qty ?? 1)) return `O mínimo é ${item.min_qty} ${item.unit_label || 'unidades'}.`
@@ -39,7 +41,8 @@ export function validarSelecao(item: Item, sel: Selection, qty: number): string 
     const m = sel.choices?.[g.name] ?? []
     if (m.some((o) => !g.options.includes(o)) || new Set(m).size !== m.length) return `As opções de ${g.name} mudaram.`
     if (m.length < g.min) return `Escolha pelo menos ${g.min} em ${g.name}.`
-    if (m.length > tetoEscolhas(g, qty)) return `Escolha no máximo ${tetoEscolhas(g, qty)} em ${g.name}.`
+    const teto = tetoEscolhas(g, qty, sel.size)
+    if (m.length > teto) return `Escolha no máximo ${teto} em ${g.name}.`
   }
   return null
 }

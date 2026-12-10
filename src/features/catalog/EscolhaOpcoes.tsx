@@ -57,7 +57,7 @@ export function EscolhaOpcoes({ item, onAdd }: { item: Item; onAdd: (sel: Select
       )}
       {item.choice_groups?.map((g) => {
         const marcadas = escolhas[g.name] ?? []
-        const teto = tetoEscolhas(g, qty)
+        const teto = tetoEscolhas(g, qty, sel.size)
         return (
           <fieldset key={g.name}>
             <legend className="font-bold">{g.name} <span className="font-normal text-tinta/70">({marcadas.length} de {teto})</span></legend>

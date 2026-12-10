@@ -26,7 +26,7 @@ beforeAll(async () => {
     grant usage on schema auth, public to anon, authenticated;`)
   // 0004_storage.sql usa o schema storage do Supabase: não roda aqui
   await db.exec('alter default privileges in schema public grant execute on functions to anon, authenticated')
-  for (const f of ['migrations/0001_schema.sql', 'migrations/0002_funcoes.sql', 'migrations/0003_rls.sql', 'migrations/0005_pix.sql', 'migrations/0006_endurecer_funcoes.sql', 'migrations/0008_opcoes.sql', 'migrations/0009_capa_e_destaque.sql', 'migrations/0010_notificacoes.sql', 'migrations/0011_valor_total.sql', 'migrations/0012_fuso_pedido.sql', 'seed.sql'])
+  for (const f of ['migrations/0001_schema.sql', 'migrations/0002_funcoes.sql', 'migrations/0003_rls.sql', 'migrations/0005_pix.sql', 'migrations/0006_endurecer_funcoes.sql', 'migrations/0008_opcoes.sql', 'migrations/0009_capa_e_destaque.sql', 'migrations/0010_notificacoes.sql', 'migrations/0011_valor_total.sql', 'migrations/0012_fuso_pedido.sql', 'migrations/0013_limite_por_tamanho.sql', 'seed.sql'])
     await db.exec(sql(f))
   // o Supabase concede isso por padrão; o RLS é que restringe
   await db.exec('grant all on all tables in schema public to anon, authenticated')
@@ -280,6 +280,23 @@ describe('data mínima do pedido', () => {
     await expect(book(amanha, [{ item_id: plataforma, qty: 1 }], 'Rita Alves')).resolves.toBeTruthy()
     await db.exec('reset role')
     await db.exec('reset timezone')
+    const cfg = (await db.query<{ c: string }>("select array_to_string(proconfig, ',') c from pg_proc where proname = 'create_booking'")).rows[0].c
+    expect(cfg).toContain('America/Sao_Paulo')
+  })
+})
+
+describe('limite de opções por tamanho', () => {
+  it('o banco aceita até o limite do tamanho e recusa acima', async () => {
+    await db.exec('reset role')
+    await db.exec('delete from bookings')
+    const id = await itemId('Plataforma')
+    await db.query(`update items set price_mode='tamanho', price_table='[{"label":"100","price":490},{"label":"200","price":750}]',
+      choice_groups='[{"name":"Op","min":1,"max":2,"per_unit":true,"options":["a","b","c"],"max_by_size":{"200":3}}]' where id=$1`, [id])
+    await as('anon')
+    const pedir = (size: string) => book(day(333), [{ item_id: id, qty: 1, size, choices: { Op: ['a', 'b', 'c'] } }], 'Lia Costa')
+    await expect(pedir('100')).rejects.toThrow('escolha_invalida')
+    await expect(pedir('200')).resolves.toBeTruthy()
+    await db.exec('reset role')
     const cfg = (await db.query<{ c: string }>("select array_to_string(proconfig, ',') c from pg_proc where proname = 'create_booking'")).rows[0].c
     expect(cfg).toContain('America/Sao_Paulo')
   })
