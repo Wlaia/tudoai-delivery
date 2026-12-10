@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase'
-import type { BookingStatus, Item } from '@/types'
+import type { BookingStatus, Item, Pkg } from '@/types'
 
 export interface AdminBooking {
   id: string; token: string; event_date: string; event_time: string; address: string; guests: number | null
@@ -45,6 +45,21 @@ export const saveItem = async (i: Partial<Item> & { id?: string }) => {
             : must(await db().from('items').insert(rest).select('id'))
 }
 export const deleteItem = async (id: string) => must(await db().from('items').delete().eq('id', id).select('id'))
+
+export const listAllPackages = async (): Promise<Pkg[]> =>
+  must(await db().from('packages').select('*, package_items(item_id, qty)').order('sort_order'))
+    .map((p: Pkg & { package_items: Pkg['items'] }) => ({ ...p, price: Number(p.price), items: p.package_items }))
+export const setPackageActive = async (id: string, active: boolean) => must(await db().from('packages').update({ active }).eq('id', id).select('id'))
+/** Grava o pacote e troca os itens: primeiro entram os novos, só depois saem os que sobraram (falha no meio não esvazia o pacote). */
+export const savePackage = async (p: Record<string, unknown> & { id?: string }, items: Pkg['items']) => {
+  const { id, ...rest } = p
+  const salvo = id ? must(await db().from('packages').update(rest).eq('id', id).select('id').single())
+                   : must(await db().from('packages').insert(rest).select('id').single())
+  const pid = (salvo as unknown as { id: string }).id
+  must(await db().from('package_items').upsert(items.map((i) => ({ package_id: pid, item_id: i.item_id, qty: i.qty }))).select('item_id'))
+  must(await db().from('package_items').delete().eq('package_id', pid).not('item_id', 'in', `(${items.map((i) => i.item_id).join(',')})`).select('item_id'))
+}
+export const deletePackage = async (id: string) => must(await db().from('packages').delete().eq('id', id).select('id'))
 
 export async function uploadPhoto(file: File): Promise<string> {
   const ext = (file.name.split('.').pop() ?? 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '')

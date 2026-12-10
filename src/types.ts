@@ -12,7 +12,7 @@ export interface Item {
 }
 export interface Pkg {
   id: string; name: string; description: string; price: number; photo: string | null
-  featured: boolean; is_example: boolean; items: { item_id: string; qty: number }[]
+  featured: boolean; is_example: boolean; active?: boolean; sort_order?: number; items: { item_id: string; qty: number }[]
 }
 export interface Zone { id: string; name: string; city: string; fee: number }
 export interface Testimonial { id: string; author: string; body: string }

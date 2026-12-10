@@ -18,6 +18,7 @@ import { CatalogoAdmin } from '@/features/admin/CatalogoAdmin'
 import { Lembretes } from '@/features/admin/Lembretes'
 import { Depoimentos } from '@/features/admin/Depoimentos'
 import { Galeria } from '@/features/admin/Galeria'
+import { PacotesAdmin } from '@/features/admin/PacotesAdmin'
 import { Mais, Financeiro, Config } from '@/features/admin/Mais'
 import { CatalogProvider } from '@/features/catalog/CatalogContext'
 
@@ -48,6 +49,7 @@ export const App = () => (
           <Route path="lembretes" element={<Lembretes />} />
           <Route path="depoimentos" element={<Depoimentos />} />
           <Route path="galeria" element={<Galeria />} />
+          <Route path="pacotes" element={<PacotesAdmin />} />
         </Route>
       </Routes>
     </CartProvider>

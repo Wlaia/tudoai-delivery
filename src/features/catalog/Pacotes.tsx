@@ -27,6 +27,7 @@ export const Pacotes = () => (
   <ComCatalogo>{(c) => (
     <main className="mx-auto max-w-5xl px-5 py-8">
       <h1 className="text-3xl font-extrabold">Pacotes prontos</h1>
+      {c.packages.length === 0 && <p className="mt-6 rounded-festa bg-white p-6 text-center">Em breve teremos pacotes prontos. Enquanto isso, monte a sua festa pelo catálogo.</p>}
       <ul className="mt-6 grid gap-4 min-[480px]:grid-cols-2 lg:grid-cols-3">
         {c.packages.map((p, n) => <li key={p.id}><PacoteCard p={p} c={c} n={n} /></li>)}
       </ul>
