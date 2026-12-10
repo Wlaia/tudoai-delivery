@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
+import { Credito } from '@/components/Credito'
 import { AvisoInstalar } from './AvisoInstalar'
 import { AdminGate } from './Login'
 import { countPending } from './adminApi'
@@ -33,6 +34,7 @@ function Casca() {
         </div>
       )}
       <div className="mx-auto max-w-2xl px-4 py-5"><Outlet /></div>
+      <Credito className="px-4 pb-2 text-tinta/70" />
       <nav aria-label="Painel" className="fixed inset-x-0 bottom-0 z-40 border-t border-tinta/15 bg-creme pb-[env(safe-area-inset-bottom)]">
         <ul className="mx-auto grid max-w-2xl grid-cols-5">
           {ABAS.map((a) => (

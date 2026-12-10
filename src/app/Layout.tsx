@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useCart } from '@/features/cart/CartContext'
 import { useCatalogState } from '@/features/catalog/CatalogContext'
 import { Flor } from '@/components/Flor'
+import { Credito } from '@/components/Credito'
 import { isDemo } from '@/lib/api'
 import { waLink } from '@/lib/format'
 import { listarPedidos } from '@/lib/meusPedidos'
@@ -82,6 +83,7 @@ export function Layout() {
             <a className="inline-flex min-h-[44px] items-center underline" href={waLink(wa, 'Olá! Vim pelo site.')}>WhatsApp</a>
             <a className="inline-flex min-h-[44px] items-center underline" href={`https://instagram.com/${insta}`}>@{insta}</a>
           </p>
+          <Credito className="border-t border-creme/20 pt-3" />
         </div>
       </footer>
     </>
