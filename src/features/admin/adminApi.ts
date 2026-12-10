@@ -109,3 +109,7 @@ export const saveTestimonial = async (t: Partial<Depoimento>) => {
   return id ? must(await db().from('testimonials').update(rest).eq('id', id).select('id')) : must(await db().from('testimonials').insert(rest).select('id'))
 }
 export const deleteTestimonial = async (id: string) => must(await db().from('testimonials').delete().eq('id', id).select('id'))
+
+export const listGallery = async (): Promise<{ id: string; path: string }[]> => must(await db().from('gallery').select('id,path').order('created_at', { ascending: false }))
+export const addGalleryPhoto = async (path: string) => must(await db().from('gallery').insert({ path }).select('id'))
+export const deleteGalleryPhoto = async (id: string) => must(await db().from('gallery').delete().eq('id', id).select('id'))

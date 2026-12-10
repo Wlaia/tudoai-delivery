@@ -49,6 +49,7 @@ export const demoCatalog: Catalog = {
     { id: 'z3', name: 'Centro (exemplo)', city: 'Paraty', fee: 80 },
     { id: 'z4', name: 'Centro (exemplo)', city: 'Mangaratiba', fee: 100 },
   ],
+  gallery: ['brigadeiros', 'doces-mario', 'mesa-rosa', 'festa-piscina'].map((f) => ({ id: f, path: `/fotos/${f}.jpg` })),
   testimonials: [{ id: 't1', author: 'Cliente exemplo', body: 'Depoimento de exemplo — substitua pelos reais.' }],
   settings: { whatsapp: '5524999034081', instagram: 'eventosbemmequer13', deposit_percent: '30',
     address: 'Parque Mambucaba, Perequê, Angra dos Reis (RJ)', company_name: 'Bem Me Quer Festas e Eventos' },

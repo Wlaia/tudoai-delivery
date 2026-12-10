@@ -86,11 +86,15 @@ export const Home = () => (
           </section>
         )}
 
-        <section className="mx-auto max-w-5xl px-5">
-          <h2 className="text-2xl font-extrabold">Galeria</h2>
-          <ul className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {[0, 1, 2, 3].map((n) => <li key={n}><Foto alt={`Foto de festa ${n + 1}`} seed={n} className="aspect-square w-full rounded-festa" /></li>)}
-          </ul>
+        <section aria-labelledby="titulo-galeria" className="mx-auto max-w-5xl px-5">
+          {c.gallery.length > 0 && (
+            <>
+              <h2 id="titulo-galeria" className="text-2xl font-extrabold">Galeria</h2>
+              <ul className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {c.gallery.map((f, n) => <li key={f.id}><Foto path={f.path} alt={`Foto de festa ${n + 1}`} seed={n} className="aspect-square w-full rounded-festa" /></li>)}
+              </ul>
+            </>
+          )}
           <p className="mt-3 text-sm text-tinta/70">Mais fotos no Instagram <a className="font-bold underline" href={`https://instagram.com/${c.settings.instagram}`}>@{c.settings.instagram}</a>.</p>
         </section>
       </main>

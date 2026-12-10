@@ -16,9 +16,10 @@ export interface Pkg {
 }
 export interface Zone { id: string; name: string; city: string; fee: number }
 export interface Testimonial { id: string; author: string; body: string }
+export interface GalleryPhoto { id: string; path: string }
 export interface Catalog {
   categories: Category[]; items: Item[]; packages: Pkg[]; zones: Zone[]
-  testimonials: Testimonial[]; settings: Record<string, string>
+  testimonials: Testimonial[]; settings: Record<string, string>; gallery: GalleryPhoto[]
 }
 export interface CartLine { kind: 'item' | 'package'; id: string; name: string; price: number; qty: number; key: string; sel?: Selection; details?: string }
 export type BookingStatus = 'pendente' | 'aguardando_sinal' | 'confirmado' | 'realizado' | 'recusado' | 'cancelado'

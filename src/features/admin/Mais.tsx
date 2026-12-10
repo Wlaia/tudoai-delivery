@@ -20,6 +20,7 @@ export function Mais() {
         <li><Link className={link} to="/admin/categorias">🏷️ Categorias</Link></li>
         <li><Link className={link} to="/admin/lembretes">🔔 Lembretes de hoje</Link></li>
         <li><Link className={link} to="/admin/financeiro">💰 Financeiro</Link></li>
+        <li><Link className={link} to="/admin/galeria">🖼️ Galeria de fotos</Link></li>
         <li><Link className={link} to="/admin/depoimentos">💬 Depoimentos</Link></li>
         <li><Link className={link} to="/admin/config">⚙️ Configurações</Link></li>
         <li><button className={`${link} w-full`} onClick={sair}>Sair</button></li>

@@ -141,3 +141,11 @@ test('itens em destaque aparecem na página inicial', async ({ page }) => {
   await destaques.getByRole('link', { name: /Plataforma 360/ }).click()
   await expect(page.getByRole('heading', { level: 1, name: /Plataforma 360/ })).toBeVisible()
 })
+
+test('galeria mostra só fotos de verdade', async ({ page }) => {
+  await page.goto('/')
+  const galeria = page.getByRole('region', { name: 'Galeria' })
+  await expect(galeria.locator('img')).toHaveCount(4)
+  await expect(galeria.getByText('🎈')).toHaveCount(0)
+  await semRolagemLateral(page)
+})

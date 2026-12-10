@@ -12,13 +12,14 @@ const must = <T>(r: { data: T | null; error: { message: string } | null }): T =>
 
 export async function loadCatalog(): Promise<Catalog> {
   if (!supabase) return demoCatalog
-  const [cats, items, pkgs, zones, tests, sets] = await Promise.all([
+  const [cats, items, pkgs, zones, tests, sets, fotos] = await Promise.all([
     supabase.from('categories').select('id,slug,name,cover').order('sort_order'),
     supabase.from('items').select('*').order('sort_order'),
     supabase.from('packages').select('*, package_items(item_id, qty)').order('sort_order'),
     supabase.from('delivery_zones').select('id,name,city,fee').order('city').order('name'),
     supabase.from('testimonials').select('id,author,body').order('created_at', { ascending: false }),
     supabase.from('settings').select('key,value'),
+    supabase.from('gallery').select('id,path').order('created_at', { ascending: false }),
   ])
   const categorias = must(cats) as Catalog['categories']
   const visiveis = new Set(categorias.map((c) => c.id)) // categoria oculta some do site (RLS) e leva os itens junto
@@ -28,6 +29,7 @@ export async function loadCatalog(): Promise<Catalog> {
     packages: must(pkgs).map((p: Pkg & { package_items: Pkg['items'] }) => ({ ...p, price: Number(p.price), items: p.package_items })),
     zones: must(zones).map((z) => ({ ...z, fee: Number(z.fee) })),
     testimonials: must(tests),
+    gallery: must(fotos),
     settings: Object.fromEntries(must(sets).map((s: { key: string; value: string }) => [s.key, s.value])),
   }
 }

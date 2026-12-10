@@ -37,6 +37,15 @@ const itemId = async (like: string) =>
   (await db.query<{ id: string }>(`select id from items where name like '${like}%'`)).rows[0].id
 
 describe('banco', () => {
+  it('galeria: o público vê as fotos, mas não envia nem apaga', async () => {
+    await db.exec("reset role; insert into gallery (path) values ('itens/festa.jpg')")
+    await as('anon')
+    expect((await db.query('select path from gallery')).rows).toEqual([{ path: 'itens/festa.jpg' }])
+    await expect(db.query("insert into gallery (path) values ('intruso.jpg')")).rejects.toThrow(/row-level security/)
+    await db.query('delete from gallery')
+    expect((await db.query('select * from gallery')).rows.length).toBe(1)
+  })
+
   it('item nasce sem destaque e o público lê a marcação', async () => {
     await db.exec("reset role; update items set featured = true where name like 'Plataforma%'")
     await as('anon')
