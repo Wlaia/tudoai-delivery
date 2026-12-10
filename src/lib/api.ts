@@ -44,6 +44,10 @@ const ERROS: Record<string, string> = {
   data_invalida: 'Escolha uma data a partir de amanhã.', endereco_invalido: 'Informe o local ou bairro do evento.',
   pedido_vazio: 'Seu pedido está vazio.', bairro_invalido: 'Bairro/cidade inválido.',
   quantidade_invalida: 'Quantidade inválida.',
+  quantidade_minima: 'A quantidade está abaixo do mínimo. Ajuste o seu pedido.',
+  pessoas_invalidas: 'O número de pessoas não é atendido. Remova o item e adicione de novo.',
+  tamanho_invalido: 'Esse tamanho não está mais disponível. Remova o item e adicione de novo.',
+  escolha_invalida: 'Remova o item e adicione de novo para escolher as opções.',
 }
 export const friendlyError = (e: unknown) => {
   const m = e instanceof Error ? e.message : String(e)
@@ -55,14 +59,14 @@ export const friendlyError = (e: unknown) => {
 }
 
 export async function createBooking(b: BookingInput): Promise<string> {
-  const items = b.lines.map((l) => (l.kind === 'item' ? { item_id: l.id, qty: l.qty } : { package_id: l.id, qty: l.qty }))
+  const items = b.lines.map((l) => (l.kind === 'item' ? { item_id: l.id, qty: l.qty, ...l.sel } : { package_id: l.id, qty: l.qty }))
   if (!supabase) { // modo demonstração: guarda só neste navegador
     const token = crypto.randomUUID().replace(/-/g, '')
     const fee = b.demoFee ?? 0
     const total = b.lines.reduce((s, l) => s + l.price * l.qty, 0) + fee
     const view: BookingView = { status: 'pendente', event_date: b.date, event_time: b.time, address: b.address,
       total, delivery_fee: fee, deposit_amount: Math.round(total * (b.demoDepositPercent ?? 30)) / 100, deposit_paid: false, decline_reason: null,
-      customer_name: b.name, pix_key: null, items: b.lines.map((l) => ({ name: l.name, qty: l.qty, unit_price: l.price })) }
+      customer_name: b.name, pix_key: null, items: b.lines.map((l) => ({ name: l.name, qty: l.qty, unit_price: l.price, details: l.details })) }
     localStorage.setItem(`demo-booking-${token}`, JSON.stringify(view))
     return token
   }

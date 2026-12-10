@@ -20,14 +20,14 @@ export interface Catalog {
   categories: Category[]; items: Item[]; packages: Pkg[]; zones: Zone[]
   testimonials: Testimonial[]; settings: Record<string, string>
 }
-export interface CartLine { kind: 'item' | 'package'; id: string; name: string; price: number; qty: number }
+export interface CartLine { kind: 'item' | 'package'; id: string; name: string; price: number; qty: number; sel?: Selection; details?: string }
 export type BookingStatus = 'pendente' | 'aguardando_sinal' | 'confirmado' | 'realizado' | 'recusado' | 'cancelado'
 export interface BookingView {
   status: BookingStatus; event_date: string; event_time: string; address: string
   total: number; delivery_fee: number; deposit_amount: number; deposit_paid: boolean
   decline_reason: string | null; customer_name: string; pix_key: string | null
   pix_name?: string | null; pix_city?: string | null; txid?: string | null
-  items: { name: string; qty: number; unit_price: number }[]
+  items: { name: string; qty: number; unit_price: number; details?: string }[]
 }
 export interface BookingInput {
   name: string; whatsapp: string; date: string; time: string; address: string

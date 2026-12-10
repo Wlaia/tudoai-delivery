@@ -26,7 +26,7 @@ beforeAll(async () => {
     grant usage on schema auth, public to anon, authenticated;`)
   // 0004_storage.sql usa o schema storage do Supabase: não roda aqui
   await db.exec('alter default privileges in schema public grant execute on functions to anon, authenticated')
-  for (const f of ['migrations/0001_schema.sql', 'migrations/0002_funcoes.sql', 'migrations/0003_rls.sql', 'migrations/0005_pix.sql', 'migrations/0006_endurecer_funcoes.sql', 'seed.sql'])
+  for (const f of ['migrations/0001_schema.sql', 'migrations/0002_funcoes.sql', 'migrations/0003_rls.sql', 'migrations/0005_pix.sql', 'migrations/0006_endurecer_funcoes.sql', 'migrations/0008_opcoes.sql', 'seed.sql'])
     await db.exec(sql(f))
   // o Supabase concede isso por padrão; o RLS é que restringe
   await db.exec('grant all on all tables in schema public to anon, authenticated')
@@ -132,5 +132,37 @@ describe('banco', () => {
     await expect(db.query(`select assert_booking_available(gen_random_uuid())`)).rejects.toThrow(/permission denied/)
     // as públicas continuam funcionando
     expect((await db.query(`select * from availability_for_date(current_date + 1)`)).rows.length).toBeGreaterThan(0)
+  })
+
+  it('regras do produto: o banco calcula o preço e confere as escolhas', async () => {
+    await as('authenticated', ADMIN)
+    const buffet = await itemId('Buffet infantil'), salgados = await itemId('Salgados'), bolo = await itemId('Bolo decorado')
+    const faixas = [[30, 4900], [100, 7800], [50, 5800], [250, 14400]].map(([people, price]) => ({ label: '', people, price }))
+    await db.query(`update items set price_mode='pessoas', min_people=30, price_table=$2::jsonb where id=$1`, [buffet, JSON.stringify(faixas)])
+    await db.query(`update items set choice_groups=$2::jsonb where id=$1`, [salgados, JSON.stringify([
+      { name: 'Sabores', min: 1, max: 4, per_unit: true, options: ['Coxinha', 'Kibe', 'Risole', 'Empada', 'Pastel'] }])])
+    await db.query(`update items set price_mode='tamanho', price_table=$2::jsonb where id=$1`, [bolo, JSON.stringify([{ label: '2 kg', people: null, price: 170 }])])
+
+    await as('anon')
+    const ver = async (t: string) => (await db.query<{ j: any }>('select get_booking_by_token($1) as j', [t])).rows[0].j
+    const pedir = async (d: number, linha: object) => ver(((await book(day(d), [linha])).rows[0] as any).t)
+    const a = await pedir(60, { item_id: buffet, qty: 1, people: 80, price: 1 })
+    expect([Number(a.total), a.items[0].details]).toEqual([7800, '80 pessoas'])
+    const b = await pedir(61, { item_id: salgados, qty: 2, choices: { Sabores: ['Kibe', 'Coxinha'] } })
+    expect([Number(b.total), b.items[0].details]).toEqual([200, 'Sabores: Coxinha, Kibe'])
+    const c = await pedir(62, { item_id: bolo, qty: 1, size: '2 kg' })
+    expect([Number(c.total), c.items[0].details]).toEqual([170, 'Tamanho: 2 kg'])
+
+    for (const people of [29, 251, 80.5, 'oitenta', undefined])
+      await expect(pedir(63, { item_id: buffet, qty: 1, people })).rejects.toThrow(/pessoas_invalidas/)
+    await expect(pedir(63, { item_id: buffet, qty: 2, people: 80 })).rejects.toThrow(/quantidade_invalida/)
+    for (const choices of [undefined, { Sabores: ['Pizza'] }, { Sabores: ['Kibe', 'Kibe'] }, { Sabores: 'Kibe' }, { Outro: ['x'] },
+      { Sabores: ['Coxinha', 'Kibe', 'Risole', 'Empada', 'Pastel'] }])
+      await expect(pedir(63, { item_id: salgados, qty: 1, choices })).rejects.toThrow(/escolha_invalida/)
+    await expect(pedir(63, { item_id: bolo, qty: 1, size: '9 kg' })).rejects.toThrow(/tamanho_invalido/)
+    await as('authenticated', ADMIN)
+    await db.query(`update items set min_qty=3 where id=$1`, [salgados])
+    await as('anon')
+    await expect(pedir(63, { item_id: salgados, qty: 2, choices: { Sabores: ['Kibe'] } })).rejects.toThrow(/quantidade_minima/)
   })
 })
