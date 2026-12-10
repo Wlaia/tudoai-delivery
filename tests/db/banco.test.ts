@@ -26,7 +26,7 @@ beforeAll(async () => {
     grant usage on schema auth, public to anon, authenticated;`)
   // 0004_storage.sql usa o schema storage do Supabase: não roda aqui
   await db.exec('alter default privileges in schema public grant execute on functions to anon, authenticated')
-  for (const f of ['migrations/0001_schema.sql', 'migrations/0002_funcoes.sql', 'migrations/0003_rls.sql', 'migrations/0005_pix.sql', 'migrations/0006_endurecer_funcoes.sql', 'migrations/0008_opcoes.sql', 'migrations/0009_capa_e_destaque.sql', 'migrations/0010_notificacoes.sql', 'migrations/0011_valor_total.sql', 'seed.sql'])
+  for (const f of ['migrations/0001_schema.sql', 'migrations/0002_funcoes.sql', 'migrations/0003_rls.sql', 'migrations/0005_pix.sql', 'migrations/0006_endurecer_funcoes.sql', 'migrations/0008_opcoes.sql', 'migrations/0009_capa_e_destaque.sql', 'migrations/0010_notificacoes.sql', 'migrations/0011_valor_total.sql', 'migrations/0012_fuso_pedido.sql', 'seed.sql'])
     await db.exec(sql(f))
   // o Supabase concede isso por padrão; o RLS é que restringe
   await db.exec('grant all on all tables in schema public to anon, authenticated')
@@ -266,5 +266,20 @@ describe('notificações', () => {
     await as('anon')
     await expect(db.query('select * from notificacoes_do_dia(current_date)')).rejects.toThrow(/permission denied/)
     expect((await db.query('select * from notification_log')).rows.length).toBe(0)
+  })
+})
+
+describe('data mínima do pedido', () => {
+  it('vale o dia de São Paulo, mesmo quando o servidor já virou o dia', async () => {
+    await db.exec('reset role')
+    const amanha = (await db.query<{ d: string }>("select ((now() at time zone 'America/Sao_Paulo')::date + 1)::text d")).rows[0].d
+    const plataforma = await itemId('Plataforma')
+    await db.exec("set timezone = 'Etc/GMT-14'")
+    await as('anon')
+    await expect(book(amanha, [{ item_id: plataforma, qty: 1 }], 'Rita Alves')).resolves.toBeTruthy()
+    await db.exec('reset role')
+    await db.exec('reset timezone')
+    const cfg = (await db.query<{ c: string }>("select array_to_string(proconfig, ',') c from pg_proc where proname = 'create_booking'")).rows[0].c
+    expect(cfg).toContain('America/Sao_Paulo')
   })
 })
