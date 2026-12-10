@@ -149,3 +149,15 @@ test('galeria mostra só fotos de verdade', async ({ page }) => {
   await expect(galeria.getByText('🎈')).toHaveCount(0)
   await semRolagemLateral(page)
 })
+
+test('acompanhamento do pedido mostra a barra de progresso', async ({ page }) => {
+  await page.goto('/')
+  const pedido = (status: string) => ({ token: 't1', status, event_date: '2026-12-25', event_time: '18:00', address: 'Rua A', total: 350, delivery_fee: 0, deposit_amount: 105, deposit_paid: false, decline_reason: null, customer_name: 'Teste', items: [] })
+  const barra = page.getByRole('progressbar', { name: 'Etapas do pedido' })
+  for (const [status, texto] of [['aguardando_sinal', 'Passo 2 de 4: Sinal'], ['confirmado', 'Passo 3 de 4: Confirmado']]) {
+    await page.evaluate((v) => localStorage.setItem('demo-booking-t1', JSON.stringify(v)), pedido(status))
+    await page.goto('/pedido/t1')
+    await expect(barra).toHaveAttribute('aria-valuetext', texto)
+    await semRolagemLateral(page)
+  }
+})

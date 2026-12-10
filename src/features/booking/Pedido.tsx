@@ -18,6 +18,35 @@ const TEXTO: Record<BookingStatus, { t: string; d: string }> = {
   cancelado: { t: 'Pedido cancelado', d: 'Se foi engano, chame no WhatsApp.' },
 }
 const ETAPAS: BookingStatus[] = ['pendente', 'aguardando_sinal', 'confirmado', 'realizado']
+const NOMES = ['Análise', 'Sinal', 'Confirmado', 'Realizado']
+
+/** Verde com ✓ = já passou; laranja = onde o pedido está esperando; cinza = ainda vem. */
+function BarraProgresso({ etapa, status }: { etapa: number; status: BookingStatus }) {
+  // confirmado e realizado já aconteceram: a própria etapa conta como feita
+  const feitas = status === 'confirmado' || status === 'realizado' ? etapa + 1 : etapa
+  return (
+    <div className="relative mt-6" role="progressbar" aria-label="Etapas do pedido" aria-valuemin={1} aria-valuemax={4} aria-valuenow={etapa + 1}
+      aria-valuetext={`Passo ${etapa + 1} de 4: ${NOMES[etapa]}`}>
+      <div className="absolute left-[12.5%] right-[12.5%] top-4 h-2 rounded-full bg-tinta/15">
+        <div className="h-full rounded-full bg-[#2F7D4F]" style={{ width: `${(etapa / 3) * 100}%` }} />
+      </div>
+      <ol className="relative grid grid-cols-4 text-center text-xs">
+        {NOMES.map((nome, n) => {
+          const feita = n < feitas
+          const atual = !feita && n === etapa
+          return (
+            <li key={nome} className="flex flex-col items-center gap-1">
+              <span aria-hidden className={`flex h-10 w-10 items-center justify-center rounded-full text-base font-extrabold ${feita ? 'bg-[#2F7D4F] text-white' : atual ? 'bg-laranja text-white ring-4 ring-laranja/30' : 'border-2 border-tinta/20 bg-white text-tinta/50'}`}>
+                {feita ? '✓' : n + 1}
+              </span>
+              <span className={atual ? 'font-extrabold text-laranja' : feita ? 'font-bold' : 'text-tinta/60'}>{nome}</span>
+            </li>
+          )
+        })}
+      </ol>
+    </div>
+  )
+}
 
 export function Pedido() {
   const { token = '' } = useParams()
@@ -54,15 +83,7 @@ Acompanhar: ${location.href}`
       <h1 className="text-3xl font-extrabold" aria-live="polite">{tx.t}</h1>
       <p className="mt-2">{tx.d}</p>
 
-      {etapa >= 0 && (
-        <ol className="mt-5 grid grid-cols-4 gap-1 text-center text-xs font-bold" aria-label="Etapas do pedido">
-          {ETAPAS.map((e, n) => (
-            <li key={e} aria-current={n === etapa ? 'step' : undefined} className={`rounded-full px-1 py-2 ${n <= etapa ? 'bg-laranja text-white' : 'bg-white'}`}>
-              {e === 'aguardando_sinal' ? 'Sinal' : e === 'pendente' ? 'Análise' : e === 'confirmado' ? 'Confirmado' : 'Realizado'}
-            </li>
-          ))}
-        </ol>
-      )}
+      {etapa >= 0 && <BarraProgresso etapa={etapa} status={b.status} />}
 
       {b.status === 'recusado' && b.decline_reason && <p className="mt-4 rounded-festa bg-white p-4"><b>Motivo:</b> {b.decline_reason}</p>}
 
