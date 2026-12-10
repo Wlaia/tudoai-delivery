@@ -272,6 +272,7 @@ describe('notificações', () => {
 describe('data mínima do pedido', () => {
   it('vale o dia de São Paulo, mesmo quando o servidor já virou o dia', async () => {
     await db.exec('reset role')
+    await db.exec('delete from bookings') // libera o estoque usado nos testes acima
     const amanha = (await db.query<{ d: string }>("select ((now() at time zone 'America/Sao_Paulo')::date + 1)::text d")).rows[0].d
     const plataforma = await itemId('Plataforma')
     await db.exec("set timezone = 'Etc/GMT-14'")
