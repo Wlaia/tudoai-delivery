@@ -1,5 +1,11 @@
 export interface Category { id: string; slug: string; name: string }
+export type PriceMode = 'fixo' | 'pessoas' | 'tamanho'
+export interface PriceRow { label: string; people: number | null; price: number }
+export interface ChoiceGroup { name: string; min: number; max: number; per_unit: boolean; options: string[] }
+export interface Selection { people?: number; size?: string; choices?: Record<string, string[]> }
 export interface Item {
+  price_mode?: PriceMode; price_table?: PriceRow[]; min_people?: number | null
+  unit_label?: string; min_qty?: number; choice_groups?: ChoiceGroup[]
   id: string; category_id: string; name: string; short_description: string; description: string
   includes: string[]; price: number; price_from: boolean; stock: number; photos: string[]; is_example: boolean
   active: boolean; sort_order: number

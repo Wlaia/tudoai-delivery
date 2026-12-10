@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'vitest'
+import { chaveLinha, descreverSelecao, parsePreco, precoUnitario, tetoEscolhas, validarRegras, validarSelecao } from '@/lib/opcoes'
+import type { ChoiceGroup, Item } from '@/types'
+
+const base: Item = { id: 'i', category_id: 'c', name: 'X', short_description: '', description: '', includes: [], price: 100,
+  price_from: false, stock: 5, photos: [], is_example: false, active: true, sort_order: 0 }
+const faixas: [number, number][] = [[30, 4900], [50, 5800], [100, 7800], [150, 9300], [200, 12300], [250, 14400]]
+const buffet: Item = { ...base, price_mode: 'pessoas', min_people: 30, price_table: faixas.map(([people, price]) => ({ label: '', people, price })) }
+const sabores: ChoiceGroup = { name: 'Sabores', min: 1, max: 4, per_unit: true, options: ['Coxinha', 'Kibe', 'Risole', 'Empada', 'Pastel', 'Bolinha', 'Enrolado', 'Croquete', 'Esfiha'] }
+const salgados: Item = { ...base, unit_label: 'cento', choice_groups: [sabores] }
+const bolo: Item = { ...base, price_mode: 'tamanho', price_table: [{ label: '1 kg', people: null, price: 90 }, { label: '2 kg', people: null, price: 170 }] }
+
+describe('preço', () => {
+  it('vale a primeira faixa que comporta as pessoas', () => {
+    for (const [p, v] of [[30, 4900], [31, 5800], [80, 7800], [250, 14400]]) expect(precoUnitario(buffet, { people: p })).toBe(v)
+  })
+  it('fora da faixa, quebrado ou vazio não tem preço', () => {
+    for (const p of [29, 251, 80.5, undefined]) expect(precoUnitario(buffet, { people: p })).toBeNull()
+  })
+  it('por tamanho usa a linha escolhida; sem regra usa o preço único', () => {
+    expect(precoUnitario(bolo, { size: '2 kg' })).toBe(170)
+    expect(precoUnitario(bolo, { size: '9 kg' })).toBeNull()
+    expect(precoUnitario(base, {})).toBe(100)
+  })
+})
+
+describe('escolhas', () => {
+  it('teto acompanha a quantidade e não passa do que existe', () => {
+    expect(tetoEscolhas(sabores, 2)).toBe(8)
+    expect(tetoEscolhas({ ...sabores, options: sabores.options.slice(0, 5) }, 2)).toBe(5)
+    expect(tetoEscolhas({ ...sabores, per_unit: false }, 3)).toBe(4)
+  })
+  it('valida', () => {
+    expect(validarSelecao(salgados, { choices: {} }, 1)).toMatch(/Sabores/)
+    expect(validarSelecao(salgados, { choices: { Sabores: ['Inexistente'] } }, 1)).not.toBeNull()
+    expect(validarSelecao(salgados, { choices: { Sabores: sabores.options.slice(0, 5) } }, 1)).not.toBeNull()
+    expect(validarSelecao(salgados, { choices: { Sabores: sabores.options.slice(0, 5) } }, 2)).toBeNull()
+    expect(validarSelecao({ ...base, min_qty: 3 }, {}, 2)).toMatch(/3/)
+    expect(validarSelecao(buffet, { people: 10 }, 1)).toMatch(/30.*250/)
+    expect(validarSelecao(buffet, { people: 80 }, 2)).not.toBeNull()
+    expect(validarSelecao(bolo, {}, 1)).toMatch(/tamanho/i)
+  })
+  it('descreve na ordem do cadastro', () => {
+    expect(descreverSelecao(salgados, { choices: { Sabores: ['Kibe', 'Coxinha'] } })).toBe('Sabores: Coxinha, Kibe')
+    expect(descreverSelecao(buffet, { people: 80 })).toBe('80 pessoas')
+    expect(descreverSelecao(bolo, { size: '2 kg' })).toBe('Tamanho: 2 kg')
+  })
+  it('chave da linha ignora a ordem das marcações', () => {
+    expect(chaveLinha('item', 'i', { choices: { Sabores: ['Kibe', 'Coxinha'] } })).toBe(chaveLinha('item', 'i', { choices: { Sabores: ['Coxinha', 'Kibe'] } }))
+    expect(chaveLinha('item', 'i', { people: 80 })).not.toBe(chaveLinha('item', 'i', { people: 90 }))
+    expect(chaveLinha('item', 'i')).toBe('item:i')
+  })
+})
+
+describe('cadastro', () => {
+  it('lê preço no formato brasileiro', () => {
+    expect(parsePreco('4.900,00')).toBe(4900)
+    expect(parsePreco('4.900')).toBe(4900)
+    expect(parsePreco('4900.50')).toBe(4900.5)
+    expect(parsePreco('R$ 90')).toBe(90)
+    expect(parsePreco('abc')).toBeNull()
+    expect(parsePreco('')).toBeNull()
+  })
+  it('recusa regras incompletas ou repetidas', () => {
+    expect(validarRegras(base)).toBeNull()
+    expect(validarRegras(buffet)).toBeNull()
+    expect(validarRegras({ price_mode: 'tamanho', price_table: [] })).not.toBeNull()
+    expect(validarRegras({ price_mode: 'tamanho', price_table: [bolo.price_table![0], bolo.price_table![0]] })).not.toBeNull()
+    expect(validarRegras({ choice_groups: [{ ...sabores, options: ['Kibe', 'Kibe'] }] })).not.toBeNull()
+    expect(validarRegras({ choice_groups: [sabores, sabores] })).not.toBeNull()
+    expect(validarRegras({ choice_groups: [{ ...sabores, min: 5, max: 4 }] })).not.toBeNull()
+  })
+})
