@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
+import { AvisoInstalar } from './AvisoInstalar'
 import { AdminGate } from './Login'
 import { countPending } from './adminApi'
 
@@ -48,4 +49,4 @@ function Casca() {
     </div>
   )
 }
-export const AdminLayout = () => <AdminGate><Casca /></AdminGate>
+export const AdminLayout = () => <><AvisoInstalar /><AdminGate><Casca /></AdminGate></>
