@@ -92,3 +92,11 @@ export function validarRegras(item: Regras): string | null {
   }
   return null
 }
+
+/** Ajusta o item antes de gravar: com tabela, o preço da vitrine é o menor valor dela. */
+export function prepararRegras<T extends Regras>(item: T): T {
+  const modo = item.price_mode ?? 'fixo'
+  if (modo === 'fixo') return { ...item, price_table: [], min_people: null }
+  const tabela = modo === 'pessoas' ? faixasPessoas(item) : [...(item.price_table ?? [])]
+  return { ...item, price_table: tabela, min_people: modo === 'pessoas' ? (item.min_people ?? 1) : null, price: Math.min(...tabela.map((f) => f.price)), price_from: true }
+}

@@ -3,8 +3,10 @@ import { Link } from 'react-router-dom'
 import { Foto } from '@/components/Foto'
 import { filtrarItens, type FiltroItens } from '@/lib/filtroItens'
 import { brl } from '@/lib/format'
+import { prepararRegras, validarRegras } from '@/lib/opcoes'
 import type { Item } from '@/types'
 import { adminFriendly, deleteItem, listAllItems, listCategories, saveItem, uploadPhoto } from './adminApi'
+import { RegrasItem } from './RegrasItem'
 import { Carregando, Falha, Titulo } from './ui'
 import { useAsync } from './useAsync'
 
@@ -20,10 +22,12 @@ function Formulario({ inicial, cats, onFim }: { inicial: Partial<Item>; cats: { 
     e.preventDefault()
     if (!i.name?.trim()) return setMsg('Informe o nome.')
     if (!(Number(i.price) >= 0)) return setMsg('Preço inválido.')
+    const regra = validarRegras(i)
+    if (regra) return setMsg(regra)
     setOcupado(true); setMsg('')
     try {
       const { includesTxt, ...resto } = i
-      await saveItem({ ...resto, name: i.name.trim(), price: Number(i.price), stock: Number(i.stock ?? 1),
+      await saveItem({ ...prepararRegras({ ...resto, price: Number(i.price) }), name: i.name.trim(), stock: Number(i.stock ?? 1),
         includes: (includesTxt ?? '').split('\n').map((x) => x.trim()).filter(Boolean), is_example: false })
       onFim(true)
     } catch (err) { setMsg(adminFriendly(err)) } finally { setOcupado(false) }
@@ -50,10 +54,12 @@ function Formulario({ inicial, cats, onFim }: { inicial: Partial<Item>; cats: { 
       <div><label htmlFor="f-desc" className="block font-bold">Descrição</label><textarea id="f-desc" rows={3} className="campo" value={i.description ?? ''} onChange={(e) => set('description', e.target.value)} /></div>
       <div><label htmlFor="f-inc" className="block font-bold">O que está incluso (um por linha)</label><textarea id="f-inc" rows={3} className="campo" value={i.includesTxt} onChange={(e) => setI((s) => ({ ...s, includesTxt: e.target.value }))} /></div>
       <div className="grid grid-cols-2 gap-3">
-        <div><label htmlFor="f-preco" className="block font-bold">Preço (R$)</label><input id="f-preco" type="number" step="0.01" min="0" inputMode="decimal" className="campo" value={i.price ?? 0} onChange={(e) => set('price', e.target.value as unknown as number)} /></div>
+        {(i.price_mode ?? 'fixo') === 'fixo' && <div><label htmlFor="f-preco" className="block font-bold">Preço (R$)</label><input id="f-preco" type="number" step="0.01" min="0" inputMode="decimal" className="campo" value={i.price ?? 0} onChange={(e) => set('price', e.target.value as unknown as number)} /></div>}
         <div><label htmlFor="f-estoque" className="block font-bold">Estoque (por dia)</label><input id="f-estoque" type="number" min="0" inputMode="numeric" className="campo" value={i.stock ?? 1} onChange={(e) => set('stock', e.target.value as unknown as number)} /></div>
       </div>
-      <label className="flex min-h-[44px] items-center gap-3 font-bold"><input type="checkbox" className="h-6 w-6" checked={!!i.price_from} onChange={(e) => set('price_from', e.target.checked)} /> Mostrar "a partir de"</label>
+      <p className="text-xs text-tinta/60">Estoque: para salgados e doces, quantos centos você consegue fazer no mesmo dia.</p>
+      <RegrasItem valor={i} onChange={(patch) => setI((s) => ({ ...s, ...patch }))} />
+      {(i.price_mode ?? 'fixo') === 'fixo' && <label className="flex min-h-[44px] items-center gap-3 font-bold"><input type="checkbox" className="h-6 w-6" checked={!!i.price_from} onChange={(e) => set('price_from', e.target.checked)} /> Mostrar "a partir de"</label>}
       <label className="flex min-h-[44px] items-center gap-3 font-bold"><input type="checkbox" className="h-6 w-6" checked={i.active !== false} onChange={(e) => set('active', e.target.checked)} /> Ativo no site</label>
       <div><label htmlFor="f-ordem" className="block font-bold">Ordem de exibição</label><input id="f-ordem" type="number" inputMode="numeric" className="campo" value={i.sort_order ?? 0} onChange={(e) => set('sort_order', Number(e.target.value))} /></div>
 

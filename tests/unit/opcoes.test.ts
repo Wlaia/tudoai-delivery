@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chaveLinha, descreverSelecao, parsePreco, precoUnitario, tetoEscolhas, validarRegras, validarSelecao } from '@/lib/opcoes'
+import { chaveLinha, descreverSelecao, parsePreco, prepararRegras, precoUnitario, tetoEscolhas, validarRegras, validarSelecao } from '@/lib/opcoes'
 import type { ChoiceGroup, Item } from '@/types'
 
 const base: Item = { id: 'i', category_id: 'c', name: 'X', short_description: '', description: '', includes: [], price: 100,
@@ -69,5 +69,16 @@ describe('cadastro', () => {
     expect(validarRegras({ choice_groups: [{ ...sabores, options: ['Kibe', 'Kibe'] }] })).not.toBeNull()
     expect(validarRegras({ choice_groups: [sabores, sabores] })).not.toBeNull()
     expect(validarRegras({ choice_groups: [{ ...sabores, min: 5, max: 4 }] })).not.toBeNull()
+  })
+})
+
+describe('salvar', () => {
+  it('com tabela, o preço do item vira o menor valor "a partir de" e as faixas ficam em ordem', () => {
+    const r = prepararRegras({ price: 0, price_mode: 'pessoas', min_people: 30, price_table: [{ label: '', people: 50, price: 5800 }, { label: '', people: 30, price: 4900 }] })
+    expect([r.price, r.price_from, r.price_table!.map((f) => f.people)]).toEqual([4900, true, [30, 50]])
+  })
+  it('com preço único, limpa o que sobrou da tabela', () => {
+    const r = prepararRegras({ price: 10, price_mode: 'fixo', min_people: 30, price_table: [{ label: 'a', people: null, price: 1 }] })
+    expect([r.price, r.price_table, r.min_people]).toEqual([10, [], null])
   })
 })
