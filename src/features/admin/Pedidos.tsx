@@ -12,6 +12,7 @@ const ABAS: { k: string; t: string; f: (s: BookingStatus) => boolean }[] = [
   { k: 'pend', t: 'Pendentes', f: (s) => s === 'pendente' },
   { k: 'sinal', t: 'Sinal', f: (s) => s === 'aguardando_sinal' },
   { k: 'conf', t: 'Confirmados', f: (s) => s === 'confirmado' },
+  { k: 'real', t: 'Realizados', f: (s) => s === 'realizado' },
   { k: 'todos', t: 'Todos', f: () => true },
 ]
 
