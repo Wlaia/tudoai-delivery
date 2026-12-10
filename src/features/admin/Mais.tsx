@@ -7,6 +7,7 @@ import { MODELOS_PADRAO } from '@/lib/messages'
 import { ativarAvisos, avisosAtivos, desativarAvisos, pushDisponivel } from '@/lib/push'
 import { listBookings, listSettings, listTemplates, saveSetting, saveTemplate, TITULOS_MODELO } from './adminApi'
 import { useAuth } from './AuthContext'
+import { Notificacoes } from './Notificacoes'
 import { Carregando, Falha, Titulo } from './ui'
 import { useAsync } from './useAsync'
 
@@ -79,6 +80,7 @@ export function Config() {
     <>
       <Titulo>Configurações</Titulo>
       <Avisos />
+      <Notificacoes valores={r.data} />
       <div className="mt-6 space-y-3">
         {CAMPOS.map(([k, rot, tipo]) => (
           <div key={k}><label htmlFor={`c-${k}`} className="block font-bold">{rot}</label>

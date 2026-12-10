@@ -69,6 +69,15 @@ export function AcoesPedido({ b, onChanged, compacto = false }: { b: AdminBookin
         </>
       )}
       {b.status === 'realizado' && zap('Enviar agradecimento no WhatsApp', 'agradecimento', undefined, 'Agradecer')}
+      {(b.status === 'confirmado' || b.status === 'realizado') && !b.balance_paid && b.total > b.deposit_amount && (
+        <>
+          {zap('Cobrar saldo no WhatsApp', 'saldo', undefined, 'Cobrar saldo')}
+          <button className={sec} disabled={ocupado}
+            onClick={() => confirmar('Marcar o saldo como recebido?', () => mudar({ balance_paid: true, balance_paid_at: new Date().toISOString() }))}>
+            {compacto ? 'Saldo recebido' : 'Marcar saldo recebido'}
+          </button>
+        </>
+      )}
       {b.status === 'recusado' && zap('Avisar a cliente no WhatsApp', 'recusa', b.decline_reason ?? undefined, 'Avisar')}
       {!compacto && (b.status === 'aguardando_sinal' || b.status === 'confirmado') && (
         <button className="min-h-[44px] w-full font-bold underline" disabled={ocupado}

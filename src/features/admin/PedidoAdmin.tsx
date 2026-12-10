@@ -71,6 +71,7 @@ export function PedidoAdmin() {
         <p className="mt-2 flex justify-between"><span>Deslocamento</span><span>{brl(b.delivery_fee)}</span></p>
         <p className="flex justify-between text-lg font-extrabold"><span>Total</span><span>{brl(b.total)}</span></p>
         <p className="flex justify-between"><span>Sinal {b.deposit_paid ? '(recebido)' : '(a receber)'}</span><span>{brl(b.deposit_amount)}</span></p>
+        {(b.status === 'confirmado' || b.status === 'realizado') && <p className="flex justify-between"><span>Saldo {b.balance_paid ? '(recebido)' : '(a receber)'}</span><span>{brl(b.total - b.deposit_amount)}</span></p>}
         {b.decline_reason && <p className="mt-2"><b>Motivo da recusa:</b> {b.decline_reason}</p>}
       </section>
 

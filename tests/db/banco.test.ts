@@ -26,7 +26,7 @@ beforeAll(async () => {
     grant usage on schema auth, public to anon, authenticated;`)
   // 0004_storage.sql usa o schema storage do Supabase: não roda aqui
   await db.exec('alter default privileges in schema public grant execute on functions to anon, authenticated')
-  for (const f of ['migrations/0001_schema.sql', 'migrations/0002_funcoes.sql', 'migrations/0003_rls.sql', 'migrations/0005_pix.sql', 'migrations/0006_endurecer_funcoes.sql', 'migrations/0008_opcoes.sql', 'migrations/0009_capa_e_destaque.sql', 'seed.sql'])
+  for (const f of ['migrations/0001_schema.sql', 'migrations/0002_funcoes.sql', 'migrations/0003_rls.sql', 'migrations/0005_pix.sql', 'migrations/0006_endurecer_funcoes.sql', 'migrations/0008_opcoes.sql', 'migrations/0009_capa_e_destaque.sql', 'migrations/0010_notificacoes.sql', 'seed.sql'])
     await db.exec(sql(f))
   // o Supabase concede isso por padrão; o RLS é que restringe
   await db.exec('grant all on all tables in schema public to anon, authenticated')
@@ -198,5 +198,51 @@ describe('banco', () => {
     const t = ((await book(day(70), [{ item_id: bolo, qty: 2, choices: { 'Decoração': ['Topo', 'Morangos'] }, extras: { Topo: -500 } }])).rows[0] as any).t
     const j = (await db.query<{ j: any }>('select get_booking_by_token($1) as j', [t])).rows[0].j
     expect([Number(j.total), Number(j.items[0].unit_price)]).toEqual([270, 135])
+  })
+})
+
+describe('notificações', () => {
+  const pedido = async (dias: number) => {
+    await as('anon')
+    const token = ((await book(day(dias), [{ item_id: await itemId('Plataforma'), qty: 1 }], 'Joana Lima')).rows[0] as any).t
+    await db.exec('reset role')
+    return (await db.query<{ id: string; event_date: string }>('select id, event_date::text from bookings where token=$1', [token])).rows[0]
+  }
+  const hoje = async (mais = 0) => (await db.query<{ d: string }>(`select ((now() at time zone 'America/Sao_Paulo')::date + ${mais})::text d`)).rows[0].d
+  const antes = (data: string, n: number) => new Date(Date.parse(data) - n * 864e5).toISOString().slice(0, 10)
+  const avisos = async (id: string, dia: string) => {
+    await db.exec('reset role')
+    return (await db.query<{ kind: string }>('select kind from notificacoes_do_dia($1) where booking_id=$2 order by kind', [dia, id])).rows.map((r) => r.kind)
+  }
+
+  it('pedido sem resposta e sinal atrasado', async () => {
+    const p = await pedido(200)
+    expect(await avisos(p.id, await hoje())).toEqual([])
+    expect(await avisos(p.id, await hoje(1))).toEqual(['sem_resposta'])
+    await db.query("update bookings set status='aguardando_sinal' where id=$1", [p.id])
+    expect(await avisos(p.id, await hoje(1))).toEqual([])
+    expect(await avisos(p.id, await hoje(2))).toEqual(['sinal'])
+  })
+
+  it('saldo, véspera e pós-festa; saldo recebido para de cobrar; dá para desligar e não repete', async () => {
+    const p = await pedido(210)
+    await db.query("update bookings set status='aguardando_sinal' where id=$1", [p.id])
+    await db.query("update bookings set status='confirmado', deposit_paid=true where id=$1", [p.id])
+    const vespera = antes(p.event_date, 1)
+    expect(await avisos(p.id, vespera)).toEqual(['saldo', 'vespera'])
+    expect(await avisos(p.id, antes(p.event_date, -1))).toEqual(['pos'])
+    await db.query('update bookings set balance_paid=true where id=$1', [p.id])
+    expect(await avisos(p.id, vespera)).toEqual(['vespera'])
+    await db.exec("insert into settings values ('notif_vespera', 'off', false)")
+    expect(await avisos(p.id, vespera)).toEqual([])
+    await db.exec("delete from settings where key='notif_vespera'")
+    await db.query("insert into notification_log (booking_id, kind) values ($1, 'vespera')", [p.id])
+    expect(await avisos(p.id, vespera)).toEqual([])
+  })
+
+  it('público não consulta os avisos nem o registro de envio', async () => {
+    await as('anon')
+    await expect(db.query('select * from notificacoes_do_dia(current_date)')).rejects.toThrow(/permission denied/)
+    expect((await db.query('select * from notification_log')).rows.length).toBe(0)
   })
 })

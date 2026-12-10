@@ -4,7 +4,7 @@ import type { BookingStatus, Item } from '@/types'
 export interface AdminBooking {
   id: string; token: string; event_date: string; event_time: string; address: string; guests: number | null
   notes: string; internal_notes: string; status: BookingStatus; decline_reason: string | null
-  items_total: number; delivery_fee: number; total: number; deposit_amount: number; deposit_paid: boolean
+  items_total: number; delivery_fee: number; total: number; deposit_amount: number; deposit_paid: boolean; balance_paid?: boolean
   created_at: string
   customers: { name: string; whatsapp: string }
   booking_items: { name: string; qty: number; unit_price: number; item_id: string | null; package_id: string | null; details?: string }[]
@@ -97,7 +97,7 @@ export const conteudoPacotes = async (ids: string[]): Promise<Record<string, { n
 }
 
 export const TITULOS_MODELO: Record<string, string> = {
-  confirmacao: 'Confirmação', pedido_sinal: 'Pedido de sinal', recusa: 'Recusa', lembrete: 'Lembrete', agradecimento: 'Agradecimento',
+  confirmacao: 'Confirmação', pedido_sinal: 'Pedido de sinal', saldo: 'Cobrança do saldo', recusa: 'Recusa', lembrete: 'Lembrete', agradecimento: 'Agradecimento',
 }
 export const saveTemplate = async (key: string, body: string) =>
   must(await db().from('message_templates').upsert({ key, title: TITULOS_MODELO[key] ?? key, body }).select('key'))

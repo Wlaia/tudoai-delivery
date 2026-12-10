@@ -1,7 +1,7 @@
 import type { BookingStatus } from '@/types'
 
 export interface FinBooking {
-  event_date: string; status: BookingStatus; total: number; deposit_amount: number; deposit_paid: boolean
+  event_date: string; status: BookingStatus; total: number; deposit_amount: number; deposit_paid: boolean; balance_paid?: boolean
   items: { name: string; qty: number }[]
 }
 const VALE = new Set<BookingStatus>(['confirmado', 'realizado'])
@@ -11,7 +11,7 @@ export function computeFinance(bs: FinBooking[], month: string /* 'YYYY-MM' */) 
   const sinalRecebido = bs.filter((b) => b.deposit_paid && b.status !== 'cancelado' && b.status !== 'recusado')
     .reduce((s, b) => s + b.deposit_amount, 0)
   // a receber: o que falta nos eventos confirmados ainda não realizados
-  const aReceber = bs.filter((b) => b.status === 'confirmado').reduce((s, b) => s + b.total - (b.deposit_paid ? b.deposit_amount : 0), 0)
+  const aReceber = bs.filter((b) => b.status === 'confirmado' && !b.balance_paid).reduce((s, b) => s + b.total - (b.deposit_paid ? b.deposit_amount : 0), 0)
   const totalMes = ativos.filter((b) => b.event_date.startsWith(month)).reduce((s, b) => s + b.total, 0)
   const porItem = new Map<string, number>()
   const porMes = new Map<string, number>()
