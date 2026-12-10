@@ -58,8 +58,8 @@ export function RegrasItem({ valor, onChange }: { valor: Partial<Item>; onChange
       <div className="grid grid-cols-2 gap-3">
         <div><label htmlFor="r-unidade" className="block font-bold">Vendido por</label>
           <input id="r-unidade" placeholder="ex.: cento" className="campo" value={valor.unit_label ?? ''} onChange={(e) => onChange({ unit_label: e.target.value })} /></div>
-        <div><label htmlFor="r-min" className="block font-bold">Mínimo</label>
-          <input id="r-min" type="number" min="1" max="50" inputMode="numeric" className="campo" value={valor.min_qty ?? 1} onChange={(e) => onChange({ min_qty: Number(e.target.value) })} /></div>
+        {modo !== 'pessoas' && <div><label htmlFor="r-min" className="block font-bold">Mínimo</label>
+          <input id="r-min" type="number" min="1" max="50" inputMode="numeric" className="campo" value={valor.min_qty ?? 1} onChange={(e) => onChange({ min_qty: Number(e.target.value) })} /></div>}
       </div>
 
       <div className="space-y-3">

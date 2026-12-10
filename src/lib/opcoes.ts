@@ -74,13 +74,14 @@ export function validarRegras(item: Regras): string | null {
   if (modo === 'pessoas') {
     if (tabela.some((f) => !Number.isInteger(f.people) || (f.people ?? 0) < 1)) return 'Informe o número de pessoas em cada linha.'
     if (repetido(tabela.map((f) => f.people ?? 0))) return 'Há duas linhas com o mesmo número de pessoas.'
+    if (!Number.isInteger(item.min_people ?? 1) || (item.min_people ?? 1) < 1) return 'Mínimo de pessoas: use um número inteiro a partir de 1.'
     if ((item.min_people ?? 1) > Math.max(...tabela.map((f) => f.people ?? 0))) return 'O mínimo de pessoas é maior que a última faixa.'
   }
   if (modo === 'tamanho') {
     if (tabela.some((f) => !f.label.trim())) return 'Dê um nome a cada tamanho.'
     if (repetido(tabela.map((f) => f.label))) return 'Há dois tamanhos com o mesmo nome.'
   }
-  if (!Number.isInteger(item.min_qty ?? 1) || (item.min_qty ?? 1) < 1 || (item.min_qty ?? 1) > 50) return 'Quantidade mínima: de 1 a 50.'
+  if (modo !== 'pessoas' && (!Number.isInteger(item.min_qty ?? 1) || (item.min_qty ?? 1) < 1 || (item.min_qty ?? 1) > 50)) return 'Quantidade mínima: de 1 a 50.'
   const grupos = item.choice_groups ?? []
   if (repetido(grupos.map((g) => g.name))) return 'Há dois grupos com o mesmo nome.'
   for (const g of grupos) {
@@ -98,5 +99,5 @@ export function prepararRegras<T extends Regras>(item: T): T {
   const modo = item.price_mode ?? 'fixo'
   if (modo === 'fixo') return { ...item, price_table: [], min_people: null }
   const tabela = modo === 'pessoas' ? faixasPessoas(item) : [...(item.price_table ?? [])]
-  return { ...item, price_table: tabela, min_people: modo === 'pessoas' ? (item.min_people ?? 1) : null, price: Math.min(...tabela.map((f) => f.price)), price_from: true }
+  return { ...item, price_table: tabela, min_people: modo === 'pessoas' ? (item.min_people ?? 1) : null, ...(modo === 'pessoas' ? { min_qty: 1 } : {}), price: Math.min(...tabela.map((f) => f.price)), price_from: true }
 }

@@ -82,3 +82,13 @@ describe('salvar', () => {
     expect([r.price, r.price_table, r.min_people]).toEqual([10, [], null])
   })
 })
+
+describe('ajustes da revisão', () => {
+  it('buffet por pessoas nunca fica com quantidade mínima que impeça o pedido', () => {
+    expect(prepararRegras({ ...buffet, min_qty: 30 }).min_qty).toBe(1)
+    expect(validarRegras({ ...buffet, min_qty: 99 })).toBeNull()
+  })
+  it('avisa qual campo está errado no mínimo de pessoas', () => {
+    for (const min_people of [0, -1, 30.5]) expect(validarRegras({ ...buffet, min_people })).toMatch(/Mínimo de pessoas/)
+  })
+})

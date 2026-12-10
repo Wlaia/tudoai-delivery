@@ -109,3 +109,11 @@ test('carrinho antigo, sem escolhas, pede para refazer o item', async ({ page })
   await expect(page.getByText('Seu pedido está vazio.', { exact: false })).toBeVisible()
   expect(erros).toEqual([])
 })
+
+test('o aviso de divisão por igual só aparece onde a quantidade é dividida', async ({ page }) => {
+  await page.goto('/item/i7')
+  await expect(page.getByText('dividida por igual', { exact: false })).toBeVisible()
+  await page.goto('/item/i6')
+  await expect(page.getByText('Recheio', { exact: false }).first()).toBeVisible()
+  await expect(page.getByText('dividida por igual', { exact: false })).toHaveCount(0)
+})

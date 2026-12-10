@@ -61,7 +61,7 @@ export function EscolhaOpcoes({ item, onAdd }: { item: Item; onAdd: (sel: Select
         return (
           <fieldset key={g.name}>
             <legend className="font-bold">{g.name} <span className="font-normal text-tinta/70">({marcadas.length} de {teto})</span></legend>
-            {teto > 1 && <p className="text-sm text-tinta/70">A quantidade é dividida por igual entre os escolhidos.</p>}
+            {g.per_unit && teto > 1 && <p className="text-sm text-tinta/70">A quantidade é dividida por igual entre os escolhidos.</p>}
             <div className="mt-1 grid grid-cols-2 gap-x-3">
               {g.options.map((o) => (
                 <label key={o} className="flex min-h-[44px] items-center gap-2">
