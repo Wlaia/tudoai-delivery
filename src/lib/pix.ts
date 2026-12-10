@@ -16,11 +16,28 @@ export function crc16(s: string): string {
 export const limpar = (s: string, max: number) =>
   s.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9 ]/g, '').trim().slice(0, max)
 
+function cpfValido(d: string): boolean {
+  const dv = (n: number) => (([...d.slice(0, n)].reduce((s, c, i) => s + Number(c) * (n + 1 - i), 0) * 10) % 11) % 10
+  return !/^(\d)\1{10}$/.test(d) && dv(9) === Number(d[9]) && dv(10) === Number(d[10])
+}
+
+/** Deixa a chave como o banco espera: CPF/CNPJ só números, celular com +55. */
+export function normalizarChavePix(chave: string): string {
+  const k = chave.trim()
+  if (k.includes('@')) return k.toLowerCase()
+  if (!/^[\d\s().+/-]+$/.test(k)) return k // chave aleatória (tem letras)
+  const d = k.replace(/\D/g, '')
+  if (/^\+|\(/.test(k)) return d.startsWith('55') && d.length >= 12 ? `+${d}` : `+55${d}`
+  if (d.length === 13 && d.startsWith('55')) return `+${d}`
+  if (d.length === 11 && !cpfValido(d)) return `+55${d}`
+  return d
+}
+
 export interface PixDados { chave: string; nome: string; cidade: string; valor?: number; txid?: string; descricao?: string }
 
 export function gerarPix({ chave, nome, cidade, valor, txid, descricao }: PixDados): string {
   if (!chave.trim()) throw new Error('Chave Pix vazia')
-  const conta = tlv('00', 'br.gov.bcb.pix') + tlv('01', chave.trim()) + (descricao ? tlv('02', descricao.slice(0, 40)) : '')
+  const conta = tlv('00', 'br.gov.bcb.pix') + tlv('01', normalizarChavePix(chave)) + (descricao ? tlv('02', descricao.slice(0, 40)) : '')
   const id = limpar(txid ?? '', 25) || '***'
   const corpo =
     tlv('00', '01') + tlv('26', conta) + tlv('52', '0000') + tlv('53', '986') +

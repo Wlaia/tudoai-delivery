@@ -7,6 +7,7 @@ import { MODELOS_PADRAO } from '@/lib/messages'
 import { ativarAvisos, avisosAtivos, desativarAvisos, pushDisponivel } from '@/lib/push'
 import { listBookings, listSettings, listTemplates, saveSetting, saveTemplate, TITULOS_MODELO } from './adminApi'
 import { useAuth } from './AuthContext'
+import { normalizarChavePix } from '@/lib/pix'
 import { Notificacoes } from './Notificacoes'
 import { Carregando, Falha, Titulo } from './ui'
 import { useAsync } from './useAsync'
@@ -73,14 +74,13 @@ export function Config() {
   const salvar = async () => {
     const pct = Number(v('deposit_percent'))
     if (!(pct >= 0 && pct <= 100)) return setMsg('O percentual do sinal deve ficar entre 0 e 100.')
-    try { for (const [k] of CAMPOS) if (vals[k] !== undefined) await saveSetting(k, vals[k]); setVals({}); setMsg('Salvo!'); r.recarregar() }
+    try { for (const [k] of CAMPOS) if (vals[k] !== undefined) await saveSetting(k, k === 'pix_key' && vals[k].trim() ? normalizarChavePix(vals[k]) : vals[k]); setMsg('Salvo!'); r.recarregar() }
     catch { setMsg('Não foi possível salvar.') }
   }
   return (
     <>
       <Titulo>Configurações</Titulo>
       <Avisos />
-      <Notificacoes valores={r.data} />
       <div className="mt-6 space-y-3">
         {CAMPOS.map(([k, rot, tipo]) => (
           <div key={k}><label htmlFor={`c-${k}`} className="block font-bold">{rot}</label>
@@ -89,8 +89,10 @@ export function Config() {
           </div>
         ))}
       </div>
+      {v('pix_key').trim() && <p className="mt-2 text-sm">A chave será usada no Pix como <b className="break-all">{normalizarChavePix(v('pix_key'))}</b></p>}
       <button className="btn mt-4 w-full" onClick={salvar}>Salvar</button>
       <p role="status" className="mt-2 font-bold">{msg}</p>
+      <Notificacoes valores={r.data} />
       <Modelos />
     </>
   )
