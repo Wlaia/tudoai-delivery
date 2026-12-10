@@ -16,6 +16,8 @@ h1, h2, h3 { @apply font-titulo; }
 .btn-claro { @apply bg-amarelo text-tinta; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
+.flor-boia { animation: boia ease-in-out infinite alternate; }
+@keyframes boia { to { transform: translate(18px, -46px) rotate(24deg); } }
 .confete span { position: absolute; top: -12px; width: 9px; height: 14px; border-radius: 2px; animation: cai linear forwards; }
 @keyframes cai { to { transform: translateY(105vh) rotate(540deg); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .confete { display: none; } }

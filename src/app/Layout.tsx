@@ -4,6 +4,7 @@ import { useCart } from '@/features/cart/CartContext'
 import { useCatalogState } from '@/features/catalog/CatalogContext'
 import { Flor } from '@/components/Flor'
 import { Credito } from '@/components/Credito'
+import { FundoFlores } from '@/components/FundoFlores'
 import { isDemo } from '@/lib/api'
 import { waLink } from '@/lib/format'
 import { listarPedidos } from '@/lib/meusPedidos'
@@ -31,6 +32,7 @@ export function Layout() {
   const insta = state.status === 'ok' ? state.catalog.settings.instagram : 'eventosbemmequer13'
   return (
     <>
+      <FundoFlores />
       {isDemo && <p className="bg-tinta px-3 py-1 text-center text-sm text-creme">Modo demonstração — dados de exemplo</p>}
       <header className="sticky top-0 z-40 border-b border-tinta/10 bg-creme/95 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-2">
