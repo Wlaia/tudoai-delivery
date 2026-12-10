@@ -1,4 +1,4 @@
--- Sinal fixo (padrão R$ 500) para pedido com buffet; a regra de valor total na véspera continua valendo (gatilho).
+-- Buffet: sinal de R$ 500 (configurável) + percentual dos outros itens; a regra de valor total na véspera continua valendo (gatilho).
 insert into settings (key, value, is_public) values ('deposit_buffet', '500', true) on conflict (key) do nothing;
 
 create or replace function create_booking(
@@ -9,7 +9,7 @@ language plpgsql security definer set timezone = 'America/Sao_Paulo'
 set search_path = public as $$
 declare
   v_cust uuid; v_book uuid; v_token text; el jsonb; v_qty int;
-  v_items_total numeric(10,2) := 0; v_fee numeric(10,2) := 0; v_pct numeric := 30; v_fixo numeric := 0;
+  v_items_total numeric(10,2) := 0; v_fee numeric(10,2) := 0; v_pct numeric := 30; v_fixo numeric := 0; v_buffet numeric := 0;
   v_item items%rowtype; v_pkg packages%rowtype;
   v_price numeric(10,2); v_people numeric; v_det text[]; g jsonb; v_chosen jsonb; v_n int; v_names text;
 begin
@@ -108,18 +108,17 @@ begin
   perform assert_booking_available(v_book);
 
   select coalesce((select value::numeric from settings where key = 'deposit_percent'), 30) into v_pct;
-  -- pedido com buffet (avulso ou em pacote) tem sinal fixo no lugar do percentual
+  -- pedido com buffet: fixo pelo buffet (avulso ou em pacote) + percentual dos outros itens
   select coalesce((select value::numeric from settings where key = 'deposit_buffet'), 500) into v_fixo;
-  if v_fixo > 0 and not exists (
-       select 1 from booking_items bi
-         left join package_items pi on pi.package_id = bi.package_id
-         join items i on i.id = coalesce(bi.item_id, pi.item_id)
-         join categories c on c.id = i.category_id
-        where bi.booking_id = v_book and c.slug = 'buffet') then
-    v_fixo := 0;
-  end if;
+  select coalesce(sum(bi.unit_price * bi.qty), 0) into v_buffet
+    from booking_items bi
+   where bi.booking_id = v_book and exists (
+     select 1 from items i join categories c on c.id = i.category_id
+      where c.slug = 'buffet'
+        and (i.id = bi.item_id or i.id in (select pi.item_id from package_items pi where pi.package_id = bi.package_id)));
   update bookings set items_total = v_items_total, total = v_items_total + coalesce(v_fee,0),
-         deposit_amount = case when v_fixo > 0 then least(v_fixo, v_items_total + coalesce(v_fee,0))
+         deposit_amount = case when v_fixo > 0 and v_buffet > 0
+                               then least(v_fixo, v_buffet) + round((v_items_total - v_buffet) * v_pct / 100, 2)
                                else round((v_items_total + coalesce(v_fee,0)) * v_pct / 100, 2) end
    where id = v_book;
 

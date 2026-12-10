@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { comEscolhas, brl, dateBR, onlyDigits, toWaNumber, waLink } from '@/lib/format'
 import { montarChecklist } from '@/lib/checklist'
+import { mensagemEquipe } from '@/lib/messages'
 import { gerarIcs } from '@/lib/ics'
 import { adminFriendly, conteudoPacotes, getBooking, patchBooking } from './adminApi'
 import { useConfig } from './useConfig'
@@ -42,7 +43,7 @@ export function PedidoAdmin() {
     descricao: `Itens: ${b.booking_items.map((i) => `${i.qty}x ${comEscolhas(i)}`).join(', ')}`,
   })], { type: 'text/calendar' }), `evento-${b.event_date}.ics`)
   const itensLista = lista.status === 'ok' ? lista.data : []
-  const textoEquipe = `Montagem ${dateBR(b.event_date)} às ${b.event_time.slice(0, 5)}\nLocal: ${b.address}\n` + itensLista.map((i) => `- ${i.qty}x ${i.name}`).join('\n')
+  const textoEquipe = mensagemEquipe({ data: b.event_date, hora: b.event_time, local: b.address, itens: itensLista })
   const salvar = async () => {
     try { await patchBooking(b.id, { internal_notes: texto }); setMsg('Salvo.') } catch (e) { setMsg(adminFriendly(e)) }
   }

@@ -63,7 +63,7 @@ export function Financeiro() {
 const CAMPOS: [string, string, string?][] = [
   ['company_name', 'Nome da empresa'], ['whatsapp', 'WhatsApp (com 55 e DDD)'], ['instagram', 'Instagram (sem @)'],
   ['address', 'Endereço'], ['hours', 'Horário de funcionamento'], ['deposit_percent', 'Percentual do sinal (%)', 'number'],
-  ['deposit_buffet', 'Sinal fixo para pedido com buffet (R$), 0 desliga', 'number'],
+  ['deposit_buffet', 'Sinal do buffet (R$), somado ao percentual dos outros itens; 0 desliga', 'number'],
   ['pix_key', 'Chave Pix'], ['pix_name', 'Nome no Pix'], ['pix_city', 'Cidade no Pix'], ['cancel_rules', 'Regras de cancelamento (contrato)'],
 ]
 export function Config() {

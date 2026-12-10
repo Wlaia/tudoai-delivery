@@ -5,7 +5,7 @@ import { guardarPedido } from '@/lib/meusPedidos'
 import { buscarCep, formatarEndereco, maskCep, zonaDoEndereco } from '@/lib/cep'
 import { createBooking, friendlyError, loadAvailability } from '@/lib/api'
 import { comEscolhas, brl, isFutureDate, isValidWhatsapp, tomorrowISO } from '@/lib/format'
-import { cartTotals, sinalFixo, itemNeeds, unavailableItems } from '@/lib/pricing'
+import { cartTotals, sinalBuffet, itemNeeds, unavailableItems } from '@/lib/pricing'
 import { descreverSelecao, precoUnitario, validarSelecao } from '@/lib/opcoes'
 import type { Catalog } from '@/types'
 import { useCart } from './CartContext'
@@ -63,7 +63,7 @@ function Pedido({ c }: { c: Catalog }) {
     const item = c.items.find((i) => i.id === l.id)
     return qty >= 1 && qty <= 50 && (l.kind === 'package' || !item || !!l.erro || !validarSelecao(item, l.sel ?? {}, qty))
   }
-  const fixo = sinalFixo(lines, c)
+  const fixo = sinalBuffet(linhas, c, pct)
   const t = cartTotals(linhas, zona?.fee ?? 0, pct, fixo)
   // festa para amanhã (ou sinal de 100%): paga tudo de uma vez, como o banco grava
   const integral = (fixo === null ? pct >= 100 : t.deposit >= t.total) || (isFutureDate(f.date) && f.date <= tomorrowISO())

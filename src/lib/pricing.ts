@@ -8,13 +8,18 @@ export function cartTotals(lines: CartLine[], fee: number, depositPercent: numbe
   return { items, fee, total, deposit: fixo === null ? cents((total * depositPercent) / 100) : Math.min(fixo, total) }
 }
 
-/** Pedido com buffet (avulso ou dentro de pacote) tem sinal de valor fixo; 0 nas configurações desliga. O banco repete a conta. */
-export function sinalFixo(lines: CartLine[], c: Catalog): number | null {
+/**
+ * Pedido com buffet (avulso ou dentro de pacote): sinal = valor fixo pelo buffet + percentual dos outros itens.
+ * Devolve null quando não há buffet (ou o fixo está em 0): vale o percentual de sempre. O banco repete a conta.
+ */
+export function sinalBuffet(lines: CartLine[], c: Catalog, pct: number): number | null {
   const valor = Number(c.settings.deposit_buffet ?? 500)
   if (!(valor > 0)) return null
   const buffet = c.categories.find((x) => x.slug === 'buffet')?.id
-  const temBuffet = Object.keys(itemNeeds(lines, c.packages)).some((id) => c.items.find((i) => i.id === id)?.category_id === buffet)
-  return temBuffet ? valor : null
+  const eBuffet = (l: CartLine) => Object.keys(itemNeeds([l], c.packages)).some((id) => c.items.find((i) => i.id === id)?.category_id === buffet)
+  if (!lines.some(eBuffet)) return null
+  const soma = (xs: CartLine[]) => xs.reduce((s, l) => s + l.price * l.qty, 0)
+  return cents(Math.min(valor, soma(lines.filter(eBuffet))) + (soma(lines.filter((l) => !eBuffet(l))) * pct) / 100)
 }
 
 /** Quantas unidades de cada item o carrinho exige (avulso + dentro de pacotes). */

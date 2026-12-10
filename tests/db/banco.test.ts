@@ -319,27 +319,28 @@ describe('preço por pessoa', () => {
   })
 })
 
-describe('sinal fixo do buffet', () => {
-  it('o banco cobra R$ 500 com buffet no pedido, o total se for menor, e o total na véspera', async () => {
+describe('sinal do buffet', () => {
+  it('o banco cobra R$ 500 + percentual do resto, e o total na véspera', async () => {
     await db.exec('reset role')
     await db.exec('delete from bookings')
     const id = await itemId('Plataforma')
+    const outro = (await db.query<{ id: string }>("select id from items where id <> $1 and active order by name limit 1", [id])).rows[0].id
     await db.exec("insert into categories (slug, name, sort_order) values ('buffet','Buffet',1) on conflict (slug) do nothing")
-    await db.query("update items set price_mode='fixo', price=2000, choice_groups='[]', category_id=(select id from categories where slug='buffet') where id=$1", [id])
-    await as('anon')
-    const sinal = async (d: number) => {
+    await db.query("update items set price_mode='fixo', price=2000, choice_groups='[]', min_qty=1, category_id=(select id from categories where slug='buffet') where id=$1", [id])
+    await db.query("update items set price_mode='fixo', price=300, choice_groups='[]', min_qty=1, stock=5 where id=$1", [outro])
+    const pct = Number((await db.query<{ v: string }>("select value v from settings where key='deposit_percent'")).rows[0].v)
+    const sinal = async (d: number, ids: string[]) => {
       await db.exec('reset role'); await db.exec('delete from bookings'); await as('anon')
-      await book(day(d), [{ item_id: id, qty: 1 }], 'Bia Lima')
+      await book(day(d), ids.map((i) => ({ item_id: i, qty: 1 })), 'Bia Lima')
       await db.exec('reset role')
       return Number((await db.query<{ s: string }>('select deposit_amount s from bookings')).rows[0].s)
     }
-    expect(await sinal(350)).toBe(500)
-    expect(await sinal(1)).toBe(2000)
+    expect(await sinal(350, [id])).toBe(500)
+    expect(await sinal(351, [id, outro])).toBe(500 + 300 * pct / 100)
+    expect(await sinal(1, [id])).toBe(2000)
     await db.query('update items set price=300 where id=$1', [id])
-    expect(await sinal(351)).toBe(300)
+    expect(await sinal(353, [id])).toBe(300)
     await db.query("update settings set value='0' where key='deposit_buffet'")
-    await db.query('update items set price=2000 where id=$1', [id])
-    const pct = Number((await db.query<{ v: string }>("select value v from settings where key='deposit_percent'")).rows[0].v)
-    expect(await sinal(352)).toBe(2000 * pct / 100)
+    expect(await sinal(354, [id])).toBe(300 * pct / 100)
   })
 })
