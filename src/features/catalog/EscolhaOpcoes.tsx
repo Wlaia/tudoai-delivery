@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { brl } from '@/lib/format'
-import { descreverSelecao, pedePessoas, precoUnitario, tetoEscolhas, validarSelecao } from '@/lib/opcoes'
+import { descreverSelecao, pedePessoas, precoUnitario, rotuloOpcao, tetoEscolhas, validarSelecao } from '@/lib/opcoes'
 import type { Item, Selection } from '@/types'
 
 /** Produto tem alguma regra? Sem regra, a página segue com o botão simples. */
@@ -58,19 +58,31 @@ export function EscolhaOpcoes({ item, onAdd }: { item: Item; onAdd: (sel: Select
       {item.choice_groups?.map((g) => {
         const marcadas = escolhas[g.name] ?? []
         const teto = tetoEscolhas(g, qty, sel.size)
+        const opcao = (o: string) => {
+          const marcada = marcadas.includes(o)
+          const travada = !marcada && marcadas.length >= teto
+          return (
+            <label key={o} className={`flex min-h-[52px] items-center gap-3 rounded-xl border-2 px-3 py-2 leading-snug ${marcada ? 'border-laranja bg-laranja/10 font-bold' : 'border-tinta/10 bg-white'} ${travada ? 'opacity-50' : 'cursor-pointer'}`}>
+              <input type="checkbox" className="h-6 w-6 shrink-0 accent-laranja" checked={marcada} disabled={travada} onChange={(e) => marcar(g.name, o, e.target.checked)} />
+              <span className="flex-1">{rotuloOpcao(o).nome}</span>
+              {!!g.extras?.[o] && <span className="shrink-0 font-bold text-laranja">+ {brl(g.extras[o])}</span>}
+            </label>
+          )
+        }
+        const comuns = g.options.filter((o) => !rotuloOpcao(o).consultar)
+        const aConsultar = g.options.filter((o) => rotuloOpcao(o).consultar)
+        const lista = 'mt-2 grid gap-2 sm:grid-cols-2'
         return (
-          <fieldset key={g.name}>
-            <legend className="font-bold">{g.name} <span className="font-normal text-tinta/70">({marcadas.length} de {teto})</span></legend>
-            {g.per_unit && teto > 1 && <p className="text-sm text-tinta/70">A quantidade é dividida por igual entre os escolhidos.</p>}
-            <div className="mt-1 grid grid-cols-2 gap-x-3">
-              {g.options.map((o) => (
-                <label key={o} className="flex min-h-[44px] items-center gap-2">
-                  <input type="checkbox" className="h-6 w-6 shrink-0" checked={marcadas.includes(o)}
-                    disabled={!marcadas.includes(o) && marcadas.length >= teto} onChange={(e) => marcar(g.name, o, e.target.checked)} />
-                  <span>{o}{!!g.extras?.[o] && <span className="font-bold text-laranja"> + {brl(g.extras[o])}</span>}</span>
-                </label>
-              ))}
-            </div>
+          <fieldset key={g.name} className="border-t-2 border-tinta/10 pt-4">
+            <legend className="float-left w-full text-lg font-extrabold">{g.name} <span className="text-base font-normal text-tinta/70">({marcadas.length} de {teto})</span></legend>
+            {g.per_unit && teto > 1 && <p className="clear-left text-sm text-tinta/70">A quantidade é dividida por igual entre os escolhidos.</p>}
+            {comuns.length > 0 && <div className={`clear-left ${lista}`}>{comuns.map(opcao)}</div>}
+            {aConsultar.length > 0 && (
+              <>
+                <p className="clear-left mt-4 font-bold text-laranja">{aConsultar.some((o) => rotuloOpcao(o).especial) ? 'Especiais · valor a consultar' : 'Valor a consultar'}</p>
+                <div className={lista}>{aConsultar.map(opcao)}</div>
+              </>
+            )}
           </fieldset>
         )
       })}

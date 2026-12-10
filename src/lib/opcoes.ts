@@ -29,6 +29,12 @@ function precoBase(item: Item, sel: Selection): number | null {
   return item.price
 }
 
+// só para exibir: o nome gravado (e conferido pelo banco) continua inteiro
+export function rotuloOpcao(opcao: string) {
+  const m = /\s*\((especial,\s*)?valor a consultar\)\s*$/i.exec(opcao)
+  return { nome: m ? opcao.slice(0, m.index) : opcao, consultar: !!m, especial: !!m?.[1] }
+}
+
 // max_by_size: o limite muda com o tamanho (ex.: kit de 200 lanches deixa escolher mais)
 export const tetoEscolhas = (g: ChoiceGroup, qty: number, size?: string) =>
   Math.min((g.max_by_size?.[size ?? ''] ?? g.max) * (g.per_unit ? qty : 1), g.options.length)
