@@ -69,3 +69,43 @@ test('painel exige login', async ({ page }) => {
   await page.goto('/admin')
   await expect(page.locator('body')).toContainText(/Supabase|Entrar|configurad/i)
 })
+
+test('buffet: o preço acompanha o número de pessoas', async ({ page }) => {
+  await page.goto('/item/i4')
+  const adicionar = page.getByRole('button', { name: 'Adicionar ao pedido' })
+  await page.getByLabel('Quantas pessoas?').fill('10')
+  await expect(adicionar).toBeDisabled()
+  await page.getByLabel('Quantas pessoas?').fill('80')
+  await expect(page.getByText('R$ 7.800,00').first()).toBeVisible()
+  await semRolagemLateral(page)
+  await adicionar.click()
+  await page.getByRole('link', { name: 'Ver meu pedido' }).click()
+  await expect(page.getByText('80 pessoas', { exact: true })).toBeVisible()
+  await expect(page.getByLabel('Número de convidados (opcional)')).toHaveValue('80')
+})
+
+test('salgados: sabores obrigatórios, e cada combinação é uma linha', async ({ page }) => {
+  await page.goto('/item/i7')
+  const adicionar = page.getByRole('button', { name: 'Adicionar ao pedido' })
+  await expect(adicionar).toBeDisabled()
+  await page.getByLabel('Coxinha').check()
+  await page.getByLabel('Kibe').check()
+  await adicionar.click()
+  await page.getByLabel('Kibe').uncheck()
+  await adicionar.click()
+  await semRolagemLateral(page)
+  await page.getByRole('link', { name: 'Ver meu pedido' }).click()
+  await expect(page.getByText('Sabores: Coxinha, Kibe')).toBeVisible()
+  await expect(page.getByText('Sabores: Coxinha', { exact: true })).toBeVisible()
+})
+
+test('carrinho antigo, sem escolhas, pede para refazer o item', async ({ page }) => {
+  const erros: string[] = []
+  page.on('pageerror', (e) => erros.push(e.message))
+  await page.addInitScript(() => localStorage.setItem('bmq-carrinho', JSON.stringify([{ kind: 'item', id: 'i7', name: 'Salgados', price: 100, qty: 1 }])))
+  await page.goto('/carrinho')
+  await expect(page.getByText('Remova o item e adicione de novo', { exact: false })).toBeVisible()
+  await page.getByRole('button', { name: 'Remover Salgados' }).click()
+  await expect(page.getByText('Seu pedido está vazio.', { exact: false })).toBeVisible()
+  expect(erros).toEqual([])
+})

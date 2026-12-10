@@ -6,6 +6,7 @@ import { buscarCep, formatarEndereco, maskCep, zonaDoEndereco } from '@/lib/cep'
 import { createBooking, friendlyError, loadAvailability } from '@/lib/api'
 import { brl, isFutureDate, isValidWhatsapp, tomorrowISO } from '@/lib/format'
 import { cartTotals, itemNeeds, unavailableItems } from '@/lib/pricing'
+import { descreverSelecao, precoUnitario, validarSelecao } from '@/lib/opcoes'
 import type { Catalog } from '@/types'
 import { useCart } from './CartContext'
 
@@ -16,7 +17,7 @@ function Erro({ id, msg }: { id: string; msg?: string }) {
 function Pedido({ c }: { c: Catalog }) {
   const { lines, setQty, remove, clear } = useCart()
   const nav = useNavigate()
-  const [f, setF] = useState({ name: '', whatsapp: '', date: '', time: '14:00', address: '', zoneId: '', guests: '', notes: '', website: '', cep: '', numero: '', ref: '' })
+  const [f, setF] = useState({ name: '', whatsapp: '', date: '', time: '14:00', address: '', zoneId: '', guests: String(lines.find((l) => l.sel?.people)?.sel?.people ?? ''), notes: '', website: '', cep: '', numero: '', ref: '' })
   const [cepMsg, setCepMsg] = useState('')
   const [erros, setErros] = useState<Record<string, string>>({})
   const [envio, setEnvio] = useState<{ status: 'idle' | 'enviando'; erro?: string }>({ status: 'idle' })
@@ -50,7 +51,19 @@ function Pedido({ c }: { c: Catalog }) {
 
   const zona = c.zones.find((z) => z.id === f.zoneId)
   const pct = Number(c.settings.deposit_percent ?? 30)
-  const t = cartTotals(lines, zona?.fee ?? 0, pct)
+  // preço e escolhas são conferidos contra o catálogo de agora, não contra o que ficou salvo
+  const linhas = lines.map((l) => {
+    if (l.kind === 'package') return { ...l, erro: null as string | null }
+    const item = c.items.find((i) => i.id === l.id)
+    if (!item) return { ...l, erro: 'Este item não está mais disponível.' }
+    const sel = l.sel ?? {}
+    return { ...l, price: precoUnitario(item, sel) ?? l.price, details: descreverSelecao(item, sel), erro: validarSelecao(item, sel, l.qty) }
+  })
+  const podeQty = (l: (typeof linhas)[number], qty: number) => {
+    const item = c.items.find((i) => i.id === l.id)
+    return qty >= 1 && qty <= 50 && (l.kind === 'package' || !item || !!l.erro || !validarSelecao(item, l.sel ?? {}, qty))
+  }
+  const t = cartTotals(linhas, zona?.fee ?? 0, pct)
   const faltam = useMemo(() => disp ? unavailableItems(itemNeeds(lines, c.packages), disp) : [], [disp, lines, c.packages])
   const nomeItem = (id: string) => c.items.find((i) => i.id === id)?.name ?? 'Item'
   const linhaIndisp = (l: (typeof lines)[number]) => {
@@ -70,12 +83,13 @@ function Pedido({ c }: { c: Catalog }) {
     if (!f.numero.trim()) er.numero = 'Informe o número (ou "s/n").'
     if (!f.zoneId) er.zoneId = 'Informe o CEP (ou escolha a região) para calcular a taxa de deslocamento.'
     if (faltam.length) er.date = 'Há itens indisponíveis nessa data. Escolha outra data ou remova-os.'
+    if (linhas.some((l) => l.erro)) er.itens = 'Há itens para ajustar no seu pedido.'
     setErros(er)
     if (Object.keys(er).length) { document.getElementById(Object.keys(er)[0] === 'zoneId' ? 'campo-cep' : `campo-${Object.keys(er)[0]}`)?.focus(); return }
     setEnvio({ status: 'enviando' })
     try {
       const token = await createBooking({ name: f.name.trim(), whatsapp: f.whatsapp, date: f.date, time: f.time, address: [f.address.trim(), `nº ${f.numero.trim()}`, f.ref.trim() && `Ref.: ${f.ref.trim()}`].filter(Boolean).join(' — '),
-        zoneId: f.zoneId, guests: f.guests ? Number(f.guests) : null, notes: f.notes, lines, honeypot: f.website,
+        zoneId: f.zoneId, guests: f.guests ? Number(f.guests) : null, notes: f.notes, lines: linhas, honeypot: f.website,
         demoFee: zona?.fee ?? 0, demoDepositPercent: pct })
       guardarPedido(token, f.date)
       clear()
@@ -98,20 +112,22 @@ function Pedido({ c }: { c: Catalog }) {
   return (
     <main className="mx-auto max-w-3xl px-5 py-8">
       <h1 className="text-3xl font-extrabold">Meu pedido</h1>
-      <ul className="mt-4 space-y-3">
-        {lines.map((l) => {
+      <Erro id="erro-itens" msg={erros.itens} />
+      <ul id="campo-itens" tabIndex={-1} className="mt-4 space-y-3">
+        {linhas.map((l) => {
           const x = linhaIndisp(l)
           return (
-            <li key={l.kind + l.id} className="rounded-festa bg-white p-4">
+            <li key={l.key} className="rounded-festa bg-white p-4">
               <div className="flex items-start justify-between gap-3">
-                <div><p className="font-bold">{l.name}</p><p className="text-laranja font-bold">{brl(l.price * l.qty)}</p></div>
-                <button className="min-h-[44px] px-2 font-bold underline" onClick={() => remove(l.kind, l.id)} aria-label={`Remover ${l.name}`}>Remover</button>
+                <div><p className="font-bold">{l.name}</p>{l.details && <p className="text-sm text-tinta/70">{l.details}</p>}<p className="text-laranja font-bold">{brl(l.price * l.qty)}</p></div>
+                <button className="min-h-[44px] px-2 font-bold underline" onClick={() => remove(l.key)} aria-label={`Remover ${l.name}`}>Remover</button>
               </div>
-              <div className="mt-2 flex items-center gap-2" role="group" aria-label={`Quantidade de ${l.name}`}>
-                <button className="h-11 w-11 rounded-full border-2 border-tinta/20 text-xl font-bold" aria-label="Diminuir" onClick={() => setQty(l.kind, l.id, l.qty - 1)}>−</button>
+              {l.erro && <p role="alert" className="mt-2 font-bold" style={{ color: '#B3261E' }}>{l.erro} Remova o item e adicione de novo. <Link className="underline" to={`/item/${l.id}`}>Escolher de novo</Link></p>}
+              {!l.sel?.people && <div className="mt-2 flex items-center gap-2" role="group" aria-label={`Quantidade de ${l.name}`}>
+                <button className="h-11 w-11 rounded-full border-2 border-tinta/20 text-xl font-bold" aria-label="Diminuir" disabled={!podeQty(l, l.qty - 1)} onClick={() => setQty(l.key, l.qty - 1)}>−</button>
                 <span className="w-8 text-center font-bold" aria-live="polite">{l.qty}</span>
-                <button className="h-11 w-11 rounded-full border-2 border-tinta/20 text-xl font-bold" aria-label="Aumentar" onClick={() => setQty(l.kind, l.id, l.qty + 1)}>+</button>
-              </div>
+                <button className="h-11 w-11 rounded-full border-2 border-tinta/20 text-xl font-bold" aria-label="Aumentar" disabled={!podeQty(l, l.qty + 1)} onClick={() => setQty(l.key, l.qty + 1)}>+</button>
+              </div>}
               {x.length > 0 && <p role="alert" className="mt-2 font-bold" style={{ color: '#B3261E' }}>Indisponível nessa data: {x.join(', ')}</p>}
             </li>
           )

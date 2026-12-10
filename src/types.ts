@@ -20,7 +20,7 @@ export interface Catalog {
   categories: Category[]; items: Item[]; packages: Pkg[]; zones: Zone[]
   testimonials: Testimonial[]; settings: Record<string, string>
 }
-export interface CartLine { kind: 'item' | 'package'; id: string; name: string; price: number; qty: number; sel?: Selection; details?: string }
+export interface CartLine { kind: 'item' | 'package'; id: string; name: string; price: number; qty: number; key: string; sel?: Selection; details?: string }
 export type BookingStatus = 'pendente' | 'aguardando_sinal' | 'confirmado' | 'realizado' | 'recusado' | 'cancelado'
 export interface BookingView {
   status: BookingStatus; event_date: string; event_time: string; address: string

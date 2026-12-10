@@ -4,6 +4,7 @@ import { ComCatalogo, Vazio } from '@/components/Estados'
 import { Foto } from '@/components/Foto'
 import { brl } from '@/lib/format'
 import { useCart } from '@/features/cart/CartContext'
+import { EscolhaOpcoes, temRegras } from './EscolhaOpcoes'
 
 export const ItemDetalhe = () => {
   const { id } = useParams()
@@ -41,9 +42,13 @@ export const ItemDetalhe = () => {
                 <ul className="mt-2 list-inside list-disc">{item.includes.map((x) => <li key={x}>{x}</li>)}</ul>
               </>
             )}
-            <button className="btn mt-6 w-full sm:w-auto" onClick={() => { add({ kind: 'item', id: item.id, name: item.name, price: item.price }); setOk(true) }}>
-              Adicionar ao pedido
-            </button>
+            {temRegras(item) ? (
+              <EscolhaOpcoes key={item.id} item={item} onAdd={(sel, qty, price, details) => { add({ kind: 'item', id: item.id, name: item.name, price, sel, details }, qty); setOk(true) }} />
+            ) : (
+              <button className="btn mt-6 w-full sm:w-auto" onClick={() => { add({ kind: 'item', id: item.id, name: item.name, price: item.price }); setOk(true) }}>
+                Adicionar ao pedido
+              </button>
+            )}
             <p role="status" className="mt-3 min-h-[1.5rem] font-bold">
               {ok && <>Adicionado! <Link to="/carrinho" className="text-laranja underline">Ver meu pedido</Link></>}
             </p>

@@ -1,4 +1,4 @@
-import type { Catalog } from '@/types'
+import type { Catalog, Item } from '@/types'
 
 /** Dados de EXEMPLO para rodar sem Supabase (espelha supabase/seed.sql). */
 const cat = (slug: string, name: string) => ({ id: `c-${slug}`, slug, name })
@@ -7,6 +7,16 @@ const item = (id: string, c: string, name: string, short: string, from = false, 
   description: 'Item exemplo — edite a descrição pelo painel.', includes: ['Montagem', 'Equipe uniformizada'],
   price: 100, price_from: from, stock, photos: foto ? [`/fotos/${foto}.jpg`] : [], is_example: true, active: true, sort_order: 0,
 })
+
+/** Regras de exemplo, para ver as opções no modo demonstração. */
+const faixas = ([[30, 4900], [50, 5800], [100, 7800], [150, 9300], [200, 12300], [250, 14400]] as const).map(([people, price]) => ({ label: '', people, price }))
+const regras: Record<string, Partial<Item>> = {
+  i4: { price_mode: 'pessoas', min_people: 30, price_table: faixas, price: 4900 },
+  i6: { price_mode: 'tamanho', price: 90, price_table: [{ label: '1 kg', people: null, price: 90 }, { label: '2 kg', people: null, price: 170 }],
+    choice_groups: [{ name: 'Massa', min: 1, max: 1, per_unit: false, options: ['Branca', 'Chocolate'] },
+      { name: 'Recheio', min: 1, max: 2, per_unit: false, options: ['Brigadeiro', 'Ninho', 'Morango'] }] },
+  i7: { unit_label: 'cento', choice_groups: [{ name: 'Sabores', min: 1, max: 4, per_unit: true, options: ['Coxinha', 'Kibe', 'Risole', 'Bolinha de queijo', 'Empada', 'Pastel'] }] },
+}
 
 export const demoCatalog: Catalog = {
   categories: [cat('brinquedos', 'Brinquedos'), cat('buffet', 'Buffet'), cat('doces-bolos', 'Doces e Bolos'),
@@ -23,7 +33,7 @@ export const demoCatalog: Catalog = {
     item('i9', 'doces-bolos', 'Brigadeiros gourmet', 'Brigadeiros e docinhos por cento', true, 5, 'brigadeiros'),
     item('i10', 'doces-bolos', 'Bolo de morango', 'Bolo com morangos e brigadeiros', true, 5, 'bolo-morango'),
     item('i11', 'producao', 'Festa na piscina', 'Decoração iluminada para a área externa', true, 2, 'festa-piscina'),
-  ],
+  ].map((i) => ({ ...i, ...regras[i.id] })),
   packages: [
     { id: 'p1', name: 'Festa Completa (exemplo)', description: 'Brinquedos + buffet + doces. Pacote de exemplo.', price: 100, photo: null, featured: true, is_example: true,
       items: [{ item_id: 'i1', qty: 1 }, { item_id: 'i4', qty: 1 }, { item_id: 'i5', qty: 1 }] },
