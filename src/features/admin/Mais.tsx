@@ -63,6 +63,7 @@ export function Financeiro() {
 const CAMPOS: [string, string, string?][] = [
   ['company_name', 'Nome da empresa'], ['whatsapp', 'WhatsApp (com 55 e DDD)'], ['instagram', 'Instagram (sem @)'],
   ['address', 'Endereço'], ['hours', 'Horário de funcionamento'], ['deposit_percent', 'Percentual do sinal (%)', 'number'],
+  ['deposit_buffet', 'Sinal fixo para pedido com buffet (R$), 0 desliga', 'number'],
   ['pix_key', 'Chave Pix'], ['pix_name', 'Nome no Pix'], ['pix_city', 'Cidade no Pix'], ['cancel_rules', 'Regras de cancelamento (contrato)'],
 ]
 export function Config() {
@@ -75,6 +76,7 @@ export function Config() {
   const salvar = async () => {
     const pct = Number(v('deposit_percent'))
     if (!(pct >= 0 && pct <= 100)) return setMsg('O percentual do sinal deve ficar entre 0 e 100.')
+    if (vals.deposit_buffet !== undefined && !(Number(vals.deposit_buffet) >= 0 && vals.deposit_buffet.trim())) return setMsg('Sinal do buffet: informe um valor (0 desliga).')
     try { for (const [k] of CAMPOS) if (vals[k] !== undefined) await saveSetting(k, k === 'pix_key' && vals[k].trim() ? normalizarChavePix(vals[k]) : vals[k]); setMsg('Salvo!'); r.recarregar() }
     catch { setMsg('Não foi possível salvar.') }
   }

@@ -1,11 +1,20 @@
-import type { CartLine, Pkg } from '@/types'
+import type { CartLine, Catalog, Pkg } from '@/types'
 
 const cents = (n: number) => Math.round(n * 100) / 100
 
-export function cartTotals(lines: CartLine[], fee: number, depositPercent: number) {
+export function cartTotals(lines: CartLine[], fee: number, depositPercent: number, fixo: number | null = null) {
   const items = cents(lines.reduce((s, l) => s + l.price * l.qty, 0))
   const total = cents(items + fee)
-  return { items, fee, total, deposit: cents((total * depositPercent) / 100) }
+  return { items, fee, total, deposit: fixo === null ? cents((total * depositPercent) / 100) : Math.min(fixo, total) }
+}
+
+/** Pedido com buffet (avulso ou dentro de pacote) tem sinal de valor fixo; 0 nas configurações desliga. O banco repete a conta. */
+export function sinalFixo(lines: CartLine[], c: Catalog): number | null {
+  const valor = Number(c.settings.deposit_buffet ?? 500)
+  if (!(valor > 0)) return null
+  const buffet = c.categories.find((x) => x.slug === 'buffet')?.id
+  const temBuffet = Object.keys(itemNeeds(lines, c.packages)).some((id) => c.items.find((i) => i.id === id)?.category_id === buffet)
+  return temBuffet ? valor : null
 }
 
 /** Quantas unidades de cada item o carrinho exige (avulso + dentro de pacotes). */

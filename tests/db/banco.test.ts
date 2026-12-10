@@ -26,7 +26,7 @@ beforeAll(async () => {
     grant usage on schema auth, public to anon, authenticated;`)
   // 0004_storage.sql usa o schema storage do Supabase: não roda aqui
   await db.exec('alter default privileges in schema public grant execute on functions to anon, authenticated')
-  for (const f of ['migrations/0001_schema.sql', 'migrations/0002_funcoes.sql', 'migrations/0003_rls.sql', 'migrations/0005_pix.sql', 'migrations/0006_endurecer_funcoes.sql', 'migrations/0008_opcoes.sql', 'migrations/0009_capa_e_destaque.sql', 'migrations/0010_notificacoes.sql', 'migrations/0011_valor_total.sql', 'migrations/0012_fuso_pedido.sql', 'migrations/0013_limite_por_tamanho.sql', 'migrations/0014_preco_por_pessoa.sql', 'seed.sql'])
+  for (const f of ['migrations/0001_schema.sql', 'migrations/0002_funcoes.sql', 'migrations/0003_rls.sql', 'migrations/0005_pix.sql', 'migrations/0006_endurecer_funcoes.sql', 'migrations/0008_opcoes.sql', 'migrations/0009_capa_e_destaque.sql', 'migrations/0010_notificacoes.sql', 'migrations/0011_valor_total.sql', 'migrations/0012_fuso_pedido.sql', 'migrations/0013_limite_por_tamanho.sql', 'migrations/0014_preco_por_pessoa.sql', 'migrations/0015_sinal_buffet.sql', 'seed.sql'])
     await db.exec(sql(f))
   // o Supabase concede isso por padrão; o RLS é que restringe
   await db.exec('grant all on all tables in schema public to anon, authenticated')
@@ -316,5 +316,30 @@ describe('preço por pessoa', () => {
     await db.exec('reset role')
     const r = (await db.query<{ u: string; d: string }>('select unit_price u, details d from booking_items where item_id = $1', [id])).rows[0]
     expect([Number(r.u), r.d]).toEqual([1500, '100 pessoas'])
+  })
+})
+
+describe('sinal fixo do buffet', () => {
+  it('o banco cobra R$ 500 com buffet no pedido, o total se for menor, e o total na véspera', async () => {
+    await db.exec('reset role')
+    await db.exec('delete from bookings')
+    const id = await itemId('Plataforma')
+    await db.exec("insert into categories (slug, name, sort_order) values ('buffet','Buffet',1) on conflict (slug) do nothing")
+    await db.query("update items set price_mode='fixo', price=2000, choice_groups='[]', category_id=(select id from categories where slug='buffet') where id=$1", [id])
+    await as('anon')
+    const sinal = async (d: number) => {
+      await db.exec('reset role'); await db.exec('delete from bookings'); await as('anon')
+      await book(day(d), [{ item_id: id, qty: 1 }], 'Bia Lima')
+      await db.exec('reset role')
+      return Number((await db.query<{ s: string }>('select deposit_amount s from bookings')).rows[0].s)
+    }
+    expect(await sinal(350)).toBe(500)
+    expect(await sinal(1)).toBe(2000)
+    await db.query('update items set price=300 where id=$1', [id])
+    expect(await sinal(351)).toBe(300)
+    await db.query("update settings set value='0' where key='deposit_buffet'")
+    await db.query('update items set price=2000 where id=$1', [id])
+    const pct = Number((await db.query<{ v: string }>("select value v from settings where key='deposit_percent'")).rows[0].v)
+    expect(await sinal(352)).toBe(2000 * pct / 100)
   })
 })

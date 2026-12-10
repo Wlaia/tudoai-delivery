@@ -67,7 +67,7 @@ export async function createBooking(b: BookingInput): Promise<string> {
     const fee = b.demoFee ?? 0
     const total = b.lines.reduce((s, l) => s + l.price * l.qty, 0) + fee
     const view: BookingView = { status: 'pendente', event_date: b.date, event_time: b.time, address: b.address,
-      total, delivery_fee: fee, deposit_amount: Math.round(total * (b.demoDepositPercent ?? 30)) / 100, deposit_paid: false, decline_reason: null,
+      total, delivery_fee: fee, deposit_amount: b.demoDeposit ?? Math.round(total * (b.demoDepositPercent ?? 30)) / 100, deposit_paid: false, decline_reason: null,
       customer_name: b.name, pix_key: null, items: b.lines.map((l) => ({ name: l.name, qty: l.qty, unit_price: l.price, details: l.details })) }
     localStorage.setItem(`demo-booking-${token}`, JSON.stringify(view))
     return token

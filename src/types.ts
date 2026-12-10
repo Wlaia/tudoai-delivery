@@ -34,5 +34,5 @@ export interface BookingInput {
   name: string; whatsapp: string; date: string; time: string; address: string
   zoneId: string | null; guests: number | null; notes: string; lines: CartLine[]; honeypot: string
   /** só usados no modo demonstração (no Supabase o banco calcula) */
-  demoFee?: number; demoDepositPercent?: number
+  demoFee?: number; demoDepositPercent?: number; demoDeposit?: number
 }
