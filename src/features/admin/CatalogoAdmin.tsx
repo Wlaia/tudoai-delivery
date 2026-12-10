@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { Foto } from '@/components/Foto'
+import { filtrarItens, type FiltroItens } from '@/lib/filtroItens'
 import { brl } from '@/lib/format'
 import type { Item } from '@/types'
 import { adminFriendly, deleteItem, listAllItems, listCategories, saveItem, uploadPhoto } from './adminApi'
@@ -76,9 +77,17 @@ function Formulario({ inicial, cats, onFim }: { inicial: Partial<Item>; cats: { 
   )
 }
 
+type Vista = 'lista' | 'cards'
+const CHAVE_VISTA = 'bmq-vista-catalogo'
+const vistaSalva = (): Vista => { try { return localStorage.getItem(CHAVE_VISTA) === 'cards' ? 'cards' : 'lista' } catch { return 'lista' } }
+const SEM_FILTRO: FiltroItens = { busca: '', categoria: '', situacao: 'todos' }
+
 export function CatalogoAdmin() {
   const r = useAsync(async () => ({ itens: await listAllItems(), cats: await listCategories() }))
   const [edit, setEdit] = useState<Partial<Item> | null>(null)
+  const [filtro, setFiltro] = useState(SEM_FILTRO)
+  const [vista, setVista] = useState<Vista>(vistaSalva)
+  const trocar = (v: Vista) => { setVista(v); try { localStorage.setItem(CHAVE_VISTA, v) } catch { /* modo privado */ } }
   if (r.status === 'loading') return <><Titulo>Catálogo</Titulo><Carregando /></>
   if (r.status === 'error') return <Falha onRetry={r.recarregar} />
   const { itens, cats } = r.data
@@ -91,27 +100,87 @@ export function CatalogoAdmin() {
     if (!window.confirm(`Apagar "${i.name}"? Se já foi usado em pedidos, desative em vez de apagar.`)) return
     try { await deleteItem(i.id); r.recarregar() } catch { window.alert('Este item já está em pedidos. Desative-o em vez de apagar.') }
   }
+  const lista = filtrarItens(itens, filtro)
+  const filtrando = filtro.busca || filtro.categoria || filtro.situacao !== 'todos'
+  const nomeCat = (id: string) => cats.find((c) => c.id === id)?.name ?? ''
+  const controle = 'min-h-[40px] w-full min-w-0 rounded-xl border-2 border-tinta/20 bg-white px-3 text-sm font-bold'
+
+  const acoes = (i: Item) => (
+    <div className="flex shrink-0 items-center gap-1.5">
+      <button aria-label={`${i.active ? 'Desativar' : 'Ativar'} ${i.name}`} aria-pressed={i.active} onClick={() => alternar(i)}
+        className={`min-h-[36px] rounded-full px-3 text-xs font-bold ${i.active ? 'bg-[#2F7D4F] text-white' : 'border-2 border-tinta/30 bg-white'}`}>{i.active ? 'Ativo' : 'Inativo'}</button>
+      <button aria-label={`Apagar ${i.name}`} onClick={() => apagar(i)} className="h-9 w-9 rounded-full border-2 border-tinta/20 bg-white">🗑</button>
+    </div>
+  )
+
   return (
     <>
-      <Titulo>Catálogo</Titulo>
-      <button className="btn mb-3 w-full" onClick={() => setEdit(VAZIO)}>+ Novo item</button>
-      <Link to="/admin/categorias" className="btn btn-claro mb-4 flex w-full items-center justify-center">🏷️ Categorias ({cats.length})</Link>
-      <ul className="space-y-3">
-        {itens.map((i) => (
-          <li key={i.id} className={`flex gap-3 rounded-festa bg-white p-3 ${i.active ? '' : 'opacity-60'}`}>
-            <Foto path={i.photos[0]} alt="" className="h-20 w-20 shrink-0 rounded-xl" />
-            <div className="min-w-0 flex-1">
-              <p className="truncate font-extrabold">{i.name}</p>
-              <p className="text-sm">{brl(i.price)} · estoque {i.stock} · {i.active ? 'ativo' : 'inativo'}</p>
-              <div className="mt-1 flex flex-wrap gap-x-4">
-                <button className="min-h-[44px] font-bold underline" onClick={() => setEdit(i)}>Editar</button>
-                <button className="min-h-[44px] font-bold underline" onClick={() => alternar(i)}>{i.active ? 'Desativar' : 'Ativar'}</button>
-                <button className="min-h-[44px] font-bold underline" onClick={() => apagar(i)}>Apagar</button>
-              </div>
-            </div>
-          </li>
-        ))}
-      </ul>
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <h1 className="text-2xl font-extrabold">Catálogo</h1>
+        <div className="flex gap-1.5">
+          <Link to="/admin/categorias" className="inline-flex min-h-[40px] items-center rounded-full border-2 border-tinta/20 bg-white px-3 text-sm font-bold">Categorias</Link>
+          <button className="min-h-[40px] rounded-full bg-laranja px-4 text-sm font-bold text-white" onClick={() => setEdit(VAZIO)}>+ Novo</button>
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        <input type="search" aria-label="Buscar item" placeholder="Buscar item…" className={controle} value={filtro.busca} onChange={(e) => setFiltro({ ...filtro, busca: e.target.value })} />
+        <div className="grid grid-cols-2 gap-2">
+          <select aria-label="Filtrar por categoria" className={controle} value={filtro.categoria} onChange={(e) => setFiltro({ ...filtro, categoria: e.target.value })}>
+            <option value="">Categorias: todas</option>
+            {cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+          <select aria-label="Filtrar por situação" className={controle} value={filtro.situacao} onChange={(e) => setFiltro({ ...filtro, situacao: e.target.value as FiltroItens['situacao'] })}>
+            <option value="todos">Ativos e inativos</option>
+            <option value="ativos">Só ativos</option>
+            <option value="inativos">Só inativos</option>
+          </select>
+        </div>
+      </div>
+
+      <div className="my-2 flex items-center justify-between gap-2">
+        <p role="status" className="text-sm">{lista.length} de {itens.length} itens
+          {filtrando && <button className="ml-2 min-h-[36px] font-bold underline" onClick={() => setFiltro(SEM_FILTRO)}>Limpar</button>}</p>
+        <div role="group" aria-label="Forma de ver os itens" className="flex gap-1 rounded-full bg-white p-1">
+          {([['lista', '☰ Lista'], ['cards', '▦ Cards']] as const).map(([k, t]) => (
+            <button key={k} aria-pressed={vista === k} onClick={() => trocar(k)} className={`min-h-[32px] rounded-full px-3 text-sm font-bold ${vista === k ? 'bg-tinta text-creme' : ''}`}>{t}</button>
+          ))}
+        </div>
+      </div>
+
+      {lista.length === 0 ? <p className="rounded-2xl bg-white p-6 text-center">{itens.length ? 'Nenhum item com esses filtros.' : 'Nenhum item ainda.'}</p>
+        : vista === 'lista' ? (
+          <ul className="space-y-1.5">
+            {lista.map((i) => (
+              <li key={i.id} className="flex items-center gap-2 rounded-2xl bg-white p-2">
+                <button onClick={() => setEdit(i)} aria-label={`Editar ${i.name}`} className={`flex min-w-0 flex-1 items-center gap-2 text-left ${i.active ? '' : 'opacity-60'}`}>
+                  <Foto path={i.photos[0]} alt="" className="h-12 w-12 shrink-0 rounded-lg" />
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-extrabold">{i.name}</span>
+                    <span className="block truncate text-xs">{brl(i.price)} · estoque {i.stock}</span>
+                    <span className="block truncate text-xs text-tinta/60">{nomeCat(i.category_id)}</span>
+                  </span>
+                </button>
+                {acoes(i)}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <ul className="grid grid-cols-2 gap-2 lg:grid-cols-3">
+            {lista.map((i) => (
+              <li key={i.id} className="flex min-w-0 flex-col rounded-2xl bg-white p-2">
+                <button onClick={() => setEdit(i)} aria-label={`Editar ${i.name}`} className={`flex flex-1 flex-col justify-start text-left ${i.active ? '' : 'opacity-60'}`}>
+                  <Foto path={i.photos[0]} alt="" className="aspect-square w-full rounded-xl" />
+                  <span className="mt-1.5 line-clamp-2 text-sm font-extrabold leading-tight">{i.name}</span>
+                  <span className="block text-sm font-bold text-laranja">{brl(i.price)}</span>
+                  <span className="block truncate text-xs text-tinta/60">estoque {i.stock} · {nomeCat(i.category_id)}</span>
+                </button>
+                <div className="mt-2 flex justify-between">{acoes(i)}</div>
+              </li>
+            ))}
+          </ul>
+        )}
+      <p className="mt-3 text-center text-xs text-tinta/60">Toque no item para editar.</p>
     </>
   )
 }
