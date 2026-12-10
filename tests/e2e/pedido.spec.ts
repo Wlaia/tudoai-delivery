@@ -127,3 +127,17 @@ test('bolo: o topo soma R$ 35 ao tamanho', async ({ page }) => {
   await expect(page.getByText('R$ 205,00')).toBeVisible()
   await semRolagemLateral(page)
 })
+
+test('capa da categoria aparece na página inicial', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('link', { name: 'Doces e Bolos' }).locator('img')).toHaveAttribute('src', '/fotos/brigadeiros.jpg')
+  await semRolagemLateral(page)
+})
+
+test('itens em destaque aparecem na página inicial', async ({ page }) => {
+  await page.goto('/')
+  const destaques = page.getByRole('region', { name: 'Destaques' })
+  await expect(destaques.getByRole('link')).toHaveCount(2)
+  await destaques.getByRole('link', { name: /Plataforma 360/ }).click()
+  await expect(page.getByRole('heading', { level: 1, name: /Plataforma 360/ })).toBeVisible()
+})

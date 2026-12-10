@@ -64,6 +64,7 @@ function Formulario({ inicial, cats, onFim }: { inicial: Partial<Item>; cats: { 
       <RegrasItem valor={i} onChange={(patch) => setI((s) => ({ ...s, ...patch }))} />
       {(i.price_mode ?? 'fixo') === 'fixo' && <label className="flex min-h-[44px] items-center gap-3 font-bold"><input type="checkbox" className="h-6 w-6" checked={!!i.price_from} onChange={(e) => set('price_from', e.target.checked)} /> Mostrar "a partir de"</label>}
       <label className="flex min-h-[44px] items-center gap-3 font-bold"><input type="checkbox" className="h-6 w-6" checked={i.active !== false} onChange={(e) => set('active', e.target.checked)} /> Ativo no site</label>
+      <label className="flex min-h-[44px] items-center gap-3 font-bold"><input type="checkbox" className="h-6 w-6" checked={!!i.featured} onChange={(e) => set('featured', e.target.checked)} /> Destacar na página inicial</label>
       <div><label htmlFor="f-ordem" className="block font-bold">Ordem de exibição</label><input id="f-ordem" type="number" inputMode="numeric" className="campo" value={i.sort_order ?? 0} onChange={(e) => set('sort_order', Number(e.target.value))} /></div>
 
       <div>
@@ -165,7 +166,7 @@ export function CatalogoAdmin() {
                 <button onClick={() => setEdit(i)} aria-label={`Editar ${i.name}`} className={`flex min-w-0 flex-1 items-center gap-2 text-left ${i.active ? '' : 'opacity-60'}`}>
                   <Foto path={i.photos[0]} alt="" className="h-12 w-12 shrink-0 rounded-lg" />
                   <span className="min-w-0">
-                    <span className="block truncate text-sm font-extrabold">{i.name}</span>
+                    <span className="block truncate text-sm font-extrabold">{i.featured && <span role="img" aria-label="Em destaque">⭐ </span>}{i.name}</span>
                     <span className="block truncate text-xs">{brl(i.price)} · estoque {i.stock}</span>
                     <span className="block truncate text-xs text-tinta/60">{nomeCat(i.category_id)}</span>
                   </span>
@@ -180,7 +181,7 @@ export function CatalogoAdmin() {
               <li key={i.id} className="flex min-w-0 flex-col rounded-2xl bg-white p-2">
                 <button onClick={() => setEdit(i)} aria-label={`Editar ${i.name}`} className={`flex flex-1 flex-col justify-start text-left ${i.active ? '' : 'opacity-60'}`}>
                   <Foto path={i.photos[0]} alt="" className="aspect-square w-full rounded-xl" />
-                  <span className="mt-1.5 line-clamp-2 text-sm font-extrabold leading-tight">{i.name}</span>
+                  <span className="mt-1.5 line-clamp-2 text-sm font-extrabold leading-tight">{i.featured && <span role="img" aria-label="Em destaque">⭐ </span>}{i.name}</span>
                   <span className="block text-sm font-bold text-laranja">{brl(i.price)}</span>
                   <span className="block truncate text-xs text-tinta/60">estoque {i.stock} · {nomeCat(i.category_id)}</span>
                 </button>

@@ -13,7 +13,7 @@ const must = <T>(r: { data: T | null; error: { message: string } | null }): T =>
 export async function loadCatalog(): Promise<Catalog> {
   if (!supabase) return demoCatalog
   const [cats, items, pkgs, zones, tests, sets] = await Promise.all([
-    supabase.from('categories').select('id,slug,name').order('sort_order'),
+    supabase.from('categories').select('id,slug,name,cover').order('sort_order'),
     supabase.from('items').select('*').order('sort_order'),
     supabase.from('packages').select('*, package_items(item_id, qty)').order('sort_order'),
     supabase.from('delivery_zones').select('id,name,city,fee').order('city').order('name'),

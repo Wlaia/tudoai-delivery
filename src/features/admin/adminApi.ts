@@ -65,15 +65,15 @@ export const countPending = async (): Promise<number> => {
   if (r.error) throw new Error(r.error.message)
   return r.count ?? 0
 }
-export interface CategoriaAdmin { id: string; slug: string; name: string; sort_order: number; active: boolean; n_itens: number }
+export interface CategoriaAdmin { id: string; slug: string; name: string; sort_order: number; active: boolean; cover: string | null; n_itens: number }
 export const listCategoriasAdmin = async (): Promise<CategoriaAdmin[]> => {
-  const cats = must(await db().from('categories').select('id,slug,name,sort_order,active').order('sort_order').order('name')) as Omit<CategoriaAdmin, 'n_itens'>[]
+  const cats = must(await db().from('categories').select('id,slug,name,sort_order,active,cover').order('sort_order').order('name')) as Omit<CategoriaAdmin, 'n_itens'>[]
   const itens = must(await db().from('items').select('category_id')) as { category_id: string }[]
   return cats.map((c) => ({ ...c, n_itens: itens.filter((i) => i.category_id === c.id).length }))
 }
 export const criarCategoria = async (name: string, slug: string, sort_order: number) =>
   must(await db().from('categories').insert({ name, slug, sort_order, active: true }).select('id'))
-export const atualizarCategoria = async (id: string, campos: { name?: string; active?: boolean }) =>
+export const atualizarCategoria = async (id: string, campos: { name?: string; active?: boolean; cover?: string | null }) =>
   must(await db().from('categories').update(campos).eq('id', id).select('id'))
 /** Grava a nova ordem: a posição na lista vira o sort_order. */
 export const ordenarCategorias = async (idsEmOrdem: string[]) => {

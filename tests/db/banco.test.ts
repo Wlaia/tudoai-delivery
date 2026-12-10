@@ -26,7 +26,7 @@ beforeAll(async () => {
     grant usage on schema auth, public to anon, authenticated;`)
   // 0004_storage.sql usa o schema storage do Supabase: não roda aqui
   await db.exec('alter default privileges in schema public grant execute on functions to anon, authenticated')
-  for (const f of ['migrations/0001_schema.sql', 'migrations/0002_funcoes.sql', 'migrations/0003_rls.sql', 'migrations/0005_pix.sql', 'migrations/0006_endurecer_funcoes.sql', 'migrations/0008_opcoes.sql', 'seed.sql'])
+  for (const f of ['migrations/0001_schema.sql', 'migrations/0002_funcoes.sql', 'migrations/0003_rls.sql', 'migrations/0005_pix.sql', 'migrations/0006_endurecer_funcoes.sql', 'migrations/0008_opcoes.sql', 'migrations/0009_capa_e_destaque.sql', 'seed.sql'])
     await db.exec(sql(f))
   // o Supabase concede isso por padrão; o RLS é que restringe
   await db.exec('grant all on all tables in schema public to anon, authenticated')
@@ -37,6 +37,20 @@ const itemId = async (like: string) =>
   (await db.query<{ id: string }>(`select id from items where name like '${like}%'`)).rows[0].id
 
 describe('banco', () => {
+  it('item nasce sem destaque e o público lê a marcação', async () => {
+    await db.exec("reset role; update items set featured = true where name like 'Plataforma%'")
+    await as('anon')
+    const r = await db.query<{ featured: boolean; n: number }>("select featured, (select count(*)::int from items where featured) as n from items where name like 'Plataforma%'")
+    expect(r.rows[0]).toEqual({ featured: true, n: 1 })
+  })
+
+  it('categoria guarda a foto de capa e o público lê', async () => {
+    await db.exec("reset role; update categories set cover = 'itens/capa.jpg' where slug = 'buffet'")
+    await as('anon')
+    const r = await db.query<{ cover: string }>("select cover from categories where slug = 'buffet'")
+    expect(r.rows[0].cover).toBe('itens/capa.jpg')
+  })
+
   it('público lê catálogo mas não pedidos', async () => {
     await as('anon')
     expect((await db.query('select * from items')).rows.length).toBeGreaterThan(0)

@@ -20,7 +20,7 @@ const regras: Record<string, Partial<Item>> = {
 }
 
 export const demoCatalog: Catalog = {
-  categories: [cat('brinquedos', 'Brinquedos'), cat('buffet', 'Buffet'), cat('doces-bolos', 'Doces e Bolos'),
+  categories: [cat('brinquedos', 'Brinquedos'), cat('buffet', 'Buffet'), { ...cat('doces-bolos', 'Doces e Bolos'), cover: '/fotos/brigadeiros.jpg' },
     cat('salgados', 'Salgados'), cat('producao', 'Produção')],
   items: [
     item('i1', 'brinquedos', 'Plataforma 360', 'Diversão para todas as idades'),
@@ -34,7 +34,7 @@ export const demoCatalog: Catalog = {
     item('i9', 'doces-bolos', 'Brigadeiros gourmet', 'Brigadeiros e docinhos por cento', true, 5, 'brigadeiros'),
     item('i10', 'doces-bolos', 'Bolo de morango', 'Bolo com morangos e brigadeiros', true, 5, 'bolo-morango'),
     item('i11', 'producao', 'Festa na piscina', 'Decoração iluminada para a área externa', true, 2, 'festa-piscina'),
-  ].map((i) => ({ ...i, ...regras[i.id] })),
+  ].map((i) => ({ ...i, ...regras[i.id], featured: i.id === 'i1' || i.id === 'i7' })),
   packages: [
     { id: 'p1', name: 'Festa Completa (exemplo)', description: 'Brinquedos + buffet + doces. Pacote de exemplo.', price: 100, photo: null, featured: true, is_example: true,
       items: [{ item_id: 'i1', qty: 1 }, { item_id: 'i4', qty: 1 }, { item_id: 'i5', qty: 1 }] },

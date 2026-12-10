@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
+import { Foto } from '@/components/Foto'
 import { mover, slugLivre } from '@/lib/categorias'
-import { adminFriendly, apagarCategoria, atualizarCategoria, criarCategoria, listCategoriasAdmin, ordenarCategorias, type CategoriaAdmin } from './adminApi'
+import { adminFriendly, apagarCategoria, atualizarCategoria, criarCategoria, listCategoriasAdmin, ordenarCategorias, uploadPhoto, type CategoriaAdmin } from './adminApi'
 import { Carregando, Falha, Titulo } from './ui'
 import { useAsync } from './useAsync'
 
@@ -36,6 +37,14 @@ export function Categorias() {
     if (nome.length < 2) return setMsg('Informe o nome da categoria.')
     if (cats.some((x) => x.id !== c.id && x.name.toLowerCase() === nome.toLowerCase())) return setMsg('Já existe uma categoria com esse nome.')
     void executar(async () => { await atualizarCategoria(c.id, { name: nome }); setEditando(null) })
+  }
+  const enviarCapa = (c: CategoriaAdmin, input: HTMLInputElement) => {
+    const f = input.files?.[0]
+    input.value = '' // permite escolher o mesmo arquivo de novo depois de um erro
+    if (!f) return
+    if (!f.type.startsWith('image/')) return setMsg('Envie apenas imagens.')
+    if (f.size > 5 * 1024 * 1024) return setMsg('A foto pode ter até 5 MB.')
+    void executar(async () => { await atualizarCategoria(c.id, { cover: await uploadPhoto(f) }) })
   }
   const subir = (n: number, delta: number) => void executar(() => ordenarCategorias(mover(cats, n, n + delta).map((c) => c.id)))
   const apagar = (c: CategoriaAdmin) => {
@@ -73,7 +82,8 @@ export function Categorias() {
                 </div>
               ) : (
                 <div className="flex items-center justify-between gap-2">
-                  <div className="min-w-0">
+                  {c.cover && <Foto path={c.cover} alt={`Capa de ${c.name}`} className="h-16 w-16 shrink-0 rounded-2xl" />}
+                  <div className="min-w-0 flex-1">
                     <p className="truncate text-lg font-extrabold">{c.name}</p>
                     <p className="text-sm">{c.n_itens} {c.n_itens === 1 ? 'item' : 'itens'} · {c.active ? 'visível no site' : 'oculta do site'}</p>
                   </div>
@@ -86,6 +96,11 @@ export function Categorias() {
               {editando?.id !== c.id && (
                 <div className="mt-1 flex flex-wrap gap-x-4">
                   <button className="min-h-[44px] font-bold underline" onClick={() => { setEditando({ id: c.id, nome: c.name }); setMsg('') }}>Renomear</button>
+                  <label className={`inline-flex min-h-[44px] cursor-pointer items-center font-bold underline focus-within:outline focus-within:outline-2 ${ocupado ? 'pointer-events-none opacity-50' : ''}`}>
+                    {c.cover ? 'Trocar capa' : 'Adicionar capa'}
+                    <input type="file" accept="image/*" className="sr-only" disabled={ocupado} aria-label={`Foto de capa de ${c.name}`} onChange={(e) => enviarCapa(c, e.target)} />
+                  </label>
+                  {c.cover && <button className="min-h-[44px] font-bold underline" disabled={ocupado} onClick={() => void executar(() => atualizarCategoria(c.id, { cover: null }))}>Remover capa</button>}
                   <button className="min-h-[44px] font-bold underline" disabled={ocupado} onClick={() => void executar(() => atualizarCategoria(c.id, { active: !c.active }))}>{c.active ? 'Ocultar' : 'Mostrar'}</button>
                   <button className="min-h-[44px] font-bold underline" onClick={() => apagar(c)}>Apagar</button>
                 </div>

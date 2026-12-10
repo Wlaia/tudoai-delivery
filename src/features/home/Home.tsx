@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { ComCatalogo } from '@/components/Estados'
 import { Foto } from '@/components/Foto'
+import { ItemCard } from '@/features/catalog/ItemCard'
 import { PacoteCard } from '@/features/catalog/Pacotes'
 import { waLink } from '@/lib/format'
 
@@ -14,6 +15,7 @@ export const Home = () => (
   <ComCatalogo>{(c) => {
     const wa = c.settings.whatsapp
     const destaque = c.packages.filter((p) => p.featured)
+    const itensDestaque = c.items.filter((i) => i.featured)
     return (
       <main>
         <section className="mx-auto max-w-5xl px-5 pb-12 pt-10">
@@ -26,13 +28,23 @@ export const Home = () => (
           </div>
         </section>
 
+        {itensDestaque.length > 0 && (
+          <section aria-labelledby="titulo-destaques" className="mx-auto max-w-5xl px-5 pb-12">
+            <h2 id="titulo-destaques" className="text-2xl font-extrabold">Destaques</h2>
+            <ul className="mt-4 grid gap-4 min-[480px]:grid-cols-2 lg:grid-cols-3">
+              {itensDestaque.map((i, n) => <li key={i.id}><ItemCard item={i} i={n} /></li>)}
+            </ul>
+          </section>
+        )}
+
         <section className="mx-auto max-w-5xl px-5 pb-12">
           <h2 className="text-2xl font-extrabold">O que a gente faz</h2>
           <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
             {c.categories.map((x, n) => (
               <li key={x.id}>
-                <Link to={`/catalogo?cat=${x.slug}`} className="card-festa relative flex min-h-[110px] items-end p-4 font-extrabold">
-                  <Foto alt="" seed={n} className="absolute inset-0 -z-0 h-full w-full opacity-30" />
+                <Link to={`/catalogo?cat=${x.slug}`} className={`card-festa relative flex min-h-[110px] items-end p-4 font-extrabold ${x.cover ? 'aspect-[4/3] text-white' : ''}`}>
+                  <Foto path={x.cover} alt="" seed={n} className={`absolute inset-0 -z-0 h-full w-full ${x.cover ? '' : 'opacity-30'}`} />
+                  {x.cover && <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/75 to-transparent" />}
                   <span className="relative">{x.name}</span>
                 </Link>
               </li>
