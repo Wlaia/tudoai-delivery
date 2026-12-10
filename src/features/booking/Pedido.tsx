@@ -21,17 +21,18 @@ const ETAPAS: BookingStatus[] = ['pendente', 'aguardando_sinal', 'confirmado', '
 const NOMES = ['Análise', 'Sinal', 'Confirmado', 'Realizado']
 
 /** Verde com ✓ = já passou; laranja = onde o pedido está esperando; cinza = ainda vem. */
-function BarraProgresso({ etapa, status }: { etapa: number; status: BookingStatus }) {
+function BarraProgresso({ etapa, status, integral }: { etapa: number; status: BookingStatus; integral: boolean }) {
+  const nomes = integral ? NOMES.map((n) => n === 'Sinal' ? 'Pagamento' : n) : NOMES
   // confirmado e realizado já aconteceram: a própria etapa conta como feita
   const feitas = status === 'confirmado' || status === 'realizado' ? etapa + 1 : etapa
   return (
     <div className="relative mt-6" role="progressbar" aria-label="Etapas do pedido" aria-valuemin={1} aria-valuemax={4} aria-valuenow={etapa + 1}
-      aria-valuetext={`Passo ${etapa + 1} de 4: ${NOMES[etapa]}`}>
+      aria-valuetext={`Passo ${etapa + 1} de 4: ${nomes[etapa]}`}>
       <div className="absolute left-[12.5%] right-[12.5%] top-4 h-2 rounded-full bg-tinta/15">
         <div className="h-full rounded-full bg-[#2F7D4F]" style={{ width: `${(etapa / 3) * 100}%` }} />
       </div>
       <ol className="relative grid grid-cols-4 text-center text-xs">
-        {NOMES.map((nome, n) => {
+        {nomes.map((nome, n) => {
           const feita = n < feitas
           const atual = !feita && n === etapa
           return (
@@ -67,10 +68,12 @@ export function Pedido() {
   if (b === undefined) return <Carregando />
   if (b === null) return <main className="mx-auto max-w-md px-5 py-16"><Vazio>Pedido não encontrado. Confira o link ou <Link className="font-bold underline" to="/">volte ao início</Link>.</Vazio></main>
 
-  const tx = TEXTO[b.status]
+  // festa para hoje/amanhã (ou sinal de 100%): o banco grava o sinal igual ao total
+  const integral = b.total > 0 && b.deposit_amount >= b.total
+  const tx = integral && b.status === 'aguardando_sinal' ? { t: 'Pedido aceito! Falta o pagamento', d: 'Pague o valor total para garantir a sua data.' } : TEXTO[b.status]
   const msg = `Olá! Acabei de fazer uma pré-reserva para ${dateBR(b.event_date)} às ${b.event_time.slice(0, 5)}.\n` +
     b.items.map((i) => `• ${i.qty}x ${comEscolhas(i)}`).join('\n') + `\nTotal estimado: ${brl(b.total)}\nAcompanhar: ${location.href}`
-  const msgComprovante = `Olá! Segue o comprovante do sinal do meu pedido para ${dateBR(b.event_date)} (${b.customer_name}).
+  const msgComprovante = `Olá! Segue o comprovante do ${integral ? 'pagamento' : 'sinal'} do meu pedido para ${dateBR(b.event_date)} (${b.customer_name}).
 Acompanhar: ${location.href}`
   const msgContato = `Olá! Sobre o meu pedido para ${dateBR(b.event_date)} (${b.customer_name}).
 Acompanhar: ${location.href}`
@@ -83,13 +86,13 @@ Acompanhar: ${location.href}`
       <h1 className="text-3xl font-extrabold" aria-live="polite">{tx.t}</h1>
       <p className="mt-2">{tx.d}</p>
 
-      {etapa >= 0 && <BarraProgresso etapa={etapa} status={b.status} />}
+      {etapa >= 0 && <BarraProgresso etapa={etapa} status={b.status} integral={integral} />}
 
       {b.status === 'recusado' && b.decline_reason && <p className="mt-4 rounded-festa bg-white p-4"><b>Motivo:</b> {b.decline_reason}</p>}
 
       {b.status === 'aguardando_sinal' && (
         <section className="mt-6 rounded-festa bg-amarelo/40 p-5">
-          <h2 className="text-xl font-extrabold">Pagar o sinal: {brl(b.deposit_amount)}</h2>
+          <h2 className="text-xl font-extrabold">Pagar o {integral ? 'valor total' : 'sinal'}: {brl(b.deposit_amount)}</h2>
           {b.pix_key ? (
             <PixPagamento chave={b.pix_key} nome={b.pix_name || 'Bem Me Quer Festas'} cidade={b.pix_city || 'Angra dos Reis'} valor={b.deposit_amount} txid={b.txid ?? undefined} />
           ) : <p className="mt-2">Chame a gente no WhatsApp para receber a chave Pix.</p>}
@@ -108,7 +111,7 @@ Acompanhar: ${location.href}`
       <div className="mt-6 flex flex-wrap gap-3">
         {/* O botão muda com o status: o pedido só é "enviado" à loja enquanto está pendente. */}
         {b.status === 'pendente' && <a className="btn" href={waLink(wa, msg)}>Enviar meu pedido para a loja no WhatsApp</a>}
-        {b.status === 'aguardando_sinal' && <a className="btn" href={waLink(wa, msgComprovante)}>Enviar comprovante do sinal</a>}
+        {b.status === 'aguardando_sinal' && <a className="btn" href={waLink(wa, msgComprovante)}>Enviar comprovante do {integral ? 'pagamento' : 'sinal'}</a>}
         {['confirmado', 'realizado', 'recusado', 'cancelado'].includes(b.status) && <a className="btn" href={waLink(wa, msgContato)}>Falar com a loja</a>}
         <button type="button" className="btn btn-claro" onClick={() => {
           navigator.clipboard?.writeText(location.href).then(() => { setCopiado(true); setTimeout(() => setCopiado(false), 2500) }, () => undefined)

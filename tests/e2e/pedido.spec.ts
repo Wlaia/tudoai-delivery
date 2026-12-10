@@ -161,3 +161,12 @@ test('acompanhamento do pedido mostra a barra de progresso', async ({ page }) =>
     await semRolagemLateral(page)
   }
 })
+
+test('festa para logo pede o valor total', async ({ page }) => {
+  await page.goto('/')
+  await page.evaluate(() => localStorage.setItem('demo-booking-t2', JSON.stringify({ token: 't2', status: 'aguardando_sinal', event_date: '2026-12-25', event_time: '18:00', address: 'Rua A', total: 350, delivery_fee: 0, deposit_amount: 350, deposit_paid: false, decline_reason: null, customer_name: 'Teste', items: [] })))
+  await page.goto('/pedido/t2')
+  await expect(page.getByRole('heading', { name: /Pagar o valor total: R\$\s350,00/ })).toBeVisible()
+  await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuetext', 'Passo 2 de 4: Pagamento')
+  await expect(page.getByText(/sinal/i)).toHaveCount(0)
+})

@@ -26,7 +26,7 @@ beforeAll(async () => {
     grant usage on schema auth, public to anon, authenticated;`)
   // 0004_storage.sql usa o schema storage do Supabase: não roda aqui
   await db.exec('alter default privileges in schema public grant execute on functions to anon, authenticated')
-  for (const f of ['migrations/0001_schema.sql', 'migrations/0002_funcoes.sql', 'migrations/0003_rls.sql', 'migrations/0005_pix.sql', 'migrations/0006_endurecer_funcoes.sql', 'migrations/0008_opcoes.sql', 'migrations/0009_capa_e_destaque.sql', 'migrations/0010_notificacoes.sql', 'seed.sql'])
+  for (const f of ['migrations/0001_schema.sql', 'migrations/0002_funcoes.sql', 'migrations/0003_rls.sql', 'migrations/0005_pix.sql', 'migrations/0006_endurecer_funcoes.sql', 'migrations/0008_opcoes.sql', 'migrations/0009_capa_e_destaque.sql', 'migrations/0010_notificacoes.sql', 'migrations/0011_valor_total.sql', 'seed.sql'])
     await db.exec(sql(f))
   // o Supabase concede isso por padrão; o RLS é que restringe
   await db.exec('grant all on all tables in schema public to anon, authenticated')
@@ -214,6 +214,28 @@ describe('notificações', () => {
     await db.exec('reset role')
     return (await db.query<{ kind: string }>('select kind from notificacoes_do_dia($1) where booking_id=$2 order by kind', [dia, id])).rows.map((r) => r.kind)
   }
+
+  const valores = async (id: string) => (await db.query<{ s: boolean }>('select deposit_amount = total as s from bookings where id=$1', [id])).rows[0].s
+
+  it('festa para amanhã cobra o valor total, desde o pedido até o aviso', async () => {
+    await as('anon')
+    const token = ((await book(await db.query<{ d: string }>("select ((now() at time zone 'America/Sao_Paulo')::date + 1)::text d").then((r) => r.rows[0].d), [{ item_id: await itemId('Plataforma'), qty: 1 }], 'Ana Reis')).rows[0] as any).t
+    await db.exec('reset role')
+    const id = (await db.query<{ id: string }>('select id from bookings where token=$1', [token])).rows[0].id
+    expect(await valores(id)).toBe(true)
+    await db.query("update bookings set status='aguardando_sinal' where id=$1", [id])
+    expect(await valores(id)).toBe(true)
+    expect(await avisos(id, await hoje())).toEqual(['saldo'])
+  })
+
+  it('festa longe cobra só o sinal; se chegar a véspera sem pagar, passa a cobrar o total', async () => {
+    const p = await pedido(220)
+    await db.query("update bookings set status='aguardando_sinal' where id=$1", [p.id])
+    expect(await valores(p.id)).toBe(false)
+    await db.query("update bookings set event_date=(now() at time zone 'America/Sao_Paulo')::date + 1 where id=$1", [p.id])
+    await db.exec('select aplicar_valor_total()')
+    expect(await valores(p.id)).toBe(true)
+  })
 
   it('pedido sem resposta e sinal atrasado', async () => {
     const p = await pedido(200)

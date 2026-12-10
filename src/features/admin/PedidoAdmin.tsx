@@ -70,8 +70,8 @@ export function PedidoAdmin() {
         <ul className="mt-2 space-y-1">{b.booking_items.map((i, n) => <li key={n} className="flex justify-between"><span>{i.qty}× {i.name}{i.details && <span className="block text-sm text-tinta/70">{i.details}</span>}</span><span>{brl(i.unit_price * i.qty)}</span></li>)}</ul>
         <p className="mt-2 flex justify-between"><span>Deslocamento</span><span>{brl(b.delivery_fee)}</span></p>
         <p className="flex justify-between text-lg font-extrabold"><span>Total</span><span>{brl(b.total)}</span></p>
-        <p className="flex justify-between"><span>Sinal {b.deposit_paid ? '(recebido)' : '(a receber)'}</span><span>{brl(b.deposit_amount)}</span></p>
-        {(b.status === 'confirmado' || b.status === 'realizado') && <p className="flex justify-between"><span>Saldo {b.balance_paid ? '(recebido)' : '(a receber)'}</span><span>{brl(b.total - b.deposit_amount)}</span></p>}
+        <p className="flex justify-between"><span>{b.deposit_amount >= b.total ? 'Valor total' : 'Sinal'} {b.deposit_paid ? '(recebido)' : '(a receber)'}</span><span>{brl(b.deposit_amount)}</span></p>
+        {(b.status === 'confirmado' || b.status === 'realizado') && b.total > b.deposit_amount && <p className="flex justify-between"><span>Saldo {b.balance_paid ? '(recebido)' : '(a receber)'}</span><span>{brl(b.total - b.deposit_amount)}</span></p>}
         {b.decline_reason && <p className="mt-2"><b>Motivo da recusa:</b> {b.decline_reason}</p>}
       </section>
 

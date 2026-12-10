@@ -13,6 +13,7 @@ export function AcoesPedido({ b, onChanged, compacto = false }: { b: AdminBookin
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState('')
 
+  const integral = b.total > 0 && b.deposit_amount >= b.total
   const mensagem = (modelo: string, reason?: string) => waLink(b.customers.whatsapp, fillTemplate(templates[modelo] ?? '', varsDoPedido({
     customer: b.customers.name, date: b.event_date, total: b.total, deposit: b.deposit_amount,
     pix: settings.pix_key || null, link: `${location.origin}/pedido/${b.token}`, reason,
@@ -54,10 +55,14 @@ export function AcoesPedido({ b, onChanged, compacto = false }: { b: AdminBookin
       )}
       {b.status === 'aguardando_sinal' && (
         <>
-          {zap('Enviar pedido de sinal no WhatsApp', 'pedido_sinal', undefined, 'Pedir sinal')}
+          {integral ? zap('Enviar pedido de pagamento no WhatsApp', 'pedido_total', undefined, 'Pedir pagamento')
+            : zap('Enviar pedido de sinal no WhatsApp', 'pedido_sinal', undefined, 'Pedir sinal')}
           <button className={bt} disabled={ocupado}
-            onClick={() => confirmar('Marcar o sinal como recebido e confirmar a reserva?', () => mudar({ status: 'confirmado', deposit_paid: true, deposit_paid_at: new Date().toISOString() }))}>
-            {compacto ? 'Sinal recebido' : 'Marcar sinal recebido'}
+            onClick={() => confirmar(integral ? 'Marcar o valor total como recebido e confirmar a reserva?' : 'Marcar o sinal como recebido e confirmar a reserva?', () => {
+              const agora = new Date().toISOString()
+              void mudar({ status: 'confirmado', deposit_paid: true, deposit_paid_at: agora, ...(integral ? { balance_paid: true, balance_paid_at: agora } : {}) })
+            })}>
+            {integral ? (compacto ? 'Pago' : 'Marcar pagamento recebido') : compacto ? 'Sinal recebido' : 'Marcar sinal recebido'}
           </button>
         </>
       )}
