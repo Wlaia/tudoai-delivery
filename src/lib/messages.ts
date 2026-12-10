@@ -26,7 +26,7 @@ export function mensagemEquipe(p: { data: string; hora: string; local: string; i
   return [
     `📣 *LEMBRETE – EVENTO ${quando}!* 🎉`, '',
     'Olá, equipe! Contamos com a *pontualidade*, *responsabilidade* e *comprometimento* de todos. 🤝', '',
-    `🗓️ *Montagem:* ${dateBR(p.data)} às ${p.hora.slice(0, 5)}`, `📍 *Local:* ${p.local}`, '',
+    `🗓️ *Início:* ${dateBR(p.data)} às ${p.hora.slice(0, 5)}`, `📍 *Local:* ${p.local}`, '',
     '📦 *Itens:*', ...p.itens.map((i) => `• ${i.qty}x ${i.name}`), '',
     'Agradecemos pela parceria e dedicação! 💛', '*Bem Me Quer Festas e Eventos* 🌼',
   ].join('\n')
