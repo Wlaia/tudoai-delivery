@@ -8,7 +8,7 @@ test('o fundo do topo passa as fotos da galeria', async ({ page }) => {
   await expect(page.locator(ativa)).toHaveAttribute('src', /brigadeiros/)
   await page.clock.runFor(6500)
   await expect(page.locator(ativa)).toHaveAttribute('src', /doces-mario/)
-  await expect(page.getByRole('link', { name: 'Fazer meu pedido' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Ver o catálogo' })).toBeVisible()
   const sobra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
   expect(sobra).toBeLessThanOrEqual(0)
 })
