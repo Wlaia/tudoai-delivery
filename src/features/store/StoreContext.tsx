@@ -13,6 +13,8 @@ type StoreState =
 interface StoreCtx {
   state: StoreState
   store: Store | null
+  /** True quando está na raiz '/' do domínio principal (sem slug /l/:slug e sem domínio customizado). */
+  isPortalRoot: boolean
   /** Prefixo de rota da loja ('' na raiz ou '/l/<slug>' quando acessada por slug). */
   basePath: string
   /** Prefixa um caminho absoluto ('/catalogo' -> '/l/bar-do-ze/catalogo' ou '/catalogo'). */
@@ -78,14 +80,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return () => { alive = false }
   }, [pathSlug])
 
+  const host = typeof window !== 'undefined' ? window.location.hostname : ''
+  const isCustomDomain = Boolean(host && !DEFAULT_HOSTS.has(host) && !host.endsWith('.sslip.io'))
+  const isPortalRoot = !pathSlug && !isCustomDomain
+
   const value = useMemo<StoreCtx>(() => {
     const store = state.status === 'ok' ? state.store : null
     const href = (path: string) => {
       if (!basePath) return path
       return path === '/' ? basePath : `${basePath}${path.startsWith('/') ? path : `/${path}`}`
     }
-    return { state, store, basePath, href }
-  }, [state, basePath])
+    return { state, store, isPortalRoot, basePath, href }
+  }, [state, isPortalRoot, basePath])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

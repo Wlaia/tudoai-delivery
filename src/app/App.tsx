@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router-dom'
 import { Layout } from './Layout'
 import { Home } from '@/features/home/Home'
+import { PortalHome } from '@/features/home/PortalHome'
 import { Catalogo } from '@/features/catalog/Catalogo'
 import { ItemDetalhe } from '@/features/catalog/ItemDetalhe'
 import { Pacotes } from '@/features/catalog/Pacotes'
@@ -21,12 +22,17 @@ import { Galeria } from '@/features/admin/Galeria'
 import { PacotesAdmin } from '@/features/admin/PacotesAdmin'
 import { Mais, Financeiro, Config } from '@/features/admin/Mais'
 import { CatalogProvider } from '@/features/catalog/CatalogContext'
-import { StoreProvider } from '@/features/store/StoreContext'
+import { StoreProvider, useStore } from '@/features/store/StoreContext'
+
+const IndexPage = () => {
+  const { isPortalRoot } = useStore()
+  return isPortalRoot ? <PortalHome /> : <Home />
+}
 
 const storeRoutes = (prefix = '') => (
   <>
     <Route path={prefix || '/'} element={<Layout />}>
-      <Route index element={<Home />} />
+      <Route index element={<IndexPage />} />
       <Route path="catalogo" element={<Catalogo />} />
       <Route path="item/:id" element={<ItemDetalhe />} />
       <Route path="pacotes" element={<Pacotes />} />
