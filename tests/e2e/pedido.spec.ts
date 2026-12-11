@@ -23,9 +23,8 @@ test('cliente escolhe itens e envia a pedido', async ({ page }) => {
   await page.getByRole('link', { name: 'Catálogo' }).click()
   await expect(page.getByRole('heading', { name: 'Catálogo' })).toBeVisible()
 
-  // filtro por categoria pelo menu
-  await page.getByRole('button', { name: /Categorias/ }).click()
-  await page.getByRole('menuitem', { name: 'Brinquedos' }).click()
+  // filtro por categoria pelo chip
+  await page.getByRole('button', { name: 'Brinquedos' }).click()
   await expect(page.getByText('Plataforma 360', { exact: false }).first()).toBeVisible()
 
   // item → adicionar ao pedido
