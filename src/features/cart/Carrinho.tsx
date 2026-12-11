@@ -96,7 +96,7 @@ const podeQty = (l: (typeof linhas)[number], qty: number) => { const item = c.it
     </main>
   )
   const campo = (id: string, label: string, input: React.ReactNode, extra?: React.ReactNode) => (
-    <label htmlFor={id} className="block font-bold">{label}
+    <label htmlFor={'campo-' + id} className="block font-bold">{label}
       {input}
       {extra}
       <Erro id={`erro-${id}`} msg={erros[id]} />
