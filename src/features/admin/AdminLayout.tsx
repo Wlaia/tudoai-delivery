@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { NavLink, Outlet } from 'react-router-dom'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Credito } from '@/components/Credito'
 import { useStore } from '@/features/store/StoreContext'
 import { AvisoInstalar } from './AvisoInstalar'
@@ -13,6 +13,8 @@ const ABAS = [
 
 function Casca() {
   const { store, href } = useStore()
+  const { pathname } = useLocation()
+  const largo = pathname.endsWith('/pedidos')
   const [pend, setPend] = useState(0)
   const [aviso, setAviso] = useState(false)
   const anterior = useRef<number | null>(null)
@@ -35,7 +37,7 @@ function Casca() {
           <NavLink to={href('/admin/pedidos')} className="min-h-[44px] content-center underline" onClick={() => setAviso(false)}>Ver</NavLink>
         </div>
       )}
-      <div className="mx-auto max-w-2xl px-4 py-5"><Outlet /></div>
+      <div className={`mx-auto px-4 py-5 ${largo ? 'max-w-6xl' : 'max-w-2xl'}`}><Outlet /></div>
       <Credito className="px-4 pb-2 text-suave" />
       <nav aria-label="Painel" className="fixed inset-x-0 bottom-0 z-40 border-t border-linha bg-creme pb-[env(safe-area-inset-bottom)]">
         <ul className="mx-auto grid max-w-2xl grid-cols-5">
