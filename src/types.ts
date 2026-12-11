@@ -8,7 +8,7 @@ export interface Item {
   unit_label?: string; min_qty?: number; choice_groups?: ChoiceGroup[]
   id: string; category_id: string; name: string; short_description: string; description: string
   includes: string[]; price: number; price_from: boolean; stock: number; photos: string[]; is_example: boolean
-  active: boolean; sort_order: number; featured?: boolean
+  active: boolean; sort_order: number; featured?: boolean; old_price?: number | null
 }
 export interface Pkg {
   id: string; name: string; description: string; price: number; photo: string | null
