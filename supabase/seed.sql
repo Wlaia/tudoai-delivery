@@ -45,13 +45,13 @@ insert into message_templates (key, title, body) values
   ('agradecimento','Agradecimento','Obrigada, {nome}! Foi um prazer fazer parte da sua festa. Nos conte como foi e mande uma foto!');
 
 insert into settings (key, value, is_public) values
-  ('company_name','Bem Me Quer Festas e Eventos', true),
-  ('whatsapp','5524999034081', true),
-  ('instagram','eventosbemmequer13', true),
+  ('company_name','TudoAi Delivery', true),
+  ('whatsapp','5524999999999', true),
+  ('instagram','tudoai', true),
   ('address','Parque Mambucaba, Perequê, Angra dos Reis (RJ)', true),
   ('deposit_percent','30', true),
   ('pix_key','', false),
-  ('pix_name','Bem Me Quer Festas', false),
+  ('pix_name','TudoAi Delivery', false),
   ('pix_city','Angra dos Reis', false),
   ('cancel_rules','Regras de cancelamento: (edite este texto).', true),
   ('hours','Seg a Sáb, 9h às 18h (exemplo)', true);

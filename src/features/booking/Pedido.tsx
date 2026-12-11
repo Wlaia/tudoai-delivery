@@ -10,15 +10,15 @@ import { useCatalogState } from '@/features/catalog/CatalogContext'
 import type { BookingStatus, BookingView } from '@/types'
 
 const TEXTO: Record<BookingStatus, { t: string; d: string }> = {
-  pendente: { t: 'Pré-reserva enviada', d: 'Estamos analisando. Você receberá a resposta pelo WhatsApp e aqui nesta página.' },
-  aguardando_sinal: { t: 'Pedido aceito! Falta o sinal', d: 'Pague o sinal para garantir a sua data.' },
-  confirmado: { t: 'Reserva confirmada 🎉', d: 'Sua data está garantida. Nos vemos na festa!' },
-  realizado: { t: 'Evento realizado', d: 'Obrigada por festejar com a gente!' },
+  pendente: { t: 'Pedido enviado', d: 'Estamos analisando. Você receberá a resposta pelo WhatsApp e aqui nesta página.' },
+  aguardando_sinal: { t: 'Pedido aceito! Falta o sinal', d: 'Pague o sinal para confirmar o seu pedido.' },
+  confirmado: { t: 'Pedido confirmado 🎉', d: 'Seu pedido está confirmado. Até a entrega!' },
+  realizado: { t: 'Pedido entregue', d: 'Obrigada por pedir com a gente!' },
   recusado: { t: 'Não conseguimos atender esse pedido', d: 'Veja o motivo abaixo e fale com a gente para ajustar.' },
   cancelado: { t: 'Pedido cancelado', d: 'Se foi engano, chame no WhatsApp.' },
 }
 const ETAPAS: BookingStatus[] = ['pendente', 'aguardando_sinal', 'confirmado', 'realizado']
-const NOMES = ['Análise', 'Sinal', 'Confirmado', 'Realizado']
+const NOMES = ['Análise', 'Sinal', 'Confirmado', 'Entregue']
 
 /** Verde com ✓ = já passou; laranja = onde o pedido está esperando; cinza = ainda vem. */
 function BarraProgresso({ etapa, status, integral }: { etapa: number; status: BookingStatus; integral: boolean }) {
@@ -53,7 +53,7 @@ export function Pedido() {
   const { token = '' } = useParams()
   const { state } = useLocation()
   const cat = useCatalogState().state
-  const wa = cat.status === 'ok' ? cat.catalog.settings.whatsapp : '5524999034081'
+  const wa = cat.status === 'ok' ? cat.catalog.settings.whatsapp : '5524999999999'
   const [b, setB] = useState<BookingView | null | undefined>(undefined)
   const [copiado, setCopiado] = useState(false)
 
@@ -71,7 +71,7 @@ export function Pedido() {
   // festa para hoje/amanhã (ou sinal de 100%): o banco grava o sinal igual ao total
   const integral = b.total > 0 && b.deposit_amount >= b.total
   const tx = integral && b.status === 'aguardando_sinal' ? { t: 'Pedido aceito! Falta o pagamento', d: 'Pague o valor total para garantir a sua data.' } : TEXTO[b.status]
-  const msg = `Olá! Acabei de fazer uma pré-reserva para ${dateBR(b.event_date)} às ${b.event_time.slice(0, 5)}.\n` +
+  const msg = `Olá! Acabei de fazer uma pedido para ${dateBR(b.event_date)} às ${b.event_time.slice(0, 5)}.\n` +
     b.items.map((i) => `• ${i.qty}x ${comEscolhas(i)}`).join('\n') + `\nTotal estimado: ${brl(b.total)}\nAcompanhar: ${location.href}`
   const msgComprovante = `Olá! Segue o comprovante do ${integral ? 'pagamento' : 'sinal'} do meu pedido para ${dateBR(b.event_date)} (${b.customer_name}).
 Acompanhar: ${location.href}`
@@ -94,7 +94,7 @@ Acompanhar: ${location.href}`
         <section className="mt-6 rounded-festa bg-amarelo/40 p-5">
           <h2 className="text-xl font-extrabold">Pagar o {integral ? 'valor total' : 'sinal'}: {brl(b.deposit_amount)}</h2>
           {b.pix_key ? (
-            <PixPagamento chave={b.pix_key} nome={b.pix_name || 'Bem Me Quer Festas'} cidade={b.pix_city || 'Angra dos Reis'} valor={b.deposit_amount} txid={b.txid ?? undefined} />
+            <PixPagamento chave={b.pix_key} nome={b.pix_name || 'TudoAi Delivery'} cidade={b.pix_city || 'Angra dos Reis'} valor={b.deposit_amount} txid={b.txid ?? undefined} />
           ) : <p className="mt-2">Chame a gente no WhatsApp para receber a chave Pix.</p>}
           <p className="mt-3 text-sm">Depois do pagamento, a confirmação é feita por nós. Pode mandar o comprovante no WhatsApp.</p>
         </section>
@@ -104,7 +104,7 @@ Acompanhar: ${location.href}`
         <h2 className="text-xl font-extrabold">Resumo</h2>
         <p className="mt-1">{dateBR(b.event_date)} às {b.event_time.slice(0, 5)} · {b.address}</p>
         <ul className="mt-3 space-y-1">{b.items.map((i, n) => <li key={n} className="flex justify-between"><span>{i.qty}× {i.name}{i.details && <span className="block text-sm text-tinta/70">{i.details}</span>}</span><span>{brl(i.unit_price * i.qty)}</span></li>)}</ul>
-        <p className="mt-2 flex justify-between"><span>Deslocamento</span><span>{brl(b.delivery_fee)}</span></p>
+        <p className="mt-2 flex justify-between"><span>Taxa de entrega</span><span>{brl(b.delivery_fee)}</span></p>
         <p className="mt-1 flex justify-between text-lg font-extrabold"><span>Total</span><span>{brl(b.total)}</span></p>
       </section>
 

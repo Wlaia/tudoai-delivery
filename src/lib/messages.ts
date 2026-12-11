@@ -28,6 +28,6 @@ export function mensagemEquipe(p: { data: string; hora: string; local: string; i
     'Olá, equipe! Contamos com a *pontualidade*, *responsabilidade* e *comprometimento* de todos. 🤝', '',
     `🗓️ *Início:* ${dateBR(p.data)} às ${p.hora.slice(0, 5)}`, `📍 *Local:* ${p.local}`, '',
     '📦 *Itens:*', ...p.itens.map((i) => `• ${i.qty}x ${i.name}`), '',
-    'Agradecemos pela parceria e dedicação! 💛', '*Bem Me Quer Festas e Eventos* 🌼',
+    'Agradecemos pela parceria e dedicação! 💛', '*TudoAi Delivery* 🌼',
   ].join('\n')
 }

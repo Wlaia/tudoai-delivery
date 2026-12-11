@@ -67,7 +67,7 @@ begin
   end loop;
 end $$;
 
--- Público: cria a pré-reserva. p_items = [{"item_id":..,"qty":..}] e/ou [{"package_id":..,"qty":..}]
+-- Público: cria a pedido. p_items = [{"item_id":..,"qty":..}] e/ou [{"package_id":..,"qty":..}]
 create function create_booking(
   p_name text, p_whatsapp text, p_date date, p_time time, p_address text,
   p_zone uuid, p_guests int, p_notes text, p_items jsonb, p_honeypot text default ''
@@ -128,7 +128,7 @@ begin
          deposit_amount = round((v_items_total + coalesce(v_fee,0)) * v_pct / 100, 2)
    where id = v_book;
 
-  insert into booking_events (booking_id, to_status, note) values (v_book, 'pendente', 'Pré-reserva criada');
+  insert into booking_events (booking_id, to_status, note) values (v_book, 'pendente', 'Pedido criado');
   return v_token;
 end $$;
 

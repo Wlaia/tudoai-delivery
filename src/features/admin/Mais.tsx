@@ -109,14 +109,14 @@ function Avisos() {
   const alternar = async () => {
     try {
       if (ativo) { await desativarAvisos(); setAtivo(false); setMsg('Avisos desligados neste aparelho.') }
-      else if ((await ativarAvisos()) === 'ok') { setAtivo(true); setMsg('Pronto! Você será avisada a cada pré-reserva nova.') }
+      else if ((await ativarAvisos()) === 'ok') { setAtivo(true); setMsg('Pronto! Você será avisada a cada pedido novo.') }
       else setMsg('Permissão negada. Libere as notificações nas configurações do navegador.')
     } catch { setMsg('Não foi possível ativar agora. Tente de novo.') }
   }
   return (
     <section className="rounded-festa bg-white p-4">
       <h2 className="text-xl font-extrabold">Avisos no celular</h2>
-      <p className="text-sm">Receba uma notificação quando chegar uma pré-reserva nova, mesmo com o painel fechado.</p>
+      <p className="text-sm">Receba uma notificação quando chegar um pedido novo, mesmo com o painel fechado.</p>
       <button className="btn mt-3 w-full" onClick={alternar} disabled={ativo === null}>{ativo ? 'Desligar avisos neste aparelho' : 'Ativar avisos neste aparelho'}</button>
       <p role="status" className="mt-2 font-bold">{msg}</p>
     </section>

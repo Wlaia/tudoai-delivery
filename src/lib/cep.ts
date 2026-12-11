@@ -24,7 +24,7 @@ const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCa
 const partes = (nome: string) =>
   norm(nome.replace(/\(exemplo\)/gi, '')).split(/[\/()]/).map((x) => x.trim()).filter((x) => x.length >= 4)
 
-/** Escolhe a zona de deslocamento: primeiro pelo bairro, depois pela cidade (só se for uma única). */
+/** Escolhe a zona de taxa de entrega: primeiro pelo bairro, depois pela cidade (só se for uma única). */
 export function zonaDoEndereco<Z extends { id: string; name: string; city: string }>(zonas: Z[], e: Endereco): Z | null {
   const daCidade = zonas.filter((z) => norm(z.city) === norm(e.cidade))
   const b = partes(e.bairro)

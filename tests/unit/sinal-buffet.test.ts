@@ -8,7 +8,7 @@ const cat = { categories: [{ id: 'cb', slug: 'buffet', name: 'BUFFET' }, { id: '
 const linha = (kind: 'item' | 'package', id: string, price: number): CartLine => ({ kind, id, name: id, price, qty: 1, key: id })
 
 describe('sinal do buffet', () => {
-  it('é R$ 500 pelo buffet mais o percentual do resto (sem contar o deslocamento)', () => {
+  it('é R$ 500 pelo buffet mais o percentual do resto (sem contar o taxa de entrega)', () => {
     expect(sinalBuffet([linha('item', 'b', 4900)], cat, 50)).toBe(500)
     expect(sinalBuffet([linha('item', 'b', 4900), linha('item', 't', 300)], cat, 50)).toBe(650)
     expect(sinalBuffet([linha('package', 'p', 4900), linha('item', 't', 300)], cat, 30)).toBe(590)

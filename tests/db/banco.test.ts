@@ -67,7 +67,7 @@ describe('banco', () => {
     expect((await db.query('select * from settings where key = \'pix_key\'')).rows.length).toBe(0)
   })
 
-  it('cria pré-reserva, calcula total e consulta pelo token', async () => {
+  it('cria pedido, calcula total e consulta pelo token', async () => {
     await as('anon')
     const id = await itemId('Plataforma 360')
     const { rows } = await book(day(10), [{ item_id: id, qty: 1 }])
@@ -90,7 +90,7 @@ describe('banco', () => {
     // aceitar a segunda deve falhar
     await expect(db.query(`update bookings set status='aguardando_sinal' where token=$1`, [b.t]))
       .rejects.toThrow(/indisponivel/)
-    // e uma nova pré-reserva no mesmo dia também
+    // e uma novo pedido no mesmo dia também
     await as('anon')
     await expect(book(d, [{ item_id: id, qty: 1 }], 'Ana Paula')).rejects.toThrow(/indisponivel/)
     const av = await db.query<{ available: number }>('select available from availability_for_date($1) a where a.item_id=$2', [d, id])

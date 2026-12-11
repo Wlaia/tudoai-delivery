@@ -1,17 +1,17 @@
-# Proposta — site e painel da Bem Me Quer Festas e Eventos
+# Proposta — site e painel da TudoAi Delivery
 
 ## O que você ganha
-Um site para o cliente **escolher e pré-reservar sozinho** e um painel no celular para você **organizar tudo em poucos toques**, sem planilha e sem perder pedido no meio das conversas.
+Um site para o cliente **escolher e pedidor sozinho** e um painel no celular para você **organizar tudo em poucos toques**, sem planilha e sem perder pedido no meio das conversas.
 
 ### Para o cliente
 - Catálogo com fotos, preços e pacotes (brinquedos, buffet, doces e bolos, produção).
-- Escolhe os itens, a data e o bairro; o site já mostra se está **livre** naquele dia e calcula o **deslocamento** e o **sinal**.
-- Envia a pré-reserva e acompanha o andamento por um link próprio.
+- Escolhe os itens, a data e o bairro; o site já mostra se está **livre** naquele dia e calcula o **taxa de entrega** e o **sinal**.
+- Envia a pedido e acompanha o andamento por um link próprio.
 - Depois que você aceita: **Pix com QR Code**, contrato em PDF e confirmação.
 - Funciona no celular como um aplicativo (instala na tela inicial).
 
 ### Para você
-- **Aviso no celular** a cada pré-reserva nova.
+- **Aviso no celular** a cada pedido novo.
 - Aceitar ou recusar com um toque; mensagens de WhatsApp **já escritas** com nome, data e valores.
 - **Agenda** que bloqueia datas e impede dois clientes de reservar o mesmo brinquedo no mesmo dia.
 - **Financeiro:** sinal recebido, saldo a receber e total do mês.
@@ -31,7 +31,7 @@ Um site para o cliente **escolher e pré-reservar sozinho** e um painel no celul
 1. **Chave Pix** e nome/cidade que aparecem no Pix.
 2. **Preços reais** e a lista de itens e pacotes (hoje são "exemplo", R$ 100).
 3. **Fotos** de Plataforma 360, Carretinha, Futebol de sabão, Buffet e Salgados.
-4. **Bairros atendidos** e a taxa de deslocamento de cada um.
+4. **Bairros atendidos** e a taxa de entrega de cada um.
 5. Regras de **cancelamento** para o contrato e os **depoimentos** reais.
 6. O **endereço do site** (domínio) e o OK para publicar.
 

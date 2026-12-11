@@ -1,21 +1,21 @@
-# Plano — Bem Me Quer Festas e Eventos
+# Plano — TudoAi Delivery
 
-## O que aprendi do Instagram (@eventosbemmequer13)
+## O que aprendi do Instagram (@tudoai)
 Sem login só aparece o perfil e a grade inicial; legendas e preços não ficam visíveis.
-- Bio: "+ de 10 anos de experiência · Locação de Brinquedos | Buffet | Doces e Bolos · Parque Mambucaba", link `wa.me/5524999034081`. 3.611 seguidores.
+- Bio: "+ de 10 anos de experiência · Locação de Brinquedos | Buffet | Doces e Bolos · Parque Mambucaba", link `wa.me/5524999999999`. 3.611 seguidores.
 - Destaques (viram as categorias e seções do site): Plataforma 360, Buffet, Produção, Carretinha, Doces finos, Bolos, Clientes (vira depoimentos), Delivery, Futebol sabão, Eventos.
 - Posts recentes: doces e brownies, bolos, salgados e hambúrguer, iluminação/ambientação, brinquedos de montar.
 - As fotos NÃO foram baixadas: são dela e o download exige o OK de vocês. O site nasce com placeholders e o painel tem upload.
 
 ## Arquitetura
-Vite + React + TS + Tailwind + React Router (SPA, PWA). Supabase: Postgres + Auth + Storage + RLS. Regras sensíveis (disponibilidade, criar pré-reserva, ver pedido por token) em funções SQL `security definer`, nunca por acesso direto às tabelas.
+Vite + React + TS + Tailwind + React Router (SPA, PWA). Supabase: Postgres + Auth + Storage + RLS. Regras sensíveis (disponibilidade, criar pedido, ver pedido por token) em funções SQL `security definer`, nunca por acesso direto às tabelas.
 
 ```
 src/
   app/            rotas, layout, providers
   features/
     catalog/      cards, filtros, detalhe, pacotes
-    cart/         carrinho + formulário de pré-reserva
+    cart/         carrinho + formulário de pedido
     booking/      página /pedido/:token
     admin/        início, pedidos, agenda, catálogo, financeiro, config
     pix/          BR Code EMV + QR
@@ -31,13 +31,13 @@ categories, items, packages, package_items, delivery_zones, customers, bookings,
 Anti-reserva-dupla: a RPC `create_booking` trava (advisory lock por item+data), soma o já reservado/bloqueado e compara com o estoque dentro da mesma transação.
 
 ## Telas
-Público: Home, Catálogo, Item, Pacotes, Carrinho/Pré-reserva, `/pedido/:token`.
+Público: Home, Catálogo, Item, Pacotes, Carrinho/Pedido, `/pedido/:token`.
 Admin (mobile, barra inferior): Início, Pedidos, Agenda, Catálogo, Mais (Financeiro, Lembretes, Config).
 
 ## Ordem de entrega
 1. Estrutura, design system e tema (flor laranja/amarelo/coral, creme, tom escuro; títulos com fonte de personalidade).
 2. Banco, RLS e seed (dados "exemplo").
-3. Catálogo público, carrinho e pré-reserva.
+3. Catálogo público, carrinho e pedido.
 4. Painel: pedidos, agenda, catálogo.
 5. Pix, contrato PDF, mensagens, lembretes, checklist, .ics.
 6. PWA e push.

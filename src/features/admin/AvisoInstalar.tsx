@@ -36,7 +36,7 @@ export function AvisoInstalar() {
     <dialog ref={caixa} onCancel={fechar} aria-labelledby="titulo-instalar" className="w-[min(92vw,24rem)] rounded-festa bg-creme p-5 text-tinta backdrop:bg-black/60">
       <img src="/icon-192.png" alt="" className="mx-auto h-16 w-16 rounded-2xl" />
       <h2 id="titulo-instalar" className="mt-3 text-center text-xl font-extrabold">Instale o painel no celular</h2>
-      <p className="mt-2 text-center">Abre direto pelo ícone e avisa quando chegar pré-reserva nova.</p>
+      <p className="mt-2 text-center">Abre direto pelo ícone e avisa quando chegar pedido nova.</p>
       {modo === 'ios' && (
         <ol className="mt-4 list-decimal space-y-2 pl-5">
           <li>Toque em <b>Compartilhar</b> (o quadrado com a seta para cima).</li>

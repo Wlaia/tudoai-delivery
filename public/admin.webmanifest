@@ -1,7 +1,7 @@
 {
-  "name": "Painel Bem Me Quer",
+  "name": "Painel TudoAi",
   "short_name": "Painel BMQ",
-  "description": "Pedidos, agenda e catálogo da Bem Me Quer.",
+  "description": "Pedidos, agenda e catálogo da TudoAi.",
   "lang": "pt-BR",
   "id": "/admin",
   "start_url": "/admin",

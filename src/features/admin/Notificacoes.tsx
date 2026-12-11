@@ -3,7 +3,7 @@ import { saveSetting } from './adminApi'
 
 // chave, título, explicação, texto do campo de dias, padrão
 const AVISOS: [string, string, string, string?, number?][] = [
-  ['nova', 'Nova pré-reserva', 'Na hora em que o cliente envia o pedido.'],
+  ['nova', 'Nova pedido', 'Na hora em que o cliente envia o pedido.'],
   ['sem_resposta', 'Pedido sem resposta', 'Quando você ainda não aceitou nem recusou.', 'Dias depois do pedido', 1],
   ['sinal', 'Cobrar o sinal', 'Quando o pedido foi aceito e o sinal não entrou.', 'Dias depois de aceitar', 2],
   ['saldo', 'Cobrar o saldo', 'Antes da festa, se o saldo não foi marcado como recebido.', 'Dias antes da festa', 1],

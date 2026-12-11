@@ -23,10 +23,10 @@ self.addEventListener('fetch', (e) => {
   }))
 })
 
-// Aviso de pré-reserva nova (Web Push)
+// Aviso de pedido nova (Web Push)
 self.addEventListener('push', (e) => {
   const d = e.data ? e.data.json() : {}
-  e.waitUntil(self.registration.showNotification(d.title || 'Bem Me Quer', {
+  e.waitUntil(self.registration.showNotification(d.title || 'TudoAi', {
     body: d.body || '', icon: '/icon-192.png', badge: '/icon-192.png', data: { url: d.url || '/admin' },
   }))
 })

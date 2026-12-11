@@ -1,4 +1,4 @@
--- Bem Me Quer Festas e Eventos — esquema base
+-- TudoAi Delivery — esquema base
 
 create type booking_status as enum
   ('pendente','aguardando_sinal','confirmado','realizado','recusado','cancelado');

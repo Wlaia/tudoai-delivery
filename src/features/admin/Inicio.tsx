@@ -21,7 +21,7 @@ export function Inicio() {
       <Titulo>Início</Titulo>
       <div className="grid grid-cols-2 gap-3">
         <Link to="/admin/pedidos" className={`${card} ${pend.length ? 'bg-amarelo' : ''}`}>
-          <p className="text-4xl font-extrabold">{pend.length}</p><p className="font-bold">pré-reservas pendentes</p>
+          <p className="text-4xl font-extrabold">{pend.length}</p><p className="font-bold">pedidos pendentes</p>
         </Link>
         <div className={card}><p className="text-4xl font-extrabold">{semana.length}</p><p className="font-bold">eventos nos próximos 7 dias</p></div>
         <div className={`${card} col-span-2`}><p className="text-3xl font-extrabold">{brl(fin.aReceber)}</p><p className="font-bold">a receber dos eventos confirmados</p></div>

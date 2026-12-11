@@ -7,9 +7,9 @@ import { waLink } from '@/lib/format'
 import { HeroFundo } from './HeroFundo'
 
 const passos = [
-  ['1', 'Escolha', 'Monte seu pedido com brinquedos, buffet e doces, ou um pacote pronto.'],
-  ['2', 'Pré-reserve', 'Informe data, local e convidados. Sem pagar nada agora.'],
-  ['3', 'Confirme', 'A gente aceita pelo WhatsApp e você garante a data com o sinal.'],
+  ['1', 'Escolha', 'Monte seu pedido no catálogo ou escolha um pacote pronto.'],
+  ['2', 'Peça', 'Informe data, horário e endereço de entrega — ou escolha a retirada. Sem pagar nada agora.'],
+  ['3', 'Confirme', 'A gente confirma pelo WhatsApp e você paga o sinal por Pix.'],
 ]
 
 export const Home = () => (
@@ -23,10 +23,10 @@ export const Home = () => (
         <HeroFundo fotos={c.gallery.map((f) => f.path)} />
         <section className="mx-auto max-w-5xl px-5 pb-12 pt-10">
           <p className="font-bold text-laranja">Parque Mambucaba · Angra dos Reis</p>
-          <h1 className="mt-2 text-4xl font-extrabold leading-tight sm:text-6xl">Bem Me Quer<br />Festas e Eventos</h1>
-          <p className="mt-4 max-w-xl text-lg">Mais de 10 anos fazendo festas inesquecíveis: brinquedos, buffet, doces e produção.</p>
+          <h1 className="mt-2 text-4xl font-extrabold leading-tight sm:text-6xl">TudoAi<br />Delivery</h1>
+          <p className="mt-4 max-w-xl text-lg">Peça o que precisa, quando precisa: comida, mercado e muito mais, com entrega rápida.</p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link className="btn" to="/catalogo">Montar minha festa</Link>
+            <Link className="btn" to="/catalogo">Fazer meu pedido</Link>
             <a className="btn btn-claro" href={waLink(wa, 'Olá! Quero um orçamento.')}>Falar no WhatsApp</a>
           </div>
         </section>
@@ -81,7 +81,7 @@ export const Home = () => (
 
         {c.testimonials.length > 0 && (
           <section className="mx-auto max-w-5xl px-5 py-12">
-            <h2 className="text-2xl font-extrabold">Quem já festejou com a gente</h2>
+            <h2 className="text-2xl font-extrabold">Quem já pediu com a gente</h2>
             <ul className="mt-4 grid gap-4 sm:grid-cols-2">
               {c.testimonials.map((t) => (
                 <li key={t.id} className="rounded-festa bg-white p-5"><blockquote>“{t.body}”</blockquote><p className="mt-2 font-bold">— {t.author}</p></li>
@@ -95,7 +95,7 @@ export const Home = () => (
             <>
               <h2 id="titulo-galeria" className="text-2xl font-extrabold">Galeria</h2>
               <ul className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {c.gallery.map((f, n) => <li key={f.id}><Foto path={f.path} alt={`Foto de festa ${n + 1}`} seed={n} className="aspect-square w-full rounded-festa" /></li>)}
+                {c.gallery.map((f, n) => <li key={f.id}><Foto path={f.path} alt={`Foto ${n + 1}`} seed={n} className="aspect-square w-full rounded-festa" /></li>)}
               </ul>
             </>
           )}

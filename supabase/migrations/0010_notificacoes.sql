@@ -72,7 +72,7 @@ begin
   return n;
 end $$;
 
--- O aviso de pré-reserva nova também passa a respeitar o liga/desliga.
+-- O aviso de pedido nova também passa a respeitar o liga/desliga.
 create or replace function notify_new_booking() returns trigger
 language plpgsql security definer set search_path = public, extensions as $$
 declare v_url text; v_secret text; v_name text;

@@ -14,7 +14,7 @@ const nav = [{ to: '/', label: 'Início' }, { to: '/catalogo', label: 'Catálogo
 export function Layout() {
   const { count } = useCart()
   const { state } = useCatalogState()
-  const wa = state.status === 'ok' ? state.catalog.settings.whatsapp : '5524999034081'
+  const wa = state.status === 'ok' ? state.catalog.settings.whatsapp : '5524999999999'
   const [aberto, setAberto] = useState(false)
   const caixa = useRef<HTMLDivElement>(null)
   const { pathname } = useLocation()
@@ -29,7 +29,7 @@ export function Layout() {
   }, [aberto])
   const [ultimo, setUltimo] = useState<string | null>(null)
   useEffect(() => setUltimo(listarPedidos()[0]?.token ?? null), [pathname])
-  const insta = state.status === 'ok' ? state.catalog.settings.instagram : 'eventosbemmequer13'
+  const insta = state.status === 'ok' ? state.catalog.settings.instagram : 'tudoai'
   return (
     <>
       <FundoFlores />
@@ -37,7 +37,7 @@ export function Layout() {
       <header className="sticky top-0 z-40 border-b border-tinta/10 bg-creme/95 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-2">
           <Link to="/" className="flex min-h-[44px] items-center gap-1 whitespace-nowrap font-titulo text-base font-extrabold min-[400px]:text-lg">
-            <Flor className="h-9 w-auto" /> Bem Me Quer
+            <Flor className="h-9 w-auto" /> TudoAi
           </Link>
           <div ref={caixa} className="flex items-center gap-2">
             <nav aria-label="Principal" className="hidden items-center gap-1 sm:flex">
@@ -73,13 +73,13 @@ export function Layout() {
       </header>
       {ultimo && !pathname.startsWith('/pedido/') && !pathname.startsWith('/admin') && (
         <Link to={`/pedido/${ultimo}`} className="flex min-h-[48px] items-center justify-center bg-amarelo px-4 text-center font-extrabold">
-          🎉 Você tem uma pré-reserva · Acompanhar meu pedido ›
+          🎉 Você tem uma pedido · Acompanhar meu pedido ›
         </Link>
       )}
       <Outlet />
       <footer className="mt-12 bg-tinta px-5 py-10 text-creme">
         <div className="mx-auto max-w-5xl space-y-2">
-          <p className="flex items-center gap-2 font-titulo text-xl font-extrabold"><Flor className="h-10 w-auto" /> Bem Me Quer Festas e Eventos</p>
+          <p className="flex items-center gap-2 font-titulo text-xl font-extrabold"><Flor className="h-10 w-auto" /> TudoAi Delivery</p>
           <p>Parque Mambucaba, Perequê · Angra dos Reis (RJ)</p>
           <p className="flex flex-wrap gap-x-6">
             <a className="inline-flex min-h-[44px] items-center underline" href={waLink(wa, 'Olá! Vim pelo site.')}>WhatsApp</a>

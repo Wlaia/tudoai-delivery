@@ -4,7 +4,7 @@ import { montarChecklist } from '../../src/lib/checklist'
 import { lembretesDeHoje } from '../../src/lib/reminders'
 import { gerarContratoPdf, linhasContrato, type DadosContrato } from '../../src/features/contract/contract'
 
-const contrato: DadosContrato = { empresa: 'Bem Me Quer', enderecoEmpresa: 'Angra', whatsappEmpresa: '5524999034081', cliente: 'Maria Souza', whatsappCliente: '24999990000',
+const contrato: DadosContrato = { empresa: 'TudoAi', enderecoEmpresa: 'Angra', whatsappEmpresa: '5524999999999', cliente: 'Maria Souza', whatsappCliente: '24999990000',
   data: '2027-01-15', hora: '14:00:00', local: 'Rua A, 10', convidados: 30, itens: [{ name: 'Plataforma 360', qty: 1, unit_price: 100 }],
   taxa: 50, total: 150, sinal: 45, sinalPago: true, regras: 'Cancelamento ate 7 dias antes.', numero: 'ABC123' }
 

@@ -1,4 +1,4 @@
--- Avisos (Web Push) de pré-reserva nova para o celular da proprietária.
+-- Avisos (Web Push) de pedido nova para o celular da proprietária.
 create extension if not exists pg_net with schema extensions;
 
 create table push_subscriptions (

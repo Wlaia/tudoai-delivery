@@ -26,7 +26,7 @@ export function linhasContrato(d: DadosContrato): { texto: string; estilo?: 'tit
   L.push({ texto: 'ITENS CONTRATADOS', estilo: 'sub' })
   for (const i of d.itens) L.push({ texto: `${i.qty} x ${comEscolhas(i)} - ${R(i.unit_price * i.qty)}` })
   L.push({ texto: 'VALORES', estilo: 'sub' })
-  L.push({ texto: `Deslocamento: ${R(d.taxa)}` })
+  L.push({ texto: `Taxa de entrega: ${R(d.taxa)}` })
   L.push({ texto: `Total: ${R(d.total)}` })
   L.push({ texto: d.sinal >= d.total ? `Pagamento total: ${R(d.total)} (${d.sinalPago ? 'recebido' : 'a receber'})` : `Sinal: ${R(d.sinal)} (${d.sinalPago ? 'recebido' : 'a receber'}) · Saldo: ${R(d.total - (d.sinalPago ? d.sinal : 0))}` })
   L.push({ texto: 'REGRAS DE CANCELAMENTO', estilo: 'sub' })

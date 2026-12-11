@@ -122,6 +122,6 @@ begin
                                else round((v_items_total + coalesce(v_fee,0)) * v_pct / 100, 2) end
    where id = v_book;
 
-  insert into booking_events (booking_id, to_status, note) values (v_book, 'pendente', 'Pré-reserva criada');
+  insert into booking_events (booking_id, to_status, note) values (v_book, 'pendente', 'Pedido criado');
   return v_token;
 end $$;

@@ -29,7 +29,7 @@ export function AdminGate({ children }: { children: React.ReactNode }) {
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center px-6">
       <Flor className="mx-auto h-20 w-auto" />
-      <h1 className="mt-2 text-center text-3xl font-extrabold">Bem Me Quer</h1>
+      <h1 className="mt-2 text-center text-3xl font-extrabold">TudoAi</h1>
       <p className="text-center">Painel da proprietária</p>
       <form onSubmit={enviar} className="mt-6 space-y-4">
         <div><label htmlFor="email" className="block font-bold">E-mail</label>

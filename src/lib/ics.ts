@@ -17,8 +17,8 @@ export function gerarIcs(e: EventoIcs): string {
     return stamp(iso, `${String(fim.getHours()).padStart(2, '0')}:${String(fim.getMinutes()).padStart(2, '0')}`)
   })()
   return [
-    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Bem Me Quer Festas e Eventos//PT-BR', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT',
-    `UID:${e.uid}@bemmequer`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`,
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//TudoAi Delivery//PT-BR', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT',
+    `UID:${e.uid}@tudoai`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`,
     `DTSTART:${stamp(e.data, e.hora)}`, `DTEND:${dtFim}`,
     `SUMMARY:${esc(e.titulo)}`, `LOCATION:${esc(e.local)}`, `DESCRIPTION:${esc(e.descricao)}`, 'END:VEVENT', 'END:VCALENDAR',
   ].map(fold).join('\r\n') + '\r\n'

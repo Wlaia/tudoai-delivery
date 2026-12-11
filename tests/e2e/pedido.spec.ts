@@ -14,7 +14,7 @@ test('telas principais cabem na largura do celular', async ({ page }) => {
   }
 })
 
-test('cliente escolhe itens e envia a pré-reserva', async ({ page }) => {
+test('cliente escolhe itens e envia a pedido', async ({ page }) => {
   // ViaCEP simulado: o teste não depende da internet
   await page.route('https://viacep.com.br/**', (r) => r.fulfill({ json: { logradouro: 'Rua da Horta', bairro: 'Parque Mambucaba', localidade: 'Angra dos Reis', uf: 'RJ' } }))
   await page.goto('/')
@@ -36,7 +36,7 @@ test('cliente escolhe itens e envia a pré-reserva', async ({ page }) => {
   await semRolagemLateral(page)
 
   // validação: enviar vazio mostra os erros e não segue
-  await page.getByRole('button', { name: 'Enviar pré-reserva' }).click()
+  await page.getByRole('button', { name: 'Enviar pedido' }).click()
   await expect(page.getByText('Informe seu nome.')).toBeVisible()
 
   // preenche e envia
@@ -44,13 +44,13 @@ test('cliente escolhe itens e envia a pré-reserva', async ({ page }) => {
   const data = amanha.toISOString().slice(0, 10)
   await page.getByLabel('Seu nome').fill('Maria Teste')
   await page.getByLabel('WhatsApp').fill('24999990000')
-  await page.getByLabel('Data do evento').fill(data)
+  await page.getByLabel('Data da entrega').fill(data)
   await page.getByLabel('CEP (preenche o endereço sozinho)').fill('23954000')
-  await expect(page.getByText('Taxa de deslocamento:')).toBeVisible({ timeout: 10_000 })
+  await expect(page.getByText('Taxa de entrega:')).toBeVisible({ timeout: 10_000 })
   await expect(page.getByLabel('Endereço (rua, bairro e cidade)')).toHaveValue(/Rua da Horta/)
   await page.getByLabel('Número', { exact: true }).fill('10')
   await page.getByLabel('Ponto de referência / complemento (opcional)').fill('casa azul')
-  await page.getByRole('button', { name: 'Enviar pré-reserva' }).click()
+  await page.getByRole('button', { name: 'Enviar pedido' }).click()
 
   await expect(page).toHaveURL(/\/pedido\//)
   await expect(page.getByText('Olá, Maria!')).toBeVisible()
@@ -81,7 +81,7 @@ test('buffet: o preço acompanha o número de pessoas', async ({ page }) => {
   await adicionar.click()
   await page.getByRole('link', { name: 'Ver meu pedido' }).click()
   await expect(page.getByText('80 pessoas', { exact: true })).toBeVisible()
-  await expect(page.getByLabel('Número de convidados (opcional)')).toHaveValue('80')
+  await expect(page.getByLabel('Número de pessoas (opcional)')).toHaveValue('80')
 })
 
 test('salgados: sabores obrigatórios, e cada combinação é uma linha', async ({ page }) => {
@@ -178,9 +178,9 @@ test('carrinho: data de amanhã mostra o valor total, não o sinal', async ({ pa
   await page.getByRole('link', { name: 'Ver meu pedido' }).click()
   const emDias = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
   const resumo = page.locator('form dl')
-  await page.getByLabel('Data do evento').fill(emDias(30))
+  await page.getByLabel('Data da entrega').fill(emDias(30))
   await expect(resumo).toContainText('Sinal (')
-  await page.getByLabel('Data do evento').fill(emDias(1))
+  await page.getByLabel('Data da entrega').fill(emDias(1))
   await expect(resumo).toContainText('Pagamento total após a aceitação')
   await expect(resumo).not.toContainText('Sinal')
   await expect(page.getByText('o sinal for pago')).toHaveCount(0)

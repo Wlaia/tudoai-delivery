@@ -26,10 +26,10 @@ function Casca() {
   }, [])
   return (
     <div className="min-h-screen pb-24">
-      <title>Painel · Bem Me Quer</title>
+      <title>Painel · TudoAi</title>
       {aviso && (
         <div role="alert" className="sticky top-0 z-50 flex items-center justify-between gap-2 bg-laranja px-4 py-3 font-bold text-white">
-          <span>🎉 Nova pré-reserva chegou!</span>
+          <span>🎉 Nova pedido chegou!</span>
           <NavLink to="/admin/pedidos" className="min-h-[44px] content-center underline" onClick={() => setAviso(false)}>Ver</NavLink>
         </div>
       )}

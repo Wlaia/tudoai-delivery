@@ -43,7 +43,7 @@ export async function loadAvailability(date: string, catalog: Catalog): Promise<
 
 const ERROS: Record<string, string> = {
   nome_invalido: 'Informe seu nome.', whatsapp_invalido: 'WhatsApp inválido. Use DDD + número.',
-  data_invalida: 'Escolha uma data a partir de amanhã.', endereco_invalido: 'Informe o local ou bairro do evento.',
+  data_invalida: 'Escolha uma data a partir de amanhã.', endereco_invalido: 'Informe o endereço de entrega ou o bairro.',
   pedido_vazio: 'Seu pedido está vazio.', bairro_invalido: 'Bairro/cidade inválido.',
   quantidade_invalida: 'Quantidade inválida.',
   quantidade_minima: 'A quantidade está abaixo do mínimo. Ajuste o seu pedido.',
@@ -55,7 +55,7 @@ export const friendlyError = (e: unknown) => {
   const m = e instanceof Error ? e.message : String(e)
   const ind = m.match(/indisponivel:(.+)/)
   if (ind) return `"${ind[1].trim()}" não está mais disponível nessa data. Escolha outra data ou remova o item.`
-  if (m.includes('tempo_esgotado')) return 'A conexão do aparelho não respondeu (código T20). Seus dados continuam aqui: toque em "Enviar pré-reserva" de novo.'
+  if (m.includes('tempo_esgotado')) return 'A conexão do aparelho não respondeu (código T20). Seus dados continuam aqui: toque em "Enviar pedido" de novo.'
   const key = Object.keys(ERROS).find((k) => m.includes(k))
   return key ? ERROS[key] : `Não foi possível enviar agora. Tente novamente ou chame no WhatsApp. (código: ${m.slice(0, 60)})`
 }

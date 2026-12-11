@@ -32,7 +32,7 @@ export function PedidoAdmin() {
   const contrato = async () => {
     const { gerarContratoPdf } = await import('@/features/contract/contract')
     baixar(await gerarContratoPdf({
-      empresa: settings.company_name || 'Bem Me Quer Festas e Eventos', enderecoEmpresa: settings.address || '', whatsappEmpresa: settings.whatsapp || '',
+      empresa: settings.company_name || 'TudoAi Delivery', enderecoEmpresa: settings.address || '', whatsappEmpresa: settings.whatsapp || '',
       cliente: b.customers.name, whatsappCliente: b.customers.whatsapp, data: b.event_date, hora: b.event_time, local: b.address, convidados: b.guests,
       itens: b.booking_items, taxa: b.delivery_fee, total: b.total, sinal: b.deposit_amount, sinalPago: b.deposit_paid,
       regras: settings.cancel_rules || '', numero: b.token.slice(0, 8).toUpperCase(),
@@ -69,7 +69,7 @@ export function PedidoAdmin() {
       <section className="mt-4 rounded-festa bg-white p-4">
         <h2 className="text-lg font-extrabold">Itens e valores</h2>
         <ul className="mt-2 space-y-1">{b.booking_items.map((i, n) => <li key={n} className="flex justify-between"><span>{i.qty}× {i.name}{i.details && <span className="block text-sm text-tinta/70">{i.details}</span>}</span><span>{brl(i.unit_price * i.qty)}</span></li>)}</ul>
-        <p className="mt-2 flex justify-between"><span>Deslocamento</span><span>{brl(b.delivery_fee)}</span></p>
+        <p className="mt-2 flex justify-between"><span>Taxa de entrega</span><span>{brl(b.delivery_fee)}</span></p>
         <p className="flex justify-between text-lg font-extrabold"><span>Total</span><span>{brl(b.total)}</span></p>
         <p className="flex justify-between"><span>{b.deposit_amount >= b.total ? 'Valor total' : 'Sinal'} {b.deposit_paid ? '(recebido)' : '(a receber)'}</span><span>{brl(b.deposit_amount)}</span></p>
         {(b.status === 'confirmado' || b.status === 'realizado') && b.total > b.deposit_amount && <p className="flex justify-between"><span>Saldo {b.balance_paid ? '(recebido)' : '(a receber)'}</span><span>{brl(b.total - b.deposit_amount)}</span></p>}

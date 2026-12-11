@@ -10,7 +10,7 @@ describe('mensagem para a equipe', () => {
       'Olá, equipe! Contamos com a *pontualidade*, *responsabilidade* e *comprometimento* de todos. 🤝', '',
       '🗓️ *Início:* 11/12/2026 às 14:00', '📍 *Local:* Rua A, nº 3', '',
       '📦 *Itens:*', '• 1x PULA PULA M', '• 2x TOTÓ', '',
-      'Agradecemos pela parceria e dedicação! 💛', '*Bem Me Quer Festas e Eventos* 🌼',
+      'Agradecemos pela parceria e dedicação! 💛', '*TudoAi Delivery* 🌼',
     ].join('\n'))
   })
   it('o título acompanha a data', () => {

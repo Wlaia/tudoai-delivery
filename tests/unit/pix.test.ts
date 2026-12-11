@@ -11,12 +11,12 @@ const ler = (s: string) => {
 describe('pix', () => {
   it('CRC16-CCITT bate com o vetor padrão', () => expect(crc16('123456789')).toBe('29B1'))
   it('gera payload válido: CRC confere e campos estão certos', () => {
-    const p = gerarPix({ chave: 'chave@pix.com', nome: 'Bem Me Quer Festas', cidade: 'Angra dos Reis', valor: 45, txid: 'abc123' })
+    const p = gerarPix({ chave: 'chave@pix.com', nome: 'TudoAi Delivery', cidade: 'Angra dos Reis', valor: 45, txid: 'abc123' })
     expect(p.startsWith('000201')).toBe(true)
     expect(p.slice(-4)).toBe(crc16(p.slice(0, -4)))
     const c = ler(p)
     expect(c['53']).toBe('986'); expect(c['54']).toBe('45.00'); expect(c['58']).toBe('BR')
-    expect(c['59']).toBe('BEM ME QUER FESTAS'); expect(c['60']).toBe('ANGRA DOS REIS')
+    expect(c['59']).toBe('TUDOAI DELIVERY'); expect(c['60']).toBe('ANGRA DOS REIS')
     expect(ler(c['26'])['00']).toBe('br.gov.bcb.pix'); expect(ler(c['26'])['01']).toBe('chave@pix.com')
     expect(ler(c['62'])['05']).toBe('ABC123')
   })
