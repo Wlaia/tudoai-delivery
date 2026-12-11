@@ -174,7 +174,7 @@ const podeQty = (l: (typeof linhas)[number], qty: number) => { const item = c.it
               </ul>
               <p className="mt-1 text-sm text-suave">Frete grátis em pedidos a partir de R$ 80.</p>
             </div>
-            {campo('endereco', 'Endereço de entrega (rua, bairro e cidade)', <input id="campo-endereco" className="campo" value={f.address} onChange={set('address')} autoComplete="street-address" placeholder="Rua, bairro e cidade" />)}
+            {campo('endereco', 'Endereço (rua, bairro e cidade)', <input id="campo-endereco" className="campo" value={f.address} onChange={set('address')} autoComplete="street-address" placeholder="Rua, bairro e cidade" />)}
             <div className="grid gap-4 sm:grid-cols-2">
               {campo('numero', 'Número', <input id="campo-numero" className="campo" inputMode="numeric" value={f.numero} onChange={set('numero')} placeholder="123" />)}
               {campo('ref', 'Ponto de referência / complemento (opcional)', <input id="campo-ref" className="campo" value={f.ref} onChange={set('ref')} placeholder="Perto de…" />)}
