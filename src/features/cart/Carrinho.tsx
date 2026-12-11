@@ -95,13 +95,15 @@ const podeQty = (l: (typeof linhas)[number], qty: number) => { const item = c.it
       <Vazio>Seu pedido está vazio. <Link to="/catalogo" className="font-bold text-laranja underline">Ver o catálogo</Link></Vazio>
     </main>
   )
-  const campo = (id: string, label: string, input: React.ReactNode, extra?: React.ReactNode) => (
+const campo = (id: string, label: string, input: React.ReactNode, extra?: React.ReactNode) => (
+  <>
     <label htmlFor={'campo-' + id} className="block font-bold">{label}
       {input}
       {extra}
-      <Erro id={`erro-${id}`} msg={erros[id]} />
     </label>
-  )
+    <Erro id={`erro-${id}`} msg={erros[id]} />
+  </>
+)
   return (
     <main className="mx-auto max-w-3xl px-5 py-8">
       <h1 className="text-3xl font-black uppercase tracking-tight">Sua sacola</h1>
