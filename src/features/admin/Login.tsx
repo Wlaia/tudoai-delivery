@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Flor } from '@/components/Flor'
+import { Logo } from '@/components/Logo'
 import { Credito } from '@/components/Credito'
 import { useAuth } from './AuthContext'
 
@@ -28,7 +28,7 @@ export function AdminGate({ children }: { children: React.ReactNode }) {
   }
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center px-6">
-      <Flor className="mx-auto h-20 w-auto" />
+      <div className="flex justify-center"><Logo /></div>
       <h1 className="mt-2 text-center text-3xl font-extrabold">TudoAi</h1>
       <p className="text-center">Painel da proprietária</p>
       <form onSubmit={enviar} className="mt-6 space-y-4">
