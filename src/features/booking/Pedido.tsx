@@ -110,9 +110,9 @@ Acompanhar: ${location.href}`
 
       <div className="mt-6 flex flex-wrap gap-3">
         {/* O botão muda com o status: o pedido só é "enviado" à loja enquanto está pendente. */}
-        {b.status === 'pendente' && <a className="btn" href={waLink(wa, msg)}>Enviar meu pedido para a loja no WhatsApp</a>}
-        {b.status === 'aguardando_sinal' && <a className="btn" href={waLink(wa, msgComprovante)}>Enviar comprovante do {integral ? 'pagamento' : 'sinal'}</a>}
-        {['confirmado', 'realizado', 'recusado', 'cancelado'].includes(b.status) && <a className="btn" href={waLink(wa, msgContato)}>Falar com a loja</a>}
+        {b.status === 'pendente' && <a className="btn-verde" href={waLink(wa, msg)}>Enviar meu pedido para a loja no WhatsApp</a>}
+        {b.status === 'aguardando_sinal' && <a className="btn-verde" href={waLink(wa, msgComprovante)}>Enviar comprovante do {integral ? 'pagamento' : 'sinal'}</a>}
+        {['confirmado', 'realizado', 'recusado', 'cancelado'].includes(b.status) && <a className="btn-verde" href={waLink(wa, msgContato)}>Falar com a loja</a>}
         <button type="button" className="btn btn-claro" onClick={() => {
           navigator.clipboard?.writeText(location.href).then(() => { setCopiado(true); setTimeout(() => setCopiado(false), 2500) }, () => undefined)
         }}>{copiado ? 'Link copiado ✔' : 'Copiar link do pedido'}</button>
