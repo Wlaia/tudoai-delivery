@@ -14,7 +14,7 @@ test('painel pede para instalar o aplicativo e o aviso pode ser fechado', async 
 
 test('site do cliente não mostra aviso de instalação', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('heading', { name: 'O que a gente faz' }).waitFor()
+  await page.getByRole('heading', { name: 'O que você quer hoje?' }).waitFor()
   await page.waitForTimeout(2500)
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', '/manifest.webmanifest')
