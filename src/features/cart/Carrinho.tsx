@@ -111,12 +111,13 @@ const podeQty = (l: (typeof linhas)[number], qty: number) => { const item = c.it
           <li key={l.key} className="card-festa p-4">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="font-bold">{comEscolhas(l)}</p>
+                <p className="font-bold">{l.name}</p>
+              {l.details && <p className="text-sm text-suave">{l.details}</p>}
                 <p className="text-sm text-suave">{brl(l.price)} cada</p>
               </div>
-              <button type="button" className="text-sm font-bold text-coral" onClick={() => remove(l.key)}>Remover</button>
+              <button type="button" className="text-sm font-bold text-coral" onClick={() => remove(l.key)} aria-label={'Remover ' + l.name}>Remover</button>
             </div>
-            {l.erro && <p role="alert" className="mt-1 text-sm font-bold text-coral">{l.erro}</p>}
+            {l.erro && <p role="alert" className="mt-1 text-sm font-bold text-coral">{l.erro} Remova o item e adicione de novo. <Link className='underline' to={'/item/' + l.id}>Escolher de novo</Link></p>}
             <div className="mt-2 flex items-center gap-2">
               <button type="button" aria-label="Diminuir" disabled={!podeQty(l, l.qty - 1)} onClick={() => setQty(l.key, l.qty - 1)} className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-linha bg-card text-xl font-bold disabled:opacity-40">−</button>
               <span aria-live="polite" className="w-10 text-center font-bold">{l.qty}</span>
@@ -140,7 +141,7 @@ const podeQty = (l: (typeof linhas)[number], qty: number) => { const item = c.it
           {f.modo === 'retirada' && <p className="mt-1 text-sm text-suave">Retirada no endereço da loja, sem taxa. Combinamos o horário no WhatsApp.</p>}
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          {campo('data', 'Data do pedido', <input id="campo-data" className="campo" type="date" value={f.date} onChange={set('date')} />)}
+          {campo('data', 'Data da entrega', <input id="campo-data" className="campo" type="date" value={f.date} onChange={set('date')} />)}
           {campo('hora', 'Horário da entrega', <input id="campo-hora" className="campo" type="time" value={f.time} onChange={set('time')} />)}
         </div>
         {disp && f.date && <p className="text-sm text-suave">{faltam.length ? `Não disponíveis nessa data: ${faltam.map(nomeItem).join(', ')}.` : 'Tudo disponível para essa data.'}</p>}
