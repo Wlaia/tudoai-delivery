@@ -37,3 +37,32 @@ export function itemNeeds(lines: CartLine[], packages: Pkg[]): Record<string, nu
 export function unavailableItems(need: Record<string, number>, available: Record<string, number>): string[] {
   return Object.entries(need).filter(([id, n]) => (available[id] ?? 0) < n).map(([id]) => id)
 }
+
+/** Regras de entrega do modelo TudoAi: frete grátis e pedido mínimo (valores em centavos). */
+export const FREE_DELIVERY_FROM_CENTS = 8000
+export const MIN_ORDER_CENTS = 2000
+
+/** Subtotal dos itens do carrinho, em centavos. */
+export function subtotalCents(lines: CartLine[]): number {
+  return Math.round(lines.reduce((s, l) => s + l.price * l.qty, 0) * 100)
+}
+
+/** Frete grátis a partir de R$ 80 em itens (só vale para entrega; retirada não tem taxa). */
+export function temFreteGratis(lines: CartLine[]): boolean {
+  return subtotalCents(lines) >= FREE_DELIVERY_FROM_CENTS
+}
+
+/** Quanto falta, em centavos, para o frete grátis (0 quando já atingiu). */
+export function faltaParaFreteGratis(lines: CartLine[]): number {
+  return Math.max(0, FREE_DELIVERY_FROM_CENTS - subtotalCents(lines))
+}
+
+/** Pedido mínimo de R$ 20 em itens. */
+export function atingiuPedidoMinimo(lines: CartLine[]): boolean {
+  return subtotalCents(lines) >= MIN_ORDER_CENTS
+}
+
+/** Quanto falta, em centavos, para o pedido mínimo (0 quando já atingiu). */
+export function faltaParaPedidoMinimo(lines: CartLine[]): number {
+  return Math.max(0, MIN_ORDER_CENTS - subtotalCents(lines))
+}
