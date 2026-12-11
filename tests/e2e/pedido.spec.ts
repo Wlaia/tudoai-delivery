@@ -20,7 +20,7 @@ test('cliente escolhe itens e envia a pedido', async ({ page }) => {
   await page.goto('/')
   // menu hambúrguer → catálogo
   await page.getByRole('button', { name: 'Abrir menu' }).click()
-  await page.getByRole('link', { name: 'Catálogo' }).click()
+  await page.getByRole('link', { name: 'Catálogo', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Catálogo' })).toBeVisible()
 
   // filtro por categoria pelo chip
@@ -136,7 +136,7 @@ test('capa da categoria aparece na página inicial', async ({ page }) => {
 test('itens em destaque aparecem na página inicial', async ({ page }) => {
   await page.goto('/')
   const destaques = page.getByRole('region', { name: 'Destaques' })
-  await expect(destaques.getByRole('link')).toHaveCount(2)
+  await expect(destaques.locator('article')).toHaveCount(2)
   await destaques.getByRole('link', { name: /Plataforma 360/ }).click()
   await expect(page.getByRole('heading', { level: 1, name: /Plataforma 360/ })).toBeVisible()
 })
