@@ -45,7 +45,7 @@ h1, h2, h3 { @apply font-titulo; }
 /* Hero do modelo. */
 .titulo-hero { font-family: Archivo, system-ui, sans-serif; font-size: clamp(3.25rem, 8vw, 6.5rem); font-weight: 900; text-transform: uppercase; letter-spacing: -0.055em; line-height: 0.88; }
 .kicker { @apply inline-block rotate-[-1.5deg] rounded-full bg-amarelo px-3 py-1 text-sm font-extrabold uppercase tracking-wide text-[#16130f]; }
-.logo-quadrado { @apply flex h-[42px] w-[42px] -rotate-4 items-center justify-center rounded-[10px] bg-laranja text-white shadow-sm; }
+.logo-quadrado { @apply flex h-[42px] w-[42px] rotate-[-4deg] items-center justify-center rounded-[10px] bg-laranja text-white shadow-sm; }
 
 /* Pilulas de categoria e segmentos entrega/retirada. */
 .chip { @apply inline-flex min-h-[40px] shrink-0 items-center rounded-full border-2 border-linha bg-card px-4 py-1.5 font-bold text-tinta transition hover:border-laranja; }
