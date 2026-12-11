@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { Credito } from '@/components/Credito'
+import { useStore } from '@/features/store/StoreContext'
 import { AvisoInstalar } from './AvisoInstalar'
 import { AdminGate } from './Login'
 import { countPending } from './adminApi'
@@ -11,6 +12,7 @@ const ABAS = [
 ]
 
 function Casca() {
+  const { store, href } = useStore()
   const [pend, setPend] = useState(0)
   const [aviso, setAviso] = useState(false)
   const anterior = useRef<number | null>(null)
@@ -26,11 +28,11 @@ function Casca() {
   }, [])
   return (
     <div className="min-h-screen pb-24">
-      <title>Painel · TudoAi</title>
+      <title>{`Painel · ${store?.name ?? 'TudoAi'}`}</title>
       {aviso && (
         <div role="alert" className="sticky top-0 z-50 flex items-center justify-between gap-2 bg-laranja px-4 py-3 font-bold text-white">
           <span>🎉 Nova pedido chegou!</span>
-          <NavLink to="/admin/pedidos" className="min-h-[44px] content-center underline" onClick={() => setAviso(false)}>Ver</NavLink>
+          <NavLink to={href('/admin/pedidos')} className="min-h-[44px] content-center underline" onClick={() => setAviso(false)}>Ver</NavLink>
         </div>
       )}
       <div className="mx-auto max-w-2xl px-4 py-5"><Outlet /></div>
@@ -39,7 +41,7 @@ function Casca() {
         <ul className="mx-auto grid max-w-2xl grid-cols-5">
           {ABAS.map((a) => (
             <li key={a.to}>
-              <NavLink to={a.to} end={a.end}
+              <NavLink to={href(a.to)} end={a.end}
                 className={({ isActive }) => `relative flex min-h-[56px] flex-col items-center justify-center text-xs font-bold ${isActive ? 'text-laranja' : ''}`}>
                 <span aria-hidden className="text-xl">{a.icon}</span>{a.t}
                 {a.t === 'Pedidos' && pend > 0 && <span aria-label={`${pend} pendentes`} className="absolute right-3 top-1 min-w-[20px] rounded-full bg-coral px-1 text-center text-xs text-white" style={{ background: '#B3261E' }}>{pend}</span>}

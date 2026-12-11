@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useStore } from '@/features/store/StoreContext'
 import { MESES, monthMatrix } from '@/lib/calendar'
 import { dateBR, todayISO } from '@/lib/format'
 import { addBlocked, adminFriendly, listAllItems, listBlocked, listBookings, removeBlocked } from './adminApi'
@@ -7,6 +8,7 @@ import { Carregando, Falha, Selo, Titulo } from './ui'
 import { useAsync } from './useAsync'
 
 export function Agenda() {
+  const { href } = useStore()
   const hoje = todayISO()
   const [ano, setAno] = useState(Number(hoje.slice(0, 4)))
   const [mes, setMes] = useState(Number(hoje.slice(5, 7)) - 1)
@@ -66,7 +68,7 @@ export function Agenda() {
       {doDia.length === 0 && bloqueiosDia.length === 0 && <p className="rounded-festa bg-card p-4">Dia livre.</p>}
       <ul className="space-y-2">
         {doDia.map((b) => (
-          <li key={b.id}><Link to={`/admin/pedidos/${b.id}`} className="flex min-h-[44px] items-center justify-between gap-2 rounded-festa bg-card p-4">
+          <li key={b.id}><Link to={href(`/admin/pedidos/${b.id}`)} className="flex min-h-[44px] items-center justify-between gap-2 rounded-festa bg-card p-4">
             <span><b>{b.event_time.slice(0, 5)}</b> · {b.customers.name}</span><Selo s={b.status} />
           </Link></li>
         ))}

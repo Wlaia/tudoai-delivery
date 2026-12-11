@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
+import { useStore } from '@/features/store/StoreContext'
 import { Foto } from '@/components/Foto'
 import { filtrarItens, type FiltroItens } from '@/lib/filtroItens'
 import { brl } from '@/lib/format'
@@ -93,6 +94,7 @@ const vistaSalva = (): Vista => { try { return localStorage.getItem(CHAVE_VISTA)
 const SEM_FILTRO: FiltroItens = { busca: '', categoria: '', situacao: 'todos' }
 
 export function CatalogoAdmin() {
+  const { href } = useStore()
   const r = useAsync(async () => ({ itens: await listAllItems(), cats: await listCategories() }))
   const [edit, setEdit] = useState<Partial<Item> | null>(null)
   const [filtro, setFiltro] = useState(SEM_FILTRO)
@@ -128,7 +130,7 @@ export function CatalogoAdmin() {
       <div className="mb-3 flex items-center justify-between gap-2">
         <h1 className="text-2xl font-extrabold">Catálogo</h1>
         <div className="flex gap-1.5">
-          <Link to="/admin/categorias" className="inline-flex min-h-[40px] items-center rounded-full border-2 border-linha bg-card px-3 text-sm font-bold">Categorias</Link>
+          <Link to={href('/admin/categorias')} className="inline-flex min-h-[40px] items-center rounded-full border-2 border-linha bg-card px-3 text-sm font-bold">Categorias</Link>
           <button className="min-h-[40px] rounded-full bg-laranja px-4 text-sm font-bold text-white" onClick={() => setEdit(VAZIO)}>+ Novo</button>
         </div>
       </div>

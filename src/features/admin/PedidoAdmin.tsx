@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { useStore } from '@/features/store/StoreContext'
 import { comEscolhas, brl, dateBR, formatPagamento, onlyDigits, toWaNumber, waLink } from '@/lib/format'
 import { montarChecklist } from '@/lib/checklist'
 import { mensagemEquipe } from '@/lib/messages'
@@ -13,6 +14,7 @@ import { useAsync } from './useAsync'
 
 export function PedidoAdmin() {
   const { id = '' } = useParams()
+  const { href } = useStore()
   const r = useAsync(() => getBooking(id), [id])
   const [nota, setNota] = useState<string | null>(null)
   const [msg, setMsg] = useState('')
@@ -50,7 +52,7 @@ export function PedidoAdmin() {
   }
   return (
     <>
-      <Link to="/admin/pedidos" className="inline-flex min-h-[44px] items-center font-bold text-laranja">← Pedidos</Link>
+      <Link to={href('/admin/pedidos')} className="inline-flex min-h-[44px] items-center font-bold text-laranja">← Pedidos</Link>
       <div className="flex items-start justify-between gap-2">
         <h1 className="text-2xl font-extrabold">{b.customers.name}</h1><Selo s={b.status} />
       </div>

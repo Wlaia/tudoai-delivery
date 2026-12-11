@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { useStore } from '@/features/store/StoreContext'
 import { brl, dateBR, todayISO } from '@/lib/format'
 import { computeFinance } from '@/lib/finance'
 import { listBookings } from './adminApi'
@@ -6,6 +7,7 @@ import { Carregando, Falha, Selo, Titulo } from './ui'
 import { useAsync } from './useAsync'
 
 export function Inicio() {
+  const { href } = useStore()
   const r = useAsync(listBookings)
   if (r.status === 'loading') return <><Titulo>Início</Titulo><Carregando /></>
   if (r.status === 'error') return <Falha onRetry={r.recarregar} />
@@ -20,7 +22,7 @@ export function Inicio() {
     <>
       <Titulo>Início</Titulo>
       <div className="grid grid-cols-2 gap-3">
-        <Link to="/admin/pedidos" className={`${card} ${pend.length ? 'bg-amarelo' : ''}`}>
+        <Link to={href('/admin/pedidos')} className={`${card} ${pend.length ? 'bg-amarelo text-[#16130f]' : ''}`}>
           <p className="text-4xl font-extrabold">{pend.length}</p><p className="font-bold">pedidos pendentes</p>
         </Link>
         <div className={card}><p className="text-4xl font-extrabold">{semana.length}</p><p className="font-bold">eventos nos próximos 7 dias</p></div>
@@ -29,7 +31,7 @@ export function Inicio() {
       <h2 className="mb-2 mt-6 text-xl font-extrabold">Próximos eventos</h2>
       {semana.length === 0 ? <p className="rounded-festa bg-card p-6 text-center">Nenhum evento nos próximos 7 dias.</p> : (
         <ul className="space-y-2">{semana.map((b) => (
-          <li key={b.id}><Link to={`/admin/pedidos/${b.id}`} className="flex min-h-[44px] items-center justify-between gap-2 rounded-festa bg-card p-4">
+          <li key={b.id}><Link to={href(`/admin/pedidos/${b.id}`)} className="flex min-h-[44px] items-center justify-between gap-2 rounded-festa bg-card p-4">
             <span><b>{dateBR(b.event_date)}</b> · {b.customers.name}</span><Selo s={b.status} />
           </Link></li>
         ))}</ul>

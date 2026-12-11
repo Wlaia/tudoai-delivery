@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useStore } from '@/features/store/StoreContext'
 import { brl, dateBR } from '@/lib/format'
 import { listBookings, type AdminBooking } from './adminApi'
 import { AcoesPedido } from './AcoesPedido'
@@ -24,10 +25,11 @@ const vistaSalva = (): Vista => {
 }
 
 export function CartaoPedido({ b, onChanged, quadrado = false }: { b: AdminBooking; onChanged: () => void; quadrado?: boolean }) {
+  const { href } = useStore()
   const itens = b.booking_items.map((i) => `${i.qty}× ${i.name.replace(' (exemplo)', '')}`).join(', ')
   return (
     <article className={`rounded-2xl bg-card p-3 shadow-sm ${quadrado ? 'flex h-full min-h-[10.5rem] flex-col' : ''}`}>
-      <Link to={`/admin/pedidos/${b.id}`} className={`block ${quadrado ? 'flex-1' : ''}`}>
+      <Link to={href(`/admin/pedidos/${b.id}`)} className={`block ${quadrado ? 'flex-1' : ''}`}>
         <div className={`flex gap-2 ${quadrado ? 'flex-col items-start gap-1' : 'items-center justify-between'}`}>
           {quadrado && <Selo s={b.status} pequeno />}
           <p className="min-w-0 max-w-full truncate font-extrabold">{b.customers.name}</p>

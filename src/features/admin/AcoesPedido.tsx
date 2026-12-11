@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useStore } from '@/features/store/StoreContext'
 import { waLink } from '@/lib/format'
 import { fillTemplate, varsDoPedido } from '@/lib/messages'
 import { imprimirCupom58mm } from '@/lib/printer'
@@ -7,6 +8,7 @@ import { useConfig } from './useConfig'
 
 /** Botões de ação conforme o status. Para WhatsApp usa <a> (celulares bloqueiam janela aberta após await). */
 export function AcoesPedido({ b, onChanged, compacto = false }: { b: AdminBooking; onChanged: () => void; compacto?: boolean }) {
+  const { href } = useStore()
   const { settings, templates } = useConfig()
   const [recusando, setRecusando] = useState(false)
   const [motivo, setMotivo] = useState('')
@@ -21,7 +23,7 @@ export function AcoesPedido({ b, onChanged, compacto = false }: { b: AdminBookin
   })
   const mensagem = (modelo: string, reason?: string) => waLink(b.customers.whatsapp, fillTemplate(templates[modelo] ?? '', varsDoPedido({
     customer: b.customers.name, date: b.event_date, total: b.total, deposit: b.deposit_amount,
-    pix: settings.pix_key || null, link: `${location.origin}/pedido/${b.token}`, reason,
+    pix: settings.pix_key || null, link: `${location.origin}${href(`/pedido/${b.token}`)}`, reason,
   })))
 
   const mudar = async (patch: Record<string, unknown>) => {

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useStore } from '@/features/store/StoreContext'
 import { addDays, addMonths, DIAS_SEMANA, MESES, monthMatrix, weekDays } from '@/lib/calendar'
 import { comEscolhas, brl, dateBR, todayISO } from '@/lib/format'
 import type { BookingStatus } from '@/types'
@@ -11,8 +12,10 @@ const PONTO: Record<string, string> = { pendente: 'bg-amarelo', aguardando_sinal
 type Modo = 'mes' | 'semana' | 'dia'
 const MODOS: { k: Modo; t: string }[] = [{ k: 'mes', t: 'Mês' }, { k: 'semana', t: 'Semana' }, { k: 'dia', t: 'Dia' }]
 
-const Cartao = ({ b }: { b: AdminBooking }) => (
-  <Link to={`/admin/pedidos/${b.id}`} className="block min-h-[44px] rounded-2xl bg-card p-3 shadow-sm">
+const Cartao = ({ b }: { b: AdminBooking }) => {
+  const { href } = useStore()
+  return (
+  <Link to={href(`/admin/pedidos/${b.id}`)} className="block min-h-[44px] rounded-2xl bg-card p-3 shadow-sm">
     <span className="flex items-center justify-between gap-2">
       <span className="font-extrabold">{b.event_time.slice(0, 5)} · {b.customers.name}</span>
       <Selo s={b.status} />
@@ -20,7 +23,8 @@ const Cartao = ({ b }: { b: AdminBooking }) => (
     <span className="mt-1 block text-sm">{b.booking_items.map((i) => `${i.qty}× ${comEscolhas(i)}`).join(', ')}</span>
     <span className="mt-1 block text-sm font-bold">{brl(b.total)}</span>
   </Link>
-)
+  )
+}
 
 export function CalendarioPedidos({ bookings }: { bookings: AdminBooking[] }) {
   const hoje = todayISO()

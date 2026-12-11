@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
+import { useStore } from '@/features/store/StoreContext'
 import { Foto } from '@/components/Foto'
 import { mover, slugLivre } from '@/lib/categorias'
 import { adminFriendly, apagarCategoria, atualizarCategoria, criarCategoria, listCategoriasAdmin, ordenarCategorias, uploadPhoto, type CategoriaAdmin } from './adminApi'
@@ -7,6 +8,7 @@ import { Carregando, Falha, Titulo } from './ui'
 import { useAsync } from './useAsync'
 
 export function Categorias() {
+  const { href } = useStore()
   const r = useAsync(listCategoriasAdmin)
   const [novo, setNovo] = useState('')
   const [editando, setEditando] = useState<{ id: string; nome: string } | null>(null)
@@ -55,7 +57,7 @@ export function Categorias() {
 
   return (
     <>
-      <Link to="/admin/catalogo" className="mb-2 inline-flex min-h-[44px] items-center font-bold underline">‹ Catálogo</Link>
+      <Link to={href('/admin/catalogo')} className="mb-2 inline-flex min-h-[44px] items-center font-bold underline">‹ Catálogo</Link>
       <Titulo>Categorias</Titulo>
       <p className="mb-4">As categorias aparecem no menu do catálogo, na ordem abaixo. Se ocultar uma, ela e os itens dela somem do site.</p>
 

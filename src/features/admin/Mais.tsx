@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useStore } from '@/features/store/StoreContext'
 import { MESES } from '@/lib/calendar'
 import { computeFinance } from '@/lib/finance'
 import { brl, todayISO } from '@/lib/format'
@@ -14,18 +15,19 @@ import { useAsync } from './useAsync'
 
 export function Mais() {
   const { sair } = useAuth()
+  const { href } = useStore()
   const link = 'flex min-h-[56px] items-center rounded-festa bg-card p-4 text-lg font-extrabold'
   return (
     <>
       <Titulo>Mais</Titulo>
       <ul className="space-y-3">
-        <li><Link className={link} to="/admin/pacotes">🎁 Pacotes</Link></li>
-        <li><Link className={link} to="/admin/categorias">🏷️ Categorias</Link></li>
-        <li><Link className={link} to="/admin/lembretes">🔔 Lembretes de hoje</Link></li>
-        <li><Link className={link} to="/admin/financeiro">💰 Financeiro</Link></li>
-        <li><Link className={link} to="/admin/galeria">🖼️ Galeria de fotos</Link></li>
-        <li><Link className={link} to="/admin/depoimentos">💬 Depoimentos</Link></li>
-        <li><Link className={link} to="/admin/config">⚙️ Configurações</Link></li>
+        <li><Link className={link} to={href('/admin/pacotes')}>🎁 Pacotes</Link></li>
+        <li><Link className={link} to={href('/admin/categorias')}>🏷️ Categorias</Link></li>
+        <li><Link className={link} to={href('/admin/lembretes')}>🔔 Lembretes de hoje</Link></li>
+        <li><Link className={link} to={href('/admin/financeiro')}>💰 Financeiro</Link></li>
+        <li><Link className={link} to={href('/admin/galeria')}>🖼️ Galeria de fotos</Link></li>
+        <li><Link className={link} to={href('/admin/depoimentos')}>💬 Depoimentos</Link></li>
+        <li><Link className={link} to={href('/admin/config')}>⚙️ Configurações</Link></li>
         <li><button className={`${link} w-full`} onClick={sair}>Sair</button></li>
       </ul>
     </>
