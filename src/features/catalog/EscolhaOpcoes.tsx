@@ -60,6 +60,18 @@ export function EscolhaOpcoes({ item, onAdd }: { item: Item; onAdd: (sel: Select
         const teto = tetoEscolhas(g, qty, sel.size)
         const opcao = (o: string) => {
           const marcada = marcadas.includes(o)
+          // Escolha unica obrigatoria (min=1 e max=1, ex.: "Ponto da carne"): radio.
+          // Com caixa de selecao, ao marcar uma opcao as demais ficavam desabilitadas
+          // pelo teto, e o toque na outra opcao nao selecionava nada.
+          if (g.min === 1 && g.max === 1) {
+            return (
+              <label key={o} className={`flex min-h-[52px] cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 leading-snug transition ${marcada ? 'border-laranja bg-laranja/15 font-bold text-tinta' : 'border-linha bg-card text-tinta hover:border-laranja/60'}`}>
+                <input type="radio" name={`opcao-${g.name}`} className="h-6 w-6 shrink-0 accent-laranja" checked={marcada} onChange={() => setEscolhas((e) => ({ ...e, [g.name]: [o] }))} />
+                <span className="flex-1">{rotuloOpcao(o).nome}</span>
+                {!!g.extras?.[o] && <span className="shrink-0 font-bold text-laranja">+ {brl(g.extras[o])}</span>}
+              </label>
+            )
+          }
           const travada = !marcada && marcadas.length >= teto
           return (
             <label key={o} className={`flex min-h-[52px] items-center gap-3 rounded-xl border px-3 py-2 leading-snug transition ${marcada ? 'border-laranja bg-laranja/15 font-bold text-tinta' : 'border-linha bg-card text-tinta hover:border-laranja/60'} ${travada ? 'opacity-50' : 'cursor-pointer'}`}>
@@ -74,7 +86,7 @@ export function EscolhaOpcoes({ item, onAdd }: { item: Item; onAdd: (sel: Select
         const lista = 'mt-2 grid gap-2 sm:grid-cols-2'
         return (
           <fieldset key={g.name} className="border-t border-linha pt-4">
-            <legend className="float-left w-full text-lg font-extrabold">{g.name} <span className="text-base font-normal text-suave">({marcadas.length} de {teto})</span></legend>
+            <legend className="block w-full text-lg font-extrabold">{g.name} <span className="text-base font-normal text-suave">({marcadas.length} de {teto})</span></legend>
             {g.per_unit && teto > 1 && <p className="clear-left text-sm text-suave">A quantidade é dividida por igual entre os escolhidos.</p>}
             {comuns.length > 0 && <div className={`clear-left ${lista}`}>{comuns.map(opcao)}</div>}
             {aConsultar.length > 0 && (

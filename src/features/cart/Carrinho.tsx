@@ -92,7 +92,17 @@ function Pedido({ c }: { c: Catalog }) {
     const ruim = linhas.find((l) => l.erro)
     if (ruim) er.itens = 'Há um item com uma escolha incompleta. Ajuste as opções dele no catálogo.'
     setErros(er)
-    if (Object.keys(er).length) { document.getElementById(`campo-${Object.keys(er)[0]}`)?.focus(); return }
+    if (Object.keys(er).length) {
+      // O primeiro erro precisa ficar visivel: sem rolar ate ele, o toque em
+      // "Enviar pedido" parecia nao fazer nada (o erro ficava fora da tela).
+      // Nem todo erro tem um campo: "itens" aparece em #erro-itens e
+      // "bairro" em #erro-bairro; os demais usam #campo-<chave>.
+      const chave = Object.keys(er)[0]
+      const alvo = document.getElementById(chave === 'itens' ? 'erro-itens' : chave === 'bairro' ? 'erro-bairro' : `campo-${chave}`)
+      alvo?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      if (alvo instanceof HTMLInputElement || alvo instanceof HTMLTextAreaElement || alvo instanceof HTMLSelectElement) alvo.focus({ preventScroll: true })
+      return
+    }
     setEnvio({ status: 'enviando' })
     try {
       const token = await createBooking({
@@ -268,7 +278,7 @@ function Pedido({ c }: { c: Catalog }) {
             <a className="btn-verde mt-3" target="_blank" rel="noreferrer" href={waLink(c.settings.whatsapp ?? '5524992777262', `Olá! Quero fazer um pedido. Itens: ${linhas.map((l) => `${l.qty}x ${comEscolhas(l)}`).join(', ')}. Pagamento: ${pagResumo}. Total: ${brl(t.total)}.`)}>Pedir pelo WhatsApp</a>
           </div>
         )}
-        <button type="submit" className="btn w-full" disabled={envio.status === 'enviando'}>{envio.status === 'enviando' ? 'Enviando…' : 'Enviar pedido'}</button>
+        <button type="submit" className="btn relative z-10 w-full" disabled={envio.status === 'enviando'} onClick={(e) => enviar(e as unknown as FormEvent)}>{envio.status === 'enviando' ? 'Enviando…' : 'Enviar pedido'}</button>
         <a className="btn-verde" target="_blank" rel="noreferrer" href={waLink(c.settings.whatsapp ?? '5524992777262', `Olá! Quero fazer um pedido na TudoAi Delivery. Itens: ${linhas.map((l) => `${l.qty}x ${comEscolhas(l)}`).join(', ')}. Pagamento: ${pagResumo}. Total: ${brl(t.total)}.`)}>Enviar pedido pelo WhatsApp</a>
       </form>
     </main>
