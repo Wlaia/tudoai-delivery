@@ -36,7 +36,7 @@ function Pedido({ c }: { c: Catalog }) {
     if (v.length < 9) return
     const r = await buscarCep(v)
     if (!r) { setCepMsg('CEP não encontrado. Preencha o endereço manualmente e escolha o bairro.'); return }
-    const zona = zonaDoEndereco(r, c.zones)
+    const zona = zonaDoEndereco(c.zones, r)
     setF((s) => ({ ...s, address: formatarEndereco(r), zoneId: zona?.id ?? s.zoneId }))
     setCepMsg(zona ? `Encontramos ${zona.name.replace(' (exemplo)', '')}.` : 'Encontramos o endereço, mas não o bairro: escolha o bairro abaixo.')
     document.getElementById('campo-numero')?.focus()
@@ -44,20 +44,21 @@ function Pedido({ c }: { c: Catalog }) {
   const zona = c.zones.find((z) => z.id === f.zoneId)
   const pct = Number(c.settings.deposit_percent ?? 30)
   const linhas = useMemo(() => lines.map((l) => {
-    const preco = l.kind === 'item' ? precoUnitario(c, l.id, l.sel) : null
-    const erro = l.kind === 'item' ? validarSelecao(c, l.id, l.sel) : null
-    const details = l.kind === 'item' ? descreverSelecao(c, l.id, l.sel) : l.details
-    return { ...l, price: preco ?? l.price, details, erro }
+  if (l.kind === "package") return { ...l, erro: null as string | null }
+  const item = c.items.find((i) => i.id === l.id)
+  if (item === undefined) return { ...l, erro: "Este item não está mais disponível." }
+  const sel = l.sel ?? {}
+  return { ...l, price: precoUnitario(item, sel) ?? l.price, details: descreverSelecao(item, sel), erro: validarSelecao(item, sel, l.qty) }
   }), [lines, c])
   const gratis = f.modo === 'entrega' && temFreteGratis(linhas)
   const taxa = f.modo === 'retirada' ? 0 : gratis ? 0 : zona?.fee ?? 0
   const minimoOk = atingiuPedidoMinimo(linhas)
   const faltaMinimo = faltaParaPedidoMinimo(linhas)
-  const podeQty = (l: (typeof linhas)[number]) => l.kind === 'package' || !l.sel?.people
+const podeQty = (l: (typeof linhas)[number], qty: number) => { const item = c.items.find((i) => i.id === l.id); return qty >= 1 && qty <= 50 && (l.kind === 'package' || item === undefined || l.erro === null || validarSelecao(item, l.sel ?? {}, qty) === null) }
   const fixo = sinalBuffet(linhas, c, pct)
   const t = cartTotals(linhas, taxa, pct, fixo)
   const integral = (fixo === null ? pct >= 100 : t.deposit >= t.total) || (isFutureDate(f.date) && f.date <= tomorrowISO())
-  const faltam = useMemo(() => (disp ? unavailableItems(itemNeeds(linhas, c.packages), disp) : []), [disp, linhas, c])
+  const faltam = useMemo(() => (disp ? unavailableItems(itemNeeds(lines, c.packages), disp) : []), [disp, lines, c.packages])
   const nomeItem = (id: string) => c.items.find((i) => i.id === id)?.name ?? 'item'
   const linhaIndisp = (l: (typeof linhas)[number]) => Object.keys(itemNeeds([l], c.packages)).some((id) => faltam.includes(id))
   const enviar = async (e: FormEvent) => {
@@ -80,13 +81,13 @@ function Pedido({ c }: { c: Catalog }) {
     if (Object.keys(er).length) { document.getElementById(`campo-${Object.keys(er)[0]}`)?.focus(); return }
     setEnvio({ status: 'enviando' })
     try {
-      const { booking_token } = await createBooking({
-        name: f.name.trim(), whatsapp: f.whatsapp, date: f.date, time: f.time, address: f.modo === 'entrega' ? f.address.trim() : 'Retirada no local', zoneId: f.modo === 'entrega' ? f.zoneId : null, guests: Number(f.guests) || null, notes: f.notes.trim(), lines, honeypot: f.website,
+      const token = await createBooking({
+        name: f.name.trim(), whatsapp: f.whatsapp, date: f.date, time: f.time, address: f.modo === "retirada" ? "Retirada no local" : [f.address.trim(), "nº " + f.numero.trim(), f.ref ? ("Ref.: " + f.ref.trim()) : ""].filter(Boolean).join(" - "), zoneId: f.modo === 'entrega' ? f.zoneId : null, guests: Number(f.guests) || null, notes: f.notes.trim(), lines, honeypot: f.website,
         demoFee: taxa, demoDepositPercent: pct, demoDeposit: fixo ?? undefined,
       })
-      guardarPedido(booking_token)
+      guardarPedido(token, f.date)
       clear()
-      nav(`/pedido/${booking_token}`, { state: { novo: true } })
+      nav(`/pedido/${token}`, { state: { novo: true } })
     } catch (err) { setEnvio({ status: 'idle', erro: friendlyError(err) }) }
   }
   if (!lines.length) return (
@@ -117,9 +118,9 @@ function Pedido({ c }: { c: Catalog }) {
             </div>
             {l.erro && <p role="alert" className="mt-1 text-sm font-bold text-coral">{l.erro}</p>}
             <div className="mt-2 flex items-center gap-2">
-              <button type="button" aria-label="Diminuir quantidade" disabled={!podeQty(l)} onClick={() => setQty(l.key, l.qty - 1)} className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-linha bg-card text-xl font-bold disabled:opacity-40">−</button>
+              <button type="button" aria-label="Diminuir" disabled={!podeQty(l, l.qty - 1)} onClick={() => setQty(l.key, l.qty - 1)} className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-linha bg-card text-xl font-bold disabled:opacity-40">−</button>
               <span aria-live="polite" className="w-10 text-center font-bold">{l.qty}</span>
-              <button type="button" aria-label="Aumentar quantidade" disabled={!podeQty(l)} onClick={() => setQty(l.key, l.qty + 1)} className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-linha bg-card text-xl font-bold disabled:opacity-40">+</button>
+              <button type="button" aria-label="Aumentar" disabled={!podeQty(l, l.qty + 1)} onClick={() => setQty(l.key, l.qty + 1)} className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-linha bg-card text-xl font-bold disabled:opacity-40">+</button>
               <span className="ml-auto font-bold">{brl(l.price * l.qty)}</span>
             </div>
             {linhaIndisp(l) && <p role="alert" className="mt-1 text-sm font-bold text-coral">Indisponível nessa data.</p>}
