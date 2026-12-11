@@ -102,7 +102,7 @@ export const Home = () => (
               <ul className="mt-4 grid gap-4 min-[480px]:grid-cols-2 lg:grid-cols-3">
                 {destaque.map((p, n) => (
                   <li key={p.id}>
-                    <PacoteCard pacote={p} i={n} />
+                    <PacoteCard p={p} c={c} n={n} />
                   </li>
                 ))}
               </ul>
