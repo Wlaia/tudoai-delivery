@@ -33,10 +33,11 @@ select p.id, i.id, 1 from packages p join items i on
   or (p.name like 'Mesa de doces%' and i.name in ('Mesa de doces finos (exemplo)','Bolo decorado (exemplo)'));
 
 insert into delivery_zones (name, city, fee) values
-  ('Parque Mambucaba / Perequê (exemplo)', 'Angra dos Reis', 0),
-  ('Centro (exemplo)', 'Angra dos Reis', 50),
-  ('Centro (exemplo)', 'Paraty', 80),
-  ('Centro (exemplo)', 'Mangaratiba', 100);
+  ('Centro','Angra dos Reis',4.99),
+  ('Parque Mambucaba','Angra dos Reis',6.99),
+  ('Frade','Angra dos Reis',7.99),
+  ('Japuíba','Angra dos Reis',9.99),
+  ('Outro','Angra dos Reis',12.99);
 
 insert into message_templates (key, title, body) values
   ('confirmacao','Confirmação','Olá, {nome}! Seu pedido para {data} foi aceito. Total: {total}.'),
@@ -54,7 +55,7 @@ insert into settings (key, value, is_public) values
   ('pix_name','TudoAi Delivery', false),
   ('pix_city','Angra dos Reis', false),
   ('cancel_rules','Regras de cancelamento: (edite este texto).', true),
-  ('hours','Seg a Sáb, 9h às 18h (exemplo)', true);
+  ('hours','Todos os dias, 10h às 23h',true);
 
 insert into testimonials (author, body, approved) values
   ('Cliente exemplo', 'Depoimento de exemplo — substitua pelos reais.', true);
