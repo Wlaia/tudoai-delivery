@@ -7,7 +7,7 @@ import { isDemo } from '@/lib/api'
 import { brl, waLink } from '@/lib/format'
 import { listarPedidos } from '@/lib/meusPedidos'
 import { useCart } from '@/features/cart/CartContext'
-import { useCatalogState } from '@/features/catalog/CatalogoContext'
+import { useCatalogState } from '@/features/catalog/CatalogContext'
 
 const nav = [{ to: '/', label: 'Início', end: true }, { to: '/catalogo', label: 'Catálogo' }, { to: '/pacotes', label: 'Pacotes' }]
 
