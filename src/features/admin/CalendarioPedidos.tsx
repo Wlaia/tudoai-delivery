@@ -12,7 +12,7 @@ type Modo = 'mes' | 'semana' | 'dia'
 const MODOS: { k: Modo; t: string }[] = [{ k: 'mes', t: 'Mês' }, { k: 'semana', t: 'Semana' }, { k: 'dia', t: 'Dia' }]
 
 const Cartao = ({ b }: { b: AdminBooking }) => (
-  <Link to={`/admin/pedidos/${b.id}`} className="block min-h-[44px] rounded-2xl bg-white p-3 shadow-sm">
+  <Link to={`/admin/pedidos/${b.id}`} className="block min-h-[44px] rounded-2xl bg-card p-3 shadow-sm">
     <span className="flex items-center justify-between gap-2">
       <span className="font-extrabold">{b.event_time.slice(0, 5)} · {b.customers.name}</span>
       <Selo s={b.status} />
@@ -48,7 +48,7 @@ export function CalendarioPedidos({ bookings }: { bookings: AdminBooking[] }) {
       <div role="group" aria-label="Status exibidos" className="mb-3 flex flex-wrap gap-2">
         {ATIVOS.map((s) => (
           <button key={s} aria-pressed={mostrar[s]} onClick={() => setMostrar({ ...mostrar, [s]: !mostrar[s] })}
-            className={`min-h-[44px] rounded-full border-2 px-3 text-sm font-bold ${mostrar[s] ? `${COR_STATUS[s]} border-tinta/40` : 'border-tinta/20 bg-white text-tinta/60 line-through'}`}>
+            className={`min-h-[44px] rounded-full border-2 px-3 text-sm font-bold ${mostrar[s] ? `${COR_STATUS[s]} border-tinta/40` : 'border-linha bg-card text-suave line-through'}`}>
             {ROTULO[s]} ({contagem(s)})
           </button>
         ))}
@@ -57,17 +57,17 @@ export function CalendarioPedidos({ bookings }: { bookings: AdminBooking[] }) {
       <div role="tablist" aria-label="Modo do calendário" className="mb-3 grid grid-cols-3 gap-2">
         {MODOS.map((m) => (
           <button key={m.k} role="tab" aria-selected={modo === m.k} onClick={() => setModo(m.k)}
-            className={`min-h-[44px] rounded-full border-2 font-bold ${modo === m.k ? 'border-laranja bg-laranja text-white' : 'border-tinta/20 bg-white'}`}>{m.t}</button>
+            className={`min-h-[44px] rounded-full border-2 font-bold ${modo === m.k ? 'border-laranja bg-laranja text-white' : 'border-linha bg-card'}`}>{m.t}</button>
         ))}
       </div>
 
       <div className="mb-2 flex items-center justify-between gap-2">
-        <button className="h-11 w-11 rounded-full bg-white text-xl font-bold" aria-label="Anterior" onClick={() => passo(-1)}>‹</button>
+        <button className="h-11 w-11 rounded-full bg-card text-xl font-bold" aria-label="Anterior" onClick={() => passo(-1)}>‹</button>
         <div className="text-center">
           <h2 className="text-lg font-extrabold" aria-live="polite">{titulo}</h2>
           {ref !== hoje && <button className="min-h-[44px] text-sm font-bold text-laranja underline" onClick={() => setRef(hoje)}>Ir para hoje</button>}
         </div>
-        <button className="h-11 w-11 rounded-full bg-white text-xl font-bold" aria-label="Próximo" onClick={() => passo(1)}>›</button>
+        <button className="h-11 w-11 rounded-full bg-card text-xl font-bold" aria-label="Próximo" onClick={() => passo(1)}>›</button>
       </div>
 
       {modo === 'mes' && (
@@ -84,7 +84,7 @@ export function CalendarioPedidos({ bookings }: { bookings: AdminBooking[] }) {
                     <td key={j}>
                       <button onClick={() => setRef(d)} aria-pressed={foco}
                         aria-label={`${dateBR(d)}${lista.length ? `: ${lista.map((b) => ROTULO[b.status]).join(', ')}` : ''}`}
-                        className={`flex h-14 w-full flex-col items-center justify-start gap-0.5 rounded-xl pt-1 text-sm font-bold ${foco ? 'bg-laranja text-white' : 'bg-white'} ${d === hoje ? 'ring-2 ring-tinta' : ''}`}>
+                        className={`flex h-14 w-full flex-col items-center justify-start gap-0.5 rounded-xl pt-1 text-sm font-bold ${foco ? 'bg-laranja text-white' : 'bg-card'} ${d === hoje ? 'ring-2 ring-tinta' : ''}`}>
                         {Number(d.slice(8))}
                         <span aria-hidden className="flex flex-wrap justify-center gap-0.5 px-0.5">
                           {lista.slice(0, 4).map((b) => <span key={b.id} className={`h-2.5 w-2.5 rounded-full border border-tinta/40 ${PONTO[b.status]}`} />)}
@@ -106,10 +106,10 @@ export function CalendarioPedidos({ bookings }: { bookings: AdminBooking[] }) {
           {semana.map((d) => {
             const lista = porDia[d] ?? []
             return (
-              <li key={d} className={`rounded-2xl p-2 ${d === hoje ? 'bg-amarelo/30 ring-2 ring-tinta' : 'bg-white/60'}`}>
+              <li key={d} className={`rounded-2xl p-2 ${d === hoje ? 'bg-amarelo/30 ring-2 ring-tinta' : 'bg-card/60'}`}>
                 <button className="flex min-h-[44px] w-full items-center justify-between font-extrabold" onClick={() => { setRef(d); setModo('dia') }}>
                   <span>{DIAS_SEMANA[new Date(Number(d.slice(0, 4)), Number(d.slice(5, 7)) - 1, Number(d.slice(8))).getDay()]}, {dateBR(d).slice(0, 5)}</span>
-                  <span className="text-sm font-semibold text-tinta/70">{lista.length ? `${lista.length} evento(s)` : 'livre'}</span>
+                  <span className="text-sm font-semibold text-suave">{lista.length ? `${lista.length} evento(s)` : 'livre'}</span>
                 </button>
                 {lista.length > 0 && <div className="mt-1 space-y-2">{lista.map((b) => <Cartao key={b.id} b={b} />)}</div>}
               </li>
@@ -125,6 +125,6 @@ export function CalendarioPedidos({ bookings }: { bookings: AdminBooking[] }) {
 
 function Dia({ lista }: { lista: AdminBooking[] }) {
   return lista.length === 0
-    ? <p className="rounded-festa bg-white p-4">Nada marcado neste dia.</p>
+    ? <p className="rounded-festa bg-card p-4">Nada marcado neste dia.</p>
     : <ul className="space-y-2">{lista.map((b) => <li key={b.id}><Cartao b={b} /></li>)}</ul>
 }

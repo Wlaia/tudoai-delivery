@@ -21,34 +21,38 @@
   --fundo: 20 18 16;
   --cartao: 32 29 25;
   --tinta: 245 241 232;
-  --suave: 170 162 148;
-  --linha: 55 50 43;
+  --suave: 186 178 165;
+  --linha: 68 62 54;
   --macio: 51 42 20;
   color-scheme: dark;
 }
 
 body { @apply bg-creme font-corpo text-tinta antialiased; }
-h1, h2, h3 { @apply font-titulo; }
+h1 { @apply font-titulo font-black uppercase tracking-tight; }
+h2, h3 { @apply font-titulo; }
 ::selection { background: rgb(var(--amarelo)); color: #16130f; }
 :focus-visible { outline: 3px solid rgb(var(--vermelho)); outline-offset: 2px; }
 
-/* Botoes do modelo: pilula vermelha; verde do WhatsApp; amarelo claro. */
-.btn { @apply inline-flex min-h-[44px] items-center justify-center rounded-full bg-laranja px-6 font-bold text-white transition hover:bg-coral active:scale-95; }
+/* Botoes em pilula (Manual v1.0): vermelho acao principal, contorno secundaria, verde so WhatsApp. */
+.btn { @apply inline-flex min-h-[42px] items-center justify-center rounded-full bg-laranja px-5 text-sm font-extrabold text-white transition hover:bg-coral active:scale-95; }
+.btn-contorno { @apply inline-flex min-h-[42px] items-center justify-center rounded-full border-2 border-linha bg-card px-5 text-sm font-extrabold text-tinta transition hover:border-tinta active:scale-95; }
 .btn-claro { @apply bg-amarelo text-[#16130f] hover:brightness-95; }
-.btn-verde { @apply inline-flex min-h-[52px] w-full items-center justify-center rounded-full bg-whats px-6 font-bold text-white transition hover:brightness-110 active:scale-95; }
+.btn-verde { @apply inline-flex min-h-[52px] w-full items-center justify-center rounded-full bg-whats px-6 font-extrabold text-white transition hover:brightness-110 active:scale-95; }
 
-/* Cartao do modelo: branco, raio 20px, borda suave. */
-.card-festa { @apply overflow-hidden rounded-festa border border-linha bg-card shadow-sm transition hover:-translate-y-0.5 hover:shadow-md; }
-.campo { @apply mt-1 min-h-[44px] w-full rounded-xl border-2 border-linha bg-card px-3 py-2 text-tinta placeholder:text-suave; }
+/* Cartao: branco sobre fundo claro, raio bem arredondado. */
+.card-festa { @apply overflow-hidden rounded-2xl border border-linha/80 bg-card shadow-sm transition hover:-translate-y-0.5 hover:shadow-md; }
+.campo { @apply mt-1 min-h-[44px] w-full rounded-xl border border-linha bg-card px-3.5 py-2 text-tinta placeholder:text-suave; }
 .campo:focus-visible { border-color: rgb(var(--vermelho)); }
 
-/* Hero do modelo. */
-.titulo-hero { font-family: Archivo, system-ui, sans-serif; font-size: clamp(3.25rem, 8vw, 6.5rem); font-weight: 900; text-transform: uppercase; letter-spacing: -0.055em; line-height: 0.88; }
-.kicker { @apply inline-block rotate-[-1.5deg] rounded-full bg-amarelo px-3 py-1 text-sm font-extrabold uppercase tracking-wide text-[#16130f]; }
-.logo-quadrado { @apply flex h-[42px] w-[42px] rotate-[-4deg] items-center justify-center rounded-[10px] bg-laranja text-white shadow-sm; }
+/* Hero e selos (Manual v1.0): Archivo 900 caixa alta + selos inclinados a -1.5deg. */
+.titulo-hero { font-family: Archivo, system-ui, sans-serif; font-size: clamp(2.6rem, 6.5vw, 5.25rem); font-weight: 900; text-transform: uppercase; letter-spacing: -0.05em; line-height: 0.9; }
+.kicker { @apply inline-flex items-center gap-1.5 rotate-[-1.5deg] rounded-full bg-amarelo px-3.5 py-1 font-estreita text-xs font-bold uppercase tracking-wide text-[#16130f]; }
+.selo-destaque { @apply inline-block rotate-[-1.5deg] rounded-full bg-amarelo px-2.5 py-0.5 font-estreita text-[11px] font-bold uppercase tracking-wide text-[#16130f]; }
+.selo-oferta { @apply inline-block rotate-[-1.5deg] rounded-full bg-laranja px-3 py-1 font-estreita text-xs font-bold uppercase tracking-wide text-white; }
+.logo-quadrado { @apply flex h-[42px] w-[42px] shrink-0 rotate-[-4deg] items-center justify-center rounded-[12px_12px_12px_3px] bg-laranja text-white; }
 
 /* Pilulas de categoria e segmentos entrega/retirada. */
-.chip { @apply inline-flex min-h-[40px] shrink-0 items-center rounded-full border-2 border-linha bg-card px-4 py-1.5 font-bold text-tinta transition hover:border-laranja; }
+.chip { @apply inline-flex min-h-[38px] shrink-0 items-center rounded-full border border-linha bg-card px-4 py-1.5 text-sm font-bold text-tinta transition hover:border-laranja; }
 .chip-ativo { @apply border-laranja bg-laranja text-white hover:border-laranja; }
 .segmento { @apply flex rounded-full border border-linha bg-black/5 p-1 dark:bg-white/10; }
 .segmento button { @apply flex-1 rounded-full px-4 py-2 text-sm font-bold text-suave transition; }
@@ -56,15 +60,22 @@ h1, h2, h3 { @apply font-titulo; }
 
 /* Stepper preto do carrinho e selo de frete gratis. */
 .stepper { @apply inline-flex items-center gap-1 rounded-full bg-tinta px-1 py-1 text-creme; }
-.stepper button { @apply flex h-8 w-8 items-center justify-center rounded-full text-lg font-extrabold leading-none hover:bg-white/10; }
-.selo-gratis { @apply inline-flex items-center gap-2 rounded-full bg-black px-4 py-2 text-sm font-bold text-white shadow-lg dark:bg-white dark:text-black; }
+.stepper button { @apply flex h-8 w-8 items-center justify-center rounded-full text-base font-extrabold leading-none hover:bg-white/10; }
+.selo-gratis { @apply inline-flex items-center gap-2 rounded-full bg-black px-4 py-2 text-xs font-bold text-white shadow-lg dark:bg-white dark:text-black; }
 .selo-gratis strong { @apply text-amarelo; }
 
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
-.flor-boia { animation: boia ease-in-out infinite alternate; }
-@keyframes boia { to { transform: translate(18px, -46px) rotate(24deg); } }
 .confete span { position: absolute; top: -12px; width: 9px; height: 14px; border-radius: 2px; animation: cai linear forwards; }
 @keyframes cai { to { transform: translateY(105vh) rotate(540deg); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .confete { display: none; } }
+
+#cupom-print-root { display: none; }
+@media print {
+  @page { size: 58mm auto; margin: 2mm; }
+  html, body { background: #ffffff !important; color: #000000 !important; margin: 0 !important; padding: 0 !important; }
+  body > *:not(#cupom-print-root) { display: none !important; }
+  #cupom-print-root { display: block !important; width: 54mm; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 11px; line-height: 1.35; color: #000000; }
+  #cupom-print-root pre { margin: 0; white-space: pre-wrap; word-break: break-word; font-family: inherit; }
+}

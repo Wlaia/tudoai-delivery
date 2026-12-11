@@ -5,26 +5,25 @@ import { Confete } from '@/components/Confete'
 import { PixPagamento } from './PixPagamento'
 import { loadBooking } from '@/lib/api'
 import { esquecerPedido, guardarPedido } from '@/lib/meusPedidos'
-import { comEscolhas, brl, dateBR, waLink } from '@/lib/format'
+import { comEscolhas, brl, dateBR, formatPagamento, waLink } from '@/lib/format'
 import { useCatalogState } from '@/features/catalog/CatalogContext'
+import { useStore } from '@/features/store/StoreContext'
 import type { BookingStatus, BookingView } from '@/types'
 
 const TEXTO: Record<BookingStatus, { t: string; d: string }> = {
-  pendente: { t: 'Pedido enviado', d: 'Estamos analisando. Você receberá a resposta pelo WhatsApp e aqui nesta página.' },
-  aguardando_sinal: { t: 'Pedido aceito! Falta o sinal', d: 'Pague o sinal para confirmar o seu pedido.' },
-  confirmado: { t: 'Pedido confirmado 🎉', d: 'Seu pedido está confirmado. Até a entrega!' },
-  realizado: { t: 'Pedido entregue', d: 'Obrigada por pedir com a gente!' },
+  pendente: { t: 'Pedido enviado', d: 'Aguardando a loja aceitar seu pedido.' },
+  aguardando_sinal: { t: 'Pedido aceito! Em produção', d: 'Estamos preparando seu pedido.' },
+  confirmado: { t: 'Saiu para entrega', d: 'Seu pedido está a caminho! Prepare o pagamento na entrega.' },
+  realizado: { t: 'Pedido entregue', d: 'Obrigado por pedir com a gente!' },
   recusado: { t: 'Não conseguimos atender esse pedido', d: 'Veja o motivo abaixo e fale com a gente para ajustar.' },
   cancelado: { t: 'Pedido cancelado', d: 'Se foi engano, chame no WhatsApp.' },
 }
 const ETAPAS: BookingStatus[] = ['pendente', 'aguardando_sinal', 'confirmado', 'realizado']
-const NOMES = ['Análise', 'Sinal', 'Confirmado', 'Entregue']
 
 /** Verde com ✓ = já passou; laranja = onde o pedido está esperando; cinza = ainda vem. */
-function BarraProgresso({ etapa, status, integral }: { etapa: number; status: BookingStatus; integral: boolean }) {
-  const nomes = integral ? NOMES.map((n) => n === 'Sinal' ? 'Pagamento' : n) : NOMES
-  // confirmado e realizado já aconteceram: a própria etapa conta como feita
-  const feitas = status === 'confirmado' || status === 'realizado' ? etapa + 1 : etapa
+function BarraProgresso({ etapa, status, retirada }: { etapa: number; status: BookingStatus; retirada: boolean }) {
+  const nomes = ['Recebido', 'Em produção', retirada ? 'Pronto p/ retirada' : 'Saiu p/ entrega', 'Entregue']
+  const feitas = status === 'realizado' ? 4 : etapa
   return (
     <div className="relative mt-6" role="progressbar" aria-label="Etapas do pedido" aria-valuemin={1} aria-valuemax={4} aria-valuenow={etapa + 1}
       aria-valuetext={`Passo ${etapa + 1} de 4: ${nomes[etapa]}`}>
@@ -37,10 +36,10 @@ function BarraProgresso({ etapa, status, integral }: { etapa: number; status: Bo
           const atual = !feita && n === etapa
           return (
             <li key={nome} className="flex flex-col items-center gap-1">
-              <span aria-hidden className={`flex h-10 w-10 items-center justify-center rounded-full text-base font-extrabold ${feita ? 'bg-[#2F7D4F] text-white' : atual ? 'bg-laranja text-white ring-4 ring-laranja/30' : 'border-2 border-tinta/20 bg-white text-tinta/50'}`}>
+              <span aria-hidden className={`flex h-10 w-10 items-center justify-center rounded-full text-base font-extrabold ${feita ? 'bg-[#2F7D4F] text-white' : atual ? 'bg-laranja text-white ring-4 ring-laranja/30' : 'border border-linha bg-card text-suave'}`}>
                 {feita ? '✓' : n + 1}
               </span>
-              <span className={atual ? 'font-extrabold text-laranja' : feita ? 'font-bold' : 'text-tinta/60'}>{nome}</span>
+              <span className={atual ? 'font-extrabold text-laranja' : feita ? 'font-bold' : 'text-suave'}>{nome}</span>
             </li>
           )
         })}
@@ -53,24 +52,40 @@ export function Pedido() {
   const { token = '' } = useParams()
   const { state } = useLocation()
   const cat = useCatalogState().state
-  const wa = cat.status === 'ok' ? cat.catalog.settings.whatsapp : '5524999999999'
+  const { store, href } = useStore()
+  const wa = cat.status === 'ok' ? cat.catalog.settings.whatsapp : '5524992777262'
   const [b, setB] = useState<BookingView | null | undefined>(undefined)
   const [copiado, setCopiado] = useState(false)
 
   useEffect(() => {
     let vivo = true
-    const buscar = () => loadBooking(token).then((v) => { if (!vivo) return; setB(v); if (v) guardarPedido(token, v.event_date); else esquecerPedido(token) }, () => vivo && setB((x) => x ?? null))
+    const slug = store?.slug ?? 'tudoai'
+    const buscar = () => loadBooking(token).then((v) => { if (!vivo) return; setB(v); if (v) guardarPedido(token, v.event_date, undefined, Date.now(), slug); else esquecerPedido(token, undefined, slug) }, () => vivo && setB((x) => x ?? null))
     buscar()
     const id = setInterval(buscar, 10000) // acompanha mudanças de status
     return () => { vivo = false; clearInterval(id) }
-  }, [token])
+  }, [token, store?.slug])
 
   if (b === undefined) return <Carregando />
   if (b === null) return <main className="mx-auto max-w-md px-5 py-16"><Vazio>Pedido não encontrado. Confira o link ou <Link className="font-bold underline" to="/">volte ao início</Link>.</Vazio></main>
 
   // festa para hoje/amanhã (ou sinal de 100%): o banco grava o sinal igual ao total
   const integral = b.total > 0 && b.deposit_amount >= b.total
-  const tx = integral && b.status === 'aguardando_sinal' ? { t: 'Pedido aceito! Falta o pagamento', d: 'Pague o valor total para garantir a sua data.' } : TEXTO[b.status]
+  const naEntrega = b.payment_method !== 'pix_online'
+  const pagamentoTexto = formatPagamento(b.payment_method, b.change_for)
+  const retirada = b.address === 'Retirada no local'
+  const etaTexto = retirada ? 'Retirada pronta em ~20–30 min' : `Entrega estimada em ${b.delivery_eta || '30–50 min'}`
+  const tx = b.status === 'aguardando_sinal'
+    ? (naEntrega
+      ? { t: 'Pedido aceito! Em produção', d: `Estamos preparando seu pedido. Pagamento na ${retirada ? 'retirada' : 'entrega'}: ${pagamentoTexto}.` }
+      : integral
+        ? { t: 'Pedido aceito! Em produção', d: 'Estamos preparando seu pedido.' }
+        : TEXTO[b.status])
+    : b.status === 'confirmado' && retirada
+      ? { t: 'Pronto para retirada', d: `Seu pedido está pronto para retirada. Pagamento no local: ${pagamentoTexto}.` }
+      : b.status === 'confirmado'
+        ? { t: 'Saiu para entrega', d: `Seu pedido está a caminho! Pagamento na entrega: ${pagamentoTexto}.` }
+        : TEXTO[b.status]
   const msg = `Olá! Acabei de fazer uma pedido para ${dateBR(b.event_date)} às ${b.event_time.slice(0, 5)}.\n` +
     b.items.map((i) => `• ${i.qty}x ${comEscolhas(i)}`).join('\n') + `\nTotal estimado: ${brl(b.total)}\nAcompanhar: ${location.href}`
   const msgComprovante = `Olá! Segue o comprovante do ${integral ? 'pagamento' : 'sinal'} do meu pedido para ${dateBR(b.event_date)} (${b.customer_name}).
@@ -86,11 +101,21 @@ Acompanhar: ${location.href}`
       <h1 className="text-3xl font-extrabold" aria-live="polite">{tx.t}</h1>
       <p className="mt-2">{tx.d}</p>
 
-      {etapa >= 0 && <BarraProgresso etapa={etapa} status={b.status} integral={integral} />}
+      {etapa >= 0 && <BarraProgresso etapa={etapa} status={b.status} retirada={retirada} />}
 
-      {b.status === 'recusado' && b.decline_reason && <p className="mt-4 rounded-festa bg-white p-4"><b>Motivo:</b> {b.decline_reason}</p>}
+      {b.status !== 'recusado' && b.status !== 'cancelado' && b.status !== 'realizado' && (
+        <section className="mt-5 flex items-center justify-between gap-3 rounded-2xl border border-linha bg-card p-4">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wide text-suave">Tempo de espera</p>
+            <p className="font-titulo text-lg font-extrabold text-tinta">{etaTexto}</p>
+          </div>
+          <span className="selo-destaque shrink-0">{retirada ? 'Retirada' : 'Delivery'}</span>
+        </section>
+      )}
 
-      {b.status === 'aguardando_sinal' && (
+      {b.status === 'recusado' && b.decline_reason && <p className="mt-4 rounded-2xl border border-linha bg-card p-4"><b>Motivo:</b> {b.decline_reason}</p>}
+
+      {b.status === 'aguardando_sinal' && !naEntrega && (
         <section className="mt-6 rounded-festa bg-amarelo/40 p-5">
           <h2 className="text-xl font-extrabold">Pagar o {integral ? 'valor total' : 'sinal'}: {brl(b.deposit_amount)}</h2>
           {b.pix_key ? (
@@ -100,11 +125,12 @@ Acompanhar: ${location.href}`
         </section>
       )}
 
-      <section className="mt-6 rounded-festa bg-white p-5">
+      <section className="mt-6 rounded-2xl border border-linha bg-card p-5">
         <h2 className="text-xl font-extrabold">Resumo</h2>
         <p className="mt-1">{dateBR(b.event_date)} às {b.event_time.slice(0, 5)} · {b.address}</p>
-        <ul className="mt-3 space-y-1">{b.items.map((i, n) => <li key={n} className="flex justify-between"><span>{i.qty}× {i.name}{i.details && <span className="block text-sm text-tinta/70">{i.details}</span>}</span><span>{brl(i.unit_price * i.qty)}</span></li>)}</ul>
-        <p className="mt-2 flex justify-between"><span>Taxa de entrega</span><span>{brl(b.delivery_fee)}</span></p>
+        <ul className="mt-3 space-y-1">{b.items.map((i, n) => <li key={n} className="flex justify-between"><span>{i.qty}× {i.name}{i.details && <span className="block text-sm text-suave">{i.details}</span>}</span><span>{brl(i.unit_price * i.qty)}</span></li>)}</ul>
+        <p className="mt-2 flex justify-between"><span>Taxa de entrega</span><span>{b.delivery_fee > 0 ? brl(b.delivery_fee) : 'Grátis'}</span></p>
+        <p className="mt-1 flex justify-between"><span>Pagamento</span><span className="font-bold">{pagamentoTexto}{b.deposit_paid ? ' · Pago ✔' : ''}</span></p>
         <p className="mt-1 flex justify-between text-lg font-extrabold"><span>Total</span><span>{brl(b.total)}</span></p>
       </section>
 
@@ -116,9 +142,9 @@ Acompanhar: ${location.href}`
         <button type="button" className="btn btn-claro" onClick={() => {
           navigator.clipboard?.writeText(location.href).then(() => { setCopiado(true); setTimeout(() => setCopiado(false), 2500) }, () => undefined)
         }}>{copiado ? 'Link copiado ✔' : 'Copiar link do pedido'}</button>
-        <Link className="btn btn-claro" to="/catalogo">Ver catálogo</Link>
+        <Link className="btn btn-claro" to={href('/catalogo')}>Ver catálogo</Link>
       </div>
-      <p className="mt-4 text-sm text-tinta/70">Este pedido fica salvo neste aparelho: é só abrir o site e tocar em “Acompanhar meu pedido”. O link é só seu e mostra o status em tempo real; copie ou envie pelo WhatsApp para abrir em outro aparelho.</p>
+      <p className="mt-4 text-sm text-suave">Este pedido fica salvo neste aparelho: é só abrir o site e tocar em “Acompanhar meu pedido”. O link é só seu e mostra o status em tempo real; copie ou envie pelo WhatsApp para abrir em outro aparelho.</p>
     </main>
   )
 }

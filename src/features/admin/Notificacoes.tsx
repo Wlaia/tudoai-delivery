@@ -22,7 +22,7 @@ export function Notificacoes({ valores }: { valores: Record<string, string> }) {
   }
 
   return (
-    <section aria-labelledby="titulo-notificacoes" className="mt-4 rounded-festa bg-white p-4">
+    <section aria-labelledby="titulo-notificacoes" className="mt-4 rounded-festa bg-card p-4">
       <h2 id="titulo-notificacoes" className="text-xl font-extrabold">Notificações</h2>
       <p className="text-sm">Escolha o que você quer receber no celular. Salva sozinho.</p>
       <ul className="mt-3 divide-y divide-tinta/10">
@@ -32,11 +32,11 @@ export function Notificacoes({ valores }: { valores: Record<string, string> }) {
             <li key={k} className="py-3">
               <label className="flex min-h-[44px] items-start gap-3">
                 <input type="checkbox" className="mt-1 h-6 w-6 shrink-0" checked={ligado} onChange={(e) => void gravar(`notif_${k}`, e.target.checked ? 'on' : 'off')} />
-                <span><span className="block font-extrabold">{titulo}</span><span className="block text-sm text-tinta/70">{explicacao}</span></span>
+                <span><span className="block font-extrabold">{titulo}</span><span className="block text-sm text-suave">{explicacao}</span></span>
               </label>
               {ligado && rotulo && (
                 <label className="mt-1 flex items-center justify-between gap-3 pl-9 text-sm font-bold">{rotulo}
-                  <select className="min-h-[44px] rounded-xl border-2 border-tinta/20 bg-white px-3" value={v(`notif_${k}_dias`, String(padrao))} onChange={(e) => void gravar(`notif_${k}_dias`, e.target.value)}>
+                  <select className="min-h-[44px] rounded-xl border-2 border-linha bg-card px-3" value={v(`notif_${k}_dias`, String(padrao))} onChange={(e) => void gravar(`notif_${k}_dias`, e.target.value)}>
                     {[1, 2, 3, 5, 7, 10, 15].map((n) => <option key={n} value={n}>{n}</option>)}
                   </select>
                 </label>
@@ -46,7 +46,7 @@ export function Notificacoes({ valores }: { valores: Record<string, string> }) {
         })}
       </ul>
       <label className="mt-2 flex items-center justify-between gap-3 font-bold">Horário dos lembretes
-        <select className="min-h-[44px] rounded-xl border-2 border-tinta/20 bg-white px-3" value={v('notif_hora', '9')} onChange={(e) => void gravar('notif_hora', e.target.value)}>
+        <select className="min-h-[44px] rounded-xl border-2 border-linha bg-card px-3" value={v('notif_hora', '9')} onChange={(e) => void gravar('notif_hora', e.target.value)}>
           {[7, 8, 9, 10, 12, 14, 16, 18, 20].map((n) => <option key={n} value={n}>{n}h</option>)}
         </select>
       </label>

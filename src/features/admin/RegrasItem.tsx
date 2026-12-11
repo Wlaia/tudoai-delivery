@@ -6,7 +6,7 @@ interface Linha { label: string; people: string; price: string }
 interface Grupo extends Omit<ChoiceGroup, 'options' | 'extras'> { texto: string }
 
 const preco = (v: number) => (Number.isFinite(v) ? v.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) : '')
-const botao = 'min-h-[40px] rounded-full border-2 border-tinta/20 bg-white px-3 text-sm font-bold'
+const botao = 'min-h-[40px] rounded-full border-2 border-linha bg-card px-3 text-sm font-bold'
 
 /** Campos das regras do produto. Guarda o texto digitado e devolve os valores prontos. */
 export function RegrasItem({ valor, onChange }: { valor: Partial<Item>; onChange: (patch: Partial<Item>) => void }) {
@@ -26,7 +26,7 @@ export function RegrasItem({ valor, onChange }: { valor: Partial<Item>; onChange
   const grupo = (n: number, p: Partial<Grupo>) => mudarGrupos(grupos.map((g, i) => (i === n ? { ...g, ...p } : g)))
 
   return (
-    <fieldset className="space-y-3 rounded-2xl border-2 border-tinta/10 p-3">
+    <fieldset className="space-y-3 rounded-2xl border-2 border-linha p-3">
       <legend className="px-1 font-extrabold">Opções do produto</legend>
       <div><label htmlFor="r-modo" className="block font-bold">Como é o preço</label>
         <select id="r-modo" className="campo" value={modo} onChange={(e) => onChange({ price_mode: e.target.value as PriceMode })}>
@@ -57,7 +57,7 @@ export function RegrasItem({ valor, onChange }: { valor: Partial<Item>; onChange
                 ? <input aria-label={`Até quantas pessoas, linha ${n + 1}`} placeholder="Até (pessoas)" type="number" min="1" inputMode="numeric" className="campo min-w-0" value={l.people} onChange={(e) => linha(n, { people: e.target.value })} />
                 : <input aria-label={`Nome do tamanho, linha ${n + 1}`} placeholder="Tamanho (ex.: 2 kg)" className="campo min-w-0" value={l.label} onChange={(e) => linha(n, { label: e.target.value })} />}
               <input aria-label={`Preço, linha ${n + 1}`} placeholder="R$" inputMode="decimal" className="campo min-w-0" value={l.price} onChange={(e) => linha(n, { price: e.target.value })} />
-              <button type="button" aria-label={`Remover linha ${n + 1}`} className="h-10 w-10 shrink-0 rounded-full border-2 border-tinta/20 bg-white font-bold" onClick={() => mudarLinhas(linhas.filter((_, i) => i !== n))}>×</button>
+              <button type="button" aria-label={`Remover linha ${n + 1}`} className="h-10 w-10 shrink-0 rounded-full border-2 border-linha bg-card font-bold" onClick={() => mudarLinhas(linhas.filter((_, i) => i !== n))}>×</button>
             </div>
           ))}
           <button type="button" className={botao} onClick={() => mudarLinhas([...linhas, { label: '', people: '', price: '' }])}>+ Linha</button>
@@ -73,9 +73,9 @@ export function RegrasItem({ valor, onChange }: { valor: Partial<Item>; onChange
 
       <div className="space-y-3">
         <p className="font-bold">Escolhas do cliente (sabores, massa, recheio…)</p>
-        <p className="text-sm text-tinta/70">Para uma opção cobrada à parte, escreva o valor: Topo de bolo = 35,00</p>
+        <p className="text-sm text-suave">Para uma opção cobrada à parte, escreva o valor: Topo de bolo = 35,00</p>
         {grupos.map((g, n) => (
-          <div key={n} className="space-y-2 rounded-xl bg-white p-3">
+          <div key={n} className="space-y-2 rounded-xl bg-card p-3">
             <input aria-label={`Nome do grupo ${n + 1}`} placeholder="Nome (ex.: Sabores)" className="campo" value={g.name} onChange={(e) => grupo(n, { name: e.target.value })} />
             <textarea aria-label={`Opções do grupo ${n + 1}, uma por linha`} placeholder={'Uma opção por linha. Para cobrar a mais: Topo de bolo = 35,00'} rows={4} className="campo" value={g.texto} onChange={(e) => grupo(n, { texto: e.target.value })} />
             <div className="grid grid-cols-2 gap-2">

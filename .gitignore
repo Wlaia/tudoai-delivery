@@ -4,3 +4,5 @@ dist
 .env.local
 *.local
 .insta/
+test-results/
+playwright-report/

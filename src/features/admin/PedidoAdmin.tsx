@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { comEscolhas, brl, dateBR, onlyDigits, toWaNumber, waLink } from '@/lib/format'
+import { comEscolhas, brl, dateBR, formatPagamento, onlyDigits, toWaNumber, waLink } from '@/lib/format'
 import { montarChecklist } from '@/lib/checklist'
 import { mensagemEquipe } from '@/lib/messages'
 import { gerarIcs } from '@/lib/ics'
+import { imprimirCupom58mm, rawbtHref } from '@/lib/printer'
 import { adminFriendly, conteudoPacotes, getBooking, patchBooking } from './adminApi'
 import { useConfig } from './useConfig'
 import { AcoesPedido } from './AcoesPedido'
@@ -55,7 +56,7 @@ export function PedidoAdmin() {
       </div>
       <p className="mt-1 font-bold text-laranja">{dateBR(b.event_date)} às {b.event_time.slice(0, 5)}</p>
 
-      <section className="mt-4 rounded-festa bg-white p-4">
+      <section className="mt-4 rounded-festa bg-card p-4">
         <h2 className="text-lg font-extrabold">Cliente e local</h2>
         <p className="mt-1">
           <a className="inline-flex min-h-[44px] items-center font-bold underline" href={`tel:+${toWaNumber(b.customers.whatsapp)}`}>{onlyDigits(b.customers.whatsapp)}</a>
@@ -66,10 +67,11 @@ export function PedidoAdmin() {
         {b.notes && <p className="mt-2 italic">“{b.notes}”</p>}
       </section>
 
-      <section className="mt-4 rounded-festa bg-white p-4">
+      <section className="mt-4 rounded-festa bg-card p-4">
         <h2 className="text-lg font-extrabold">Itens e valores</h2>
-        <ul className="mt-2 space-y-1">{b.booking_items.map((i, n) => <li key={n} className="flex justify-between"><span>{i.qty}× {i.name}{i.details && <span className="block text-sm text-tinta/70">{i.details}</span>}</span><span>{brl(i.unit_price * i.qty)}</span></li>)}</ul>
-        <p className="mt-2 flex justify-between"><span>Taxa de entrega</span><span>{brl(b.delivery_fee)}</span></p>
+        <ul className="mt-2 space-y-1">{b.booking_items.map((i, n) => <li key={n} className="flex justify-between"><span>{i.qty}× {i.name}{i.details && <span className="block text-sm text-suave">{i.details}</span>}</span><span>{brl(i.unit_price * i.qty)}</span></li>)}</ul>
+        <p className="mt-2 flex justify-between"><span>Taxa de entrega</span><span>{b.delivery_fee > 0 ? brl(b.delivery_fee) : 'Grátis'}</span></p>
+        <p className="flex justify-between"><span>Pagamento</span><span className="font-bold">{formatPagamento(b.payment_method, b.change_for)}</span></p>
         <p className="flex justify-between text-lg font-extrabold"><span>Total</span><span>{brl(b.total)}</span></p>
         <p className="flex justify-between"><span>{b.deposit_amount >= b.total ? 'Valor total' : 'Sinal'} {b.deposit_paid ? '(recebido)' : '(a receber)'}</span><span>{brl(b.deposit_amount)}</span></p>
         {(b.status === 'confirmado' || b.status === 'realizado') && b.total > b.deposit_amount && <p className="flex justify-between"><span>Saldo {b.balance_paid ? '(recebido)' : '(a receber)'}</span><span>{brl(b.total - b.deposit_amount)}</span></p>}
@@ -78,13 +80,19 @@ export function PedidoAdmin() {
 
       <div className="mt-4"><AcoesPedido b={b} onChanged={r.recarregar} /></div>
 
-      <section className="mt-6 space-y-2 rounded-festa bg-white p-4">
-        <h2 className="text-lg font-extrabold">Documentos e equipe</h2>
+      <section className="mt-6 space-y-2 rounded-2xl border border-linha bg-card p-4">
+        <h2 className="text-lg font-extrabold">Impressão e documentos</h2>
+        <button type="button" className="btn w-full" onClick={() => imprimirCupom58mm(b, settings.company_name || 'TudoAi Delivery')}>
+          Imprimir cupom (58mm)
+        </button>
+        <a className="btn-contorno w-full" href={rawbtHref(b, settings.company_name || 'TudoAi Delivery')}>
+          Imprimir direto no Android (RawBT)
+        </a>
         <button className="btn btn-claro w-full" onClick={contrato}>Gerar contrato (PDF)</button>
         {b.status === 'confirmado' && <button className="btn btn-claro w-full" onClick={ics}>Adicionar ao calendário (.ics)</button>}
       </section>
 
-      <section className="mt-6 rounded-festa bg-white p-4">
+      <section className="mt-6 rounded-festa bg-card p-4">
         <h2 className="text-lg font-extrabold">Lista de montagem</h2>
         <p className="text-sm">{dateBR(b.event_date)} às {b.event_time.slice(0, 5)} · {b.address}</p>
         {lista.status === 'loading' && <p role="status">Carregando…</p>}
@@ -95,14 +103,14 @@ export function PedidoAdmin() {
         <a className="btn btn-claro mt-2 w-full" href={`https://wa.me/?text=${encodeURIComponent(textoEquipe)}`}>Enviar para a equipe (WhatsApp)</a>
       </section>
 
-      <section className="mt-6 rounded-festa bg-white p-4">
+      <section className="mt-6 rounded-festa bg-card p-4">
         <label htmlFor="nota" className="block text-lg font-extrabold">Observações internas</label>
         <textarea id="nota" className="campo" rows={3} value={texto} onChange={(e) => { setNota(e.target.value); setMsg('') }} />
         <button className="btn btn-claro mt-2" onClick={salvar}>Salvar observação</button>
         <span role="status" className="ml-3 font-bold">{msg}</span>
       </section>
 
-      <section className="mt-6 rounded-festa bg-white p-4">
+      <section className="mt-6 rounded-festa bg-card p-4">
         <h2 className="text-lg font-extrabold">Histórico</h2>
         <ol className="mt-2 space-y-1 text-sm">
           {(b.booking_events ?? []).slice().sort((a, c) => a.created_at.localeCompare(c.created_at)).map((e, n) => (

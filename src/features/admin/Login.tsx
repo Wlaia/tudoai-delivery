@@ -13,11 +13,11 @@ export function AdminGate({ children }: { children: React.ReactNode }) {
   if (estado === 'admin') return <>{children}</>
   if (estado === 'carregando') return <p className="p-10 text-center font-bold" role="status">Carregando…</p>
   if (estado === 'sem-supabase')
-    return <main className="mx-auto max-w-md p-6"><p className="rounded-festa bg-white p-6">O painel precisa do Supabase configurado. Veja o README (variáveis <code>VITE_SUPABASE_URL</code> e <code>VITE_SUPABASE_ANON_KEY</code>).</p><Credito className="mt-6" /></main>
+    return <main className="mx-auto max-w-md p-6"><p className="rounded-festa bg-card p-6">O painel precisa do Supabase configurado. Veja o README (variáveis <code>VITE_SUPABASE_URL</code> e <code>VITE_SUPABASE_ANON_KEY</code>).</p><Credito className="mt-6" /></main>
   if (estado === 'nao-admin')
     return (
       <main className="mx-auto max-w-md p-6">
-        <p role="alert" className="rounded-festa bg-white p-6 font-bold">Esta conta não tem acesso ao painel. Peça para cadastrarem seu usuário como administradora.</p>
+        <p role="alert" className="rounded-festa bg-card p-6 font-bold">Esta conta não tem acesso ao painel. Peça para cadastrarem seu usuário como administradora.</p>
         <button className="btn mt-4" onClick={sair}>Sair</button>
         <Credito className="mt-6" />
       </main>
@@ -39,7 +39,7 @@ export function AdminGate({ children }: { children: React.ReactNode }) {
         {erro && <p role="alert" className="font-bold" style={{ color: '#B3261E' }}>{erro}</p>}
         <button className="btn w-full disabled:opacity-60" disabled={enviando}>{enviando ? 'Entrando…' : 'Entrar'}</button>
       </form>
-      <Credito className="mt-8 text-tinta/70" />
+      <Credito className="mt-8 text-suave" />
     </main>
   )
 }

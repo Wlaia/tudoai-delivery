@@ -60,7 +60,7 @@ function Formulario({ inicial, cats, onFim }: { inicial: Partial<Item>; cats: { 
         {(i.price_mode ?? 'fixo') === 'fixo' && <div><label htmlFor="f-preco" className="block font-bold">Preço (R$)</label><input id="f-preco" inputMode="decimal" placeholder="0,00" className="campo" value={precoTxt} onChange={(e) => setPrecoTxt(e.target.value)} /></div>}
         <div><label htmlFor="f-estoque" className="block font-bold">Estoque (por dia)</label><input id="f-estoque" type="number" min="0" inputMode="numeric" className="campo" value={i.stock ?? 1} onChange={(e) => set('stock', e.target.value as unknown as number)} /></div>
       </div>
-      <p className="text-xs text-tinta/60">Estoque: para salgados e doces, quantos centos você consegue fazer no mesmo dia.</p>
+      <p className="text-xs text-suave">Estoque: para salgados e doces, quantos centos você consegue fazer no mesmo dia.</p>
       <RegrasItem valor={i} onChange={(patch) => setI((s) => ({ ...s, ...patch }))} />
       {(i.price_mode ?? 'fixo') === 'fixo' && <label className="flex min-h-[44px] items-center gap-3 font-bold"><input type="checkbox" className="h-6 w-6" checked={!!i.price_from} onChange={(e) => set('price_from', e.target.checked)} /> Mostrar "a partir de"</label>}
       <label className="flex min-h-[44px] items-center gap-3 font-bold"><input type="checkbox" className="h-6 w-6" checked={i.active !== false} onChange={(e) => set('active', e.target.checked)} /> Ativo no site</label>
@@ -113,13 +113,13 @@ export function CatalogoAdmin() {
   const lista = filtrarItens(itens, filtro)
   const filtrando = filtro.busca || filtro.categoria || filtro.situacao !== 'todos'
   const nomeCat = (id: string) => cats.find((c) => c.id === id)?.name ?? ''
-  const controle = 'min-h-[40px] w-full min-w-0 rounded-xl border-2 border-tinta/20 bg-white px-3 text-sm font-bold'
+  const controle = 'min-h-[40px] w-full min-w-0 rounded-xl border-2 border-linha bg-card px-3 text-sm font-bold'
 
   const acoes = (i: Item) => (
     <div className="flex shrink-0 items-center gap-1.5">
       <button aria-label={`${i.active ? 'Desativar' : 'Ativar'} ${i.name}`} aria-pressed={i.active} onClick={() => alternar(i)}
-        className={`min-h-[36px] rounded-full px-3 text-xs font-bold ${i.active ? 'bg-[#2F7D4F] text-white' : 'border-2 border-tinta/30 bg-white'}`}>{i.active ? 'Ativo' : 'Inativo'}</button>
-      <button aria-label={`Apagar ${i.name}`} onClick={() => apagar(i)} className="h-9 w-9 rounded-full border-2 border-tinta/20 bg-white">🗑</button>
+        className={`min-h-[36px] rounded-full px-3 text-xs font-bold ${i.active ? 'bg-[#2F7D4F] text-white' : 'border-2 border-linha bg-card'}`}>{i.active ? 'Ativo' : 'Inativo'}</button>
+      <button aria-label={`Apagar ${i.name}`} onClick={() => apagar(i)} className="h-9 w-9 rounded-full border-2 border-linha bg-card">🗑</button>
     </div>
   )
 
@@ -128,7 +128,7 @@ export function CatalogoAdmin() {
       <div className="mb-3 flex items-center justify-between gap-2">
         <h1 className="text-2xl font-extrabold">Catálogo</h1>
         <div className="flex gap-1.5">
-          <Link to="/admin/categorias" className="inline-flex min-h-[40px] items-center rounded-full border-2 border-tinta/20 bg-white px-3 text-sm font-bold">Categorias</Link>
+          <Link to="/admin/categorias" className="inline-flex min-h-[40px] items-center rounded-full border-2 border-linha bg-card px-3 text-sm font-bold">Categorias</Link>
           <button className="min-h-[40px] rounded-full bg-laranja px-4 text-sm font-bold text-white" onClick={() => setEdit(VAZIO)}>+ Novo</button>
         </div>
       </div>
@@ -151,24 +151,24 @@ export function CatalogoAdmin() {
       <div className="my-2 flex items-center justify-between gap-2">
         <p role="status" className="text-sm">{lista.length} de {itens.length} itens
           {filtrando && <button className="ml-2 min-h-[36px] font-bold underline" onClick={() => setFiltro(SEM_FILTRO)}>Limpar</button>}</p>
-        <div role="group" aria-label="Forma de ver os itens" className="flex gap-1 rounded-full bg-white p-1">
+        <div role="group" aria-label="Forma de ver os itens" className="flex gap-1 rounded-full bg-card p-1">
           {([['lista', '☰ Lista'], ['cards', '▦ Cards']] as const).map(([k, t]) => (
             <button key={k} aria-pressed={vista === k} onClick={() => trocar(k)} className={`min-h-[32px] rounded-full px-3 text-sm font-bold ${vista === k ? 'bg-tinta text-creme' : ''}`}>{t}</button>
           ))}
         </div>
       </div>
 
-      {lista.length === 0 ? <p className="rounded-2xl bg-white p-6 text-center">{itens.length ? 'Nenhum item com esses filtros.' : 'Nenhum item ainda.'}</p>
+      {lista.length === 0 ? <p className="rounded-2xl bg-card p-6 text-center">{itens.length ? 'Nenhum item com esses filtros.' : 'Nenhum item ainda.'}</p>
         : vista === 'lista' ? (
           <ul className="space-y-1.5">
             {lista.map((i) => (
-              <li key={i.id} className="flex items-center gap-2 rounded-2xl bg-white p-2">
+              <li key={i.id} className="flex items-center gap-2 rounded-2xl bg-card p-2">
                 <button onClick={() => setEdit(i)} aria-label={`Editar ${i.name}`} className={`flex min-w-0 flex-1 items-center gap-2 text-left ${i.active ? '' : 'opacity-60'}`}>
                   <Foto path={i.photos[0]} alt="" className="h-12 w-12 shrink-0 rounded-lg" />
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-extrabold">{i.featured && <span role="img" aria-label="Em destaque">⭐ </span>}{i.name}</span>
                     <span className="block truncate text-xs">{brl(i.price)} · estoque {i.stock}</span>
-                    <span className="block truncate text-xs text-tinta/60">{nomeCat(i.category_id)}</span>
+                    <span className="block truncate text-xs text-suave">{nomeCat(i.category_id)}</span>
                   </span>
                 </button>
                 {acoes(i)}
@@ -178,19 +178,19 @@ export function CatalogoAdmin() {
         ) : (
           <ul className="grid grid-cols-2 gap-2 lg:grid-cols-3">
             {lista.map((i) => (
-              <li key={i.id} className="flex min-w-0 flex-col rounded-2xl bg-white p-2">
+              <li key={i.id} className="flex min-w-0 flex-col rounded-2xl bg-card p-2">
                 <button onClick={() => setEdit(i)} aria-label={`Editar ${i.name}`} className={`flex flex-1 flex-col justify-start text-left ${i.active ? '' : 'opacity-60'}`}>
                   <Foto path={i.photos[0]} alt="" className="aspect-square w-full rounded-xl" />
                   <span className="mt-1.5 line-clamp-2 text-sm font-extrabold leading-tight">{i.featured && <span role="img" aria-label="Em destaque">⭐ </span>}{i.name}</span>
                   <span className="block text-sm font-bold text-laranja">{brl(i.price)}</span>
-                  <span className="block truncate text-xs text-tinta/60">estoque {i.stock} · {nomeCat(i.category_id)}</span>
+                  <span className="block truncate text-xs text-suave">estoque {i.stock} · {nomeCat(i.category_id)}</span>
                 </button>
                 <div className="mt-2 flex justify-between">{acoes(i)}</div>
               </li>
             ))}
           </ul>
         )}
-      <p className="mt-3 text-center text-xs text-tinta/60">Toque no item para editar.</p>
+      <p className="mt-3 text-center text-xs text-suave">Toque no item para editar.</p>
     </>
   )
 }

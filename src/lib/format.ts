@@ -29,3 +29,18 @@ export const waLink = (number: string, text: string) =>
 
 /** Nome do item com as escolhas do cliente, quando houver. */
 export const comEscolhas = (i: { name: string; details?: string }) => (i.details ? `${i.name} (${i.details})` : i.name)
+
+export const PAYMENT_LABELS: Record<string, string> = {
+  pix_maquininha: 'Pix na maquininha',
+  credito: 'Cartão de crédito',
+  debito: 'Cartão de débito',
+  dinheiro: 'Dinheiro',
+  pix_online: 'Pix (QR Code)',
+}
+
+export const formatPagamento = (method?: string | null, changeFor?: number | null) => {
+  const label = PAYMENT_LABELS[method ?? 'pix_maquininha'] ?? 'Pix na maquininha'
+  if (method === 'dinheiro' && changeFor && changeFor > 0) return `${label} (troco para ${brl(changeFor)})`
+  if (method === 'dinheiro') return `${label} (sem troco)`
+  return label
+}

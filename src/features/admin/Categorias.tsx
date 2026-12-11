@@ -59,7 +59,7 @@ export function Categorias() {
       <Titulo>Categorias</Titulo>
       <p className="mb-4">As categorias aparecem no menu do catálogo, na ordem abaixo. Se ocultar uma, ela e os itens dela somem do site.</p>
 
-      <form onSubmit={criar} className="mb-5 rounded-festa bg-white p-4">
+      <form onSubmit={criar} className="mb-5 rounded-festa bg-card p-4">
         <label htmlFor="cat-nova" className="block font-bold">Nova categoria</label>
         <div className="mt-1 flex gap-2">
           <input id="cat-nova" className="campo" value={novo} maxLength={40} placeholder="Ex.: Salgados" onChange={(e) => setNovo(e.target.value)} />
@@ -69,10 +69,10 @@ export function Categorias() {
 
       {msg && <p role="alert" className="mb-3 font-bold" style={{ color: '#B3261E' }}>{msg}</p>}
 
-      {cats.length === 0 ? <p className="rounded-festa bg-white p-6 text-center">Nenhuma categoria ainda. Crie a primeira acima.</p> : (
+      {cats.length === 0 ? <p className="rounded-festa bg-card p-6 text-center">Nenhuma categoria ainda. Crie a primeira acima.</p> : (
         <ol className="space-y-3">
           {cats.map((c, n) => (
-            <li key={c.id} className={`rounded-festa bg-white p-4 ${c.active ? '' : 'opacity-70'}`}>
+            <li key={c.id} className={`rounded-festa bg-card p-4 ${c.active ? '' : 'opacity-70'}`}>
               {editando?.id === c.id ? (
                 <div className="flex gap-2">
                   <label htmlFor={`cat-${c.id}`} className="sr-only">Nome da categoria</label>
@@ -88,8 +88,8 @@ export function Categorias() {
                     <p className="text-sm">{c.n_itens} {c.n_itens === 1 ? 'item' : 'itens'} · {c.active ? 'visível no site' : 'oculta do site'}</p>
                   </div>
                   <div className="flex shrink-0 gap-1">
-                    <button aria-label={`Subir ${c.name}`} disabled={n === 0 || ocupado} onClick={() => subir(n, -1)} className="h-11 w-11 rounded-full border-2 border-tinta/20 font-bold disabled:opacity-30">↑</button>
-                    <button aria-label={`Descer ${c.name}`} disabled={n === cats.length - 1 || ocupado} onClick={() => subir(n, 1)} className="h-11 w-11 rounded-full border-2 border-tinta/20 font-bold disabled:opacity-30">↓</button>
+                    <button aria-label={`Subir ${c.name}`} disabled={n === 0 || ocupado} onClick={() => subir(n, -1)} className="h-11 w-11 rounded-full border-2 border-linha font-bold disabled:opacity-30">↑</button>
+                    <button aria-label={`Descer ${c.name}`} disabled={n === cats.length - 1 || ocupado} onClick={() => subir(n, 1)} className="h-11 w-11 rounded-full border-2 border-linha font-bold disabled:opacity-30">↓</button>
                   </div>
                 </div>
               )}

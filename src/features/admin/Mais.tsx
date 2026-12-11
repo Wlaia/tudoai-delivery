@@ -14,7 +14,7 @@ import { useAsync } from './useAsync'
 
 export function Mais() {
   const { sair } = useAuth()
-  const link = 'flex min-h-[56px] items-center rounded-festa bg-white p-4 text-lg font-extrabold'
+  const link = 'flex min-h-[56px] items-center rounded-festa bg-card p-4 text-lg font-extrabold'
   return (
     <>
       <Titulo>Mais</Titulo>
@@ -38,7 +38,7 @@ export function Financeiro() {
   if (r.status === 'error') return <Falha onRetry={r.recarregar} />
   const mes = todayISO().slice(0, 7)
   const f = computeFinance(r.data.map((b) => ({ ...b, items: b.booking_items })), mes)
-  const card = 'rounded-festa bg-white p-4'
+  const card = 'rounded-festa bg-card p-4'
   return (
     <>
       <Titulo>Financeiro</Titulo>
@@ -105,7 +105,7 @@ function Avisos() {
   const [ativo, setAtivo] = useState<boolean | null>(null)
   const [msg, setMsg] = useState('')
   useEffect(() => { avisosAtivos().then(setAtivo).catch(() => setAtivo(false)) }, [])
-  if (!pushDisponivel()) return <p className="rounded-festa bg-white p-4 text-sm">Avisos no celular indisponíveis neste aparelho ou navegador. No iPhone, instale o site na tela inicial primeiro.</p>
+  if (!pushDisponivel()) return <p className="rounded-festa bg-card p-4 text-sm">Avisos no celular indisponíveis neste aparelho ou navegador. No iPhone, instale o site na tela inicial primeiro.</p>
   const alternar = async () => {
     try {
       if (ativo) { await desativarAvisos(); setAtivo(false); setMsg('Avisos desligados neste aparelho.') }
@@ -114,7 +114,7 @@ function Avisos() {
     } catch { setMsg('Não foi possível ativar agora. Tente de novo.') }
   }
   return (
-    <section className="rounded-festa bg-white p-4">
+    <section className="rounded-festa bg-card p-4">
       <h2 className="text-xl font-extrabold">Avisos no celular</h2>
       <p className="text-sm">Receba uma notificação quando chegar um pedido novo, mesmo com o painel fechado.</p>
       <button className="btn mt-3 w-full" onClick={alternar} disabled={ativo === null}>{ativo ? 'Desligar avisos neste aparelho' : 'Ativar avisos neste aparelho'}</button>

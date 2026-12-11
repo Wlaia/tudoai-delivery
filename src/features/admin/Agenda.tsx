@@ -35,9 +35,9 @@ export function Agenda() {
     <>
       <Titulo>Agenda</Titulo>
       <div className="mb-2 flex items-center justify-between">
-        <button className="h-11 w-11 rounded-full bg-white text-xl font-bold" aria-label="Mês anterior" onClick={() => navegar(-1)}>‹</button>
+        <button className="h-11 w-11 rounded-full bg-card text-xl font-bold" aria-label="Mês anterior" onClick={() => navegar(-1)}>‹</button>
         <h2 className="text-lg font-extrabold" aria-live="polite">{MESES[mes]} {ano}</h2>
-        <button className="h-11 w-11 rounded-full bg-white text-xl font-bold" aria-label="Próximo mês" onClick={() => navegar(1)}>›</button>
+        <button className="h-11 w-11 rounded-full bg-card text-xl font-bold" aria-label="Próximo mês" onClick={() => navegar(1)}>›</button>
       </div>
       <table className="w-full table-fixed border-separate border-spacing-1 text-center" aria-label={`Calendário de ${MESES[mes]} ${ano}`}>
         <thead><tr>{['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((d, i) => <th key={i} className="text-sm" scope="col">{d}</th>)}</tr></thead>
@@ -51,7 +51,7 @@ export function Agenda() {
                 <td key={j}>
                   <button onClick={() => setDia(d)} aria-pressed={d === dia}
                     aria-label={`${dateBR(d)}${n ? `, ${n} evento(s)` : ''}${bloq ? ', bloqueado' : ''}`}
-                    className={`relative flex h-11 w-full flex-col items-center justify-center rounded-xl text-sm font-bold ${d === dia ? 'bg-laranja text-white' : n ? 'bg-amarelo' : 'bg-white'} ${d === hoje ? 'ring-2 ring-tinta' : ''}`}>
+                    className={`relative flex h-11 w-full flex-col items-center justify-center rounded-xl text-sm font-bold ${d === dia ? 'bg-laranja text-white' : n ? 'bg-amarelo' : 'bg-card'} ${d === hoje ? 'ring-2 ring-tinta' : ''}`}>
                     {Number(d.slice(8))}
                     {(n > 0 || bloq) && <span aria-hidden className="text-[10px] leading-none">{bloq ? '⛔' : ''}{n > 0 ? '●'.repeat(Math.min(n, 3)) : ''}</span>}
                   </button>
@@ -63,22 +63,22 @@ export function Agenda() {
       </table>
 
       <h2 className="mb-2 mt-5 text-xl font-extrabold">{dateBR(dia)}</h2>
-      {doDia.length === 0 && bloqueiosDia.length === 0 && <p className="rounded-festa bg-white p-4">Dia livre.</p>}
+      {doDia.length === 0 && bloqueiosDia.length === 0 && <p className="rounded-festa bg-card p-4">Dia livre.</p>}
       <ul className="space-y-2">
         {doDia.map((b) => (
-          <li key={b.id}><Link to={`/admin/pedidos/${b.id}`} className="flex min-h-[44px] items-center justify-between gap-2 rounded-festa bg-white p-4">
+          <li key={b.id}><Link to={`/admin/pedidos/${b.id}`} className="flex min-h-[44px] items-center justify-between gap-2 rounded-festa bg-card p-4">
             <span><b>{b.event_time.slice(0, 5)}</b> · {b.customers.name}</span><Selo s={b.status} />
           </Link></li>
         ))}
         {bloqueiosDia.map((x) => (
-          <li key={x.id} className="flex items-center justify-between gap-2 rounded-festa bg-white p-4">
+          <li key={x.id} className="flex items-center justify-between gap-2 rounded-festa bg-card p-4">
             <span>⛔ {x.item_id ? itens.find((i) => i.id === x.item_id)?.name : 'Data inteira'}{x.reason ? ` — ${x.reason}` : ''}</span>
             <button className="min-h-[44px] font-bold underline" onClick={() => removeBlocked(x.id).then(r.recarregar)}>Liberar</button>
           </li>
         ))}
       </ul>
 
-      <section className="mt-5 space-y-2 rounded-festa bg-white p-4">
+      <section className="mt-5 space-y-2 rounded-festa bg-card p-4">
         <h3 className="text-lg font-extrabold">Bloquear {dateBR(dia)}</h3>
         <label htmlFor="bl-item" className="block font-bold">O quê?</label>
         <select id="bl-item" className="campo" value={itemId} onChange={(e) => setItemId(e.target.value)}>

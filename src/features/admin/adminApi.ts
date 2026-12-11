@@ -1,10 +1,11 @@
 import { supabase } from '@/lib/supabase'
-import type { BookingStatus, Item, Pkg } from '@/types'
+import type { BookingStatus, Item, PaymentMethod, Pkg } from '@/types'
 
 export interface AdminBooking {
   id: string; token: string; event_date: string; event_time: string; address: string; guests: number | null
   notes: string; internal_notes: string; status: BookingStatus; decline_reason: string | null
   items_total: number; delivery_fee: number; total: number; deposit_amount: number; deposit_paid: boolean; balance_paid?: boolean
+  payment_method?: PaymentMethod; change_for?: number | null
   created_at: string
   customers: { name: string; whatsapp: string }
   booking_items: { name: string; qty: number; unit_price: number; item_id: string | null; package_id: string | null; details?: string }[]
@@ -12,13 +13,17 @@ export interface AdminBooking {
 }
 export interface Blocked { id: string; day: string; item_id: string | null; reason: string }
 
+let activeStoreId: string | null = null
+export const setAdminStoreId = (id: string | null) => { activeStoreId = id }
+const sid = () => { if (!activeStoreId) throw new Error('Loja não selecionada'); return activeStoreId }
 const db = () => { if (!supabase) throw new Error('Supabase não configurado'); return supabase }
+const eqStore = <T>(q: T): T => (activeStoreId ? (q as unknown as { eq: (c: string, v: string) => T }).eq('store_id', activeStoreId) : q)
 const must = <T,>(r: { data: T | null; error: { message: string } | null }) => { if (r.error) throw new Error(r.error.message); return r.data as T }
-const num = (b: AdminBooking): AdminBooking => ({ ...b, items_total: Number(b.items_total), delivery_fee: Number(b.delivery_fee), total: Number(b.total), deposit_amount: Number(b.deposit_amount) })
+const num = (b: AdminBooking): AdminBooking => ({ ...b, items_total: Number(b.items_total), delivery_fee: Number(b.delivery_fee), total: Number(b.total), deposit_amount: Number(b.deposit_amount), change_for: b.change_for != null ? Number(b.change_for) : null })
 const SEL = '*, customers(name, whatsapp), booking_items(name, qty, unit_price, item_id, package_id, details), booking_events(to_status, note, created_at)'
 
 export const listBookings = async (): Promise<AdminBooking[]> =>
-  must(await db().from('bookings').select(SEL).order('event_date')).map(num)
+  must(await eqStore(db().from('bookings').select(SEL)).order('event_date')).map(num)
 
 export const getBooking = async (id: string): Promise<AdminBooking> =>
   num(must(await db().from('bookings').select(SEL).eq('id', id).single()) as AdminBooking)
@@ -32,29 +37,29 @@ export const adminFriendly = (e: unknown) => {
   return ind ? `Não dá para aceitar: "${ind[1].trim()}" já está reservado nessa data.` : 'Não foi possível salvar. Tente de novo.'
 }
 
-export const listBlocked = async (): Promise<Blocked[]> => must(await db().from('blocked_dates').select('*').order('day'))
+export const listBlocked = async (): Promise<Blocked[]> => must(await eqStore(db().from('blocked_dates').select('*')).order('day'))
 export const addBlocked = async (day: string, item_id: string | null, reason: string) =>
-  must(await db().from('blocked_dates').insert({ day, item_id, reason }).select('id'))
+  must(await db().from('blocked_dates').insert({ store_id: sid(), day, item_id, reason }).select('id'))
 export const removeBlocked = async (id: string) => must(await db().from('blocked_dates').delete().eq('id', id).select('id'))
 
 export const listAllItems = async (): Promise<Item[]> =>
-  must(await db().from('items').select('*').order('sort_order')).map((i: Item) => ({ ...i, price: Number(i.price) }))
+  must(await eqStore(db().from('items').select('*')).order('sort_order')).map((i: Item) => ({ ...i, price: Number(i.price) }))
 export const saveItem = async (i: Partial<Item> & { id?: string }) => {
   const { id, ...rest } = i
   return id ? must(await db().from('items').update(rest).eq('id', id).select('id'))
-            : must(await db().from('items').insert(rest).select('id'))
+            : must(await db().from('items').insert({ ...rest, store_id: sid() }).select('id'))
 }
 export const deleteItem = async (id: string) => must(await db().from('items').delete().eq('id', id).select('id'))
 
 export const listAllPackages = async (): Promise<Pkg[]> =>
-  must(await db().from('packages').select('*, package_items(item_id, qty)').order('sort_order'))
+  must(await eqStore(db().from('packages').select('*, package_items(item_id, qty)')).order('sort_order'))
     .map((p: Pkg & { package_items: Pkg['items'] }) => ({ ...p, price: Number(p.price), items: p.package_items }))
 export const setPackageActive = async (id: string, active: boolean) => must(await db().from('packages').update({ active }).eq('id', id).select('id'))
 /** Grava o pacote e troca os itens: primeiro entram os novos, só depois saem os que sobraram (falha no meio não esvazia o pacote). */
 export const savePackage = async (p: Record<string, unknown> & { id?: string }, items: Pkg['items']) => {
   const { id, ...rest } = p
   const salvo = id ? must(await db().from('packages').update(rest).eq('id', id).select('id').single())
-                   : must(await db().from('packages').insert(rest).select('id').single())
+                   : must(await db().from('packages').insert({ ...rest, store_id: sid() }).select('id').single())
   const pid = (salvo as unknown as { id: string }).id
   must(await db().from('package_items').upsert(items.map((i) => ({ package_id: pid, item_id: i.item_id, qty: i.qty }))).select('item_id'))
   must(await db().from('package_items').delete().eq('package_id', pid).not('item_id', 'in', `(${items.map((i) => i.item_id).join(',')})`).select('item_id'))
@@ -63,31 +68,31 @@ export const deletePackage = async (id: string) => must(await db().from('package
 
 export async function uploadPhoto(file: File): Promise<string> {
   const ext = (file.name.split('.').pop() ?? 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '')
-  const path = `itens/${crypto.randomUUID()}.${ext || 'jpg'}`
+  const path = `${sid()}/itens/${crypto.randomUUID()}.${ext || 'jpg'}`
   const r = await db().storage.from('fotos').upload(path, file, { contentType: file.type, upsert: false })
   if (r.error) throw new Error(r.error.message)
   return path
 }
 
 export const listSettings = async (): Promise<Record<string, string>> =>
-  Object.fromEntries(must(await db().from('settings').select('key,value')).map((s: { key: string; value: string }) => [s.key, s.value]))
-export const saveSetting = async (key: string, value: string) => must(await db().from('settings').upsert({ key, value }).select('key'))
+  Object.fromEntries(must(await eqStore(db().from('settings').select('key,value'))).map((s: { key: string; value: string }) => [s.key, s.value]))
+export const saveSetting = async (key: string, value: string) => must(await db().from('settings').upsert({ store_id: sid(), key, value }).select('key'))
 export const listTemplates = async (): Promise<Record<string, string>> =>
-  Object.fromEntries(must(await db().from('message_templates').select('key,body')).map((s: { key: string; body: string }) => [s.key, s.body]))
+  Object.fromEntries(must(await eqStore(db().from('message_templates').select('key,body'))).map((s: { key: string; body: string }) => [s.key, s.body]))
 
 export const countPending = async (): Promise<number> => {
-  const r = await db().from('bookings').select('id', { count: 'exact', head: true }).eq('status', 'pendente')
+  const r = await eqStore(db().from('bookings').select('id', { count: 'exact', head: true })).eq('status', 'pendente')
   if (r.error) throw new Error(r.error.message)
   return r.count ?? 0
 }
 export interface CategoriaAdmin { id: string; slug: string; name: string; sort_order: number; active: boolean; cover: string | null; n_itens: number }
 export const listCategoriasAdmin = async (): Promise<CategoriaAdmin[]> => {
-  const cats = must(await db().from('categories').select('id,slug,name,sort_order,active,cover').order('sort_order').order('name')) as Omit<CategoriaAdmin, 'n_itens'>[]
-  const itens = must(await db().from('items').select('category_id')) as { category_id: string }[]
+  const cats = must(await eqStore(db().from('categories').select('id,slug,name,sort_order,active,cover')).order('sort_order').order('name')) as Omit<CategoriaAdmin, 'n_itens'>[]
+  const itens = must(await eqStore(db().from('items').select('category_id'))) as { category_id: string }[]
   return cats.map((c) => ({ ...c, n_itens: itens.filter((i) => i.category_id === c.id).length }))
 }
 export const criarCategoria = async (name: string, slug: string, sort_order: number) =>
-  must(await db().from('categories').insert({ name, slug, sort_order, active: true }).select('id'))
+  must(await db().from('categories').insert({ store_id: sid(), name, slug, sort_order, active: true }).select('id'))
 export const atualizarCategoria = async (id: string, campos: { name?: string; active?: boolean; cover?: string | null }) =>
   must(await db().from('categories').update(campos).eq('id', id).select('id'))
 /** Grava a nova ordem: a posição na lista vira o sort_order. */
@@ -97,7 +102,7 @@ export const ordenarCategorias = async (idsEmOrdem: string[]) => {
 export const apagarCategoria = async (id: string) => must(await db().from('categories').delete().eq('id', id).select('id'))
 
 export const listCategories = async (): Promise<{ id: string; name: string }[]> =>
-  must(await db().from('categories').select('id,name').order('sort_order'))
+  must(await eqStore(db().from('categories').select('id,name')).order('sort_order'))
 
 /** Grava no histórico que um lembrete foi enviado (some da lista "Lembretes de hoje"). */
 export const marcarLembrete = async (b: AdminBooking, marca: string) =>
@@ -115,16 +120,16 @@ export const TITULOS_MODELO: Record<string, string> = {
   confirmacao: 'Confirmação', pedido_sinal: 'Pedido de sinal', pedido_total: 'Pagamento total (festa próxima)', saldo: 'Cobrança do saldo', recusa: 'Recusa', lembrete: 'Lembrete', agradecimento: 'Agradecimento',
 }
 export const saveTemplate = async (key: string, body: string) =>
-  must(await db().from('message_templates').upsert({ key, title: TITULOS_MODELO[key] ?? key, body }).select('key'))
+  must(await db().from('message_templates').upsert({ store_id: sid(), key, title: TITULOS_MODELO[key] ?? key, body }).select('key'))
 
 export interface Depoimento { id: string; author: string; body: string; approved: boolean }
-export const listTestimonials = async (): Promise<Depoimento[]> => must(await db().from('testimonials').select('id,author,body,approved').order('created_at', { ascending: false }))
+export const listTestimonials = async (): Promise<Depoimento[]> => must(await eqStore(db().from('testimonials').select('id,author,body,approved')).order('created_at', { ascending: false }))
 export const saveTestimonial = async (t: Partial<Depoimento>) => {
   const { id, ...rest } = t
-  return id ? must(await db().from('testimonials').update(rest).eq('id', id).select('id')) : must(await db().from('testimonials').insert(rest).select('id'))
+  return id ? must(await db().from('testimonials').update(rest).eq('id', id).select('id')) : must(await db().from('testimonials').insert({ ...rest, store_id: sid() }).select('id'))
 }
 export const deleteTestimonial = async (id: string) => must(await db().from('testimonials').delete().eq('id', id).select('id'))
 
-export const listGallery = async (): Promise<{ id: string; path: string }[]> => must(await db().from('gallery').select('id,path').order('created_at', { ascending: false }))
-export const addGalleryPhoto = async (path: string) => must(await db().from('gallery').insert({ path }).select('id'))
+export const listGallery = async (): Promise<{ id: string; path: string }[]> => must(await eqStore(db().from('gallery').select('id,path')).order('created_at', { ascending: false }))
+export const addGalleryPhoto = async (path: string) => must(await db().from('gallery').insert({ store_id: sid(), path }).select('id'))
 export const deleteGalleryPhoto = async (id: string) => must(await db().from('gallery').delete().eq('id', id).select('id'))

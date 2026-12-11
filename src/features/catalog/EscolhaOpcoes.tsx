@@ -29,7 +29,7 @@ export function EscolhaOpcoes({ item, onAdd }: { item: Item; onAdd: (sel: Select
         <div>
           <label htmlFor="op-pessoas" className="block font-bold">Quantas pessoas?</label>
           <input id="op-pessoas" className="campo" type="number" inputMode="numeric" min={item.min_people ?? 1} max={ultima} value={pessoas} onChange={(e) => setPessoas(e.target.value)} />
-          <p className="mt-1 text-sm text-tinta/70">De {item.min_people ?? 1} a {ultima} pessoas.</p>
+          <p className="mt-1 text-sm text-suave">De {item.min_people ?? 1} a {ultima} pessoas.</p>
         </div>
       )}
       {item.price_mode === 'tamanho' && (
@@ -38,7 +38,7 @@ export function EscolhaOpcoes({ item, onAdd }: { item: Item; onAdd: (sel: Select
           <div className="mt-1 flex flex-wrap gap-2">
             {item.price_table?.map((f) => (
               <button key={f.label} type="button" aria-pressed={tamanho === f.label} onClick={() => setTamanho(f.label)}
-                className={`min-h-[44px] rounded-full border-2 px-4 font-bold ${tamanho === f.label ? 'border-laranja bg-laranja text-white' : 'border-tinta/20 bg-white'}`}>
+                className={`min-h-[44px] rounded-full border px-4 font-bold transition ${tamanho === f.label ? 'border-laranja bg-laranja text-white' : 'border-linha bg-card text-tinta hover:border-laranja/60'}`}>
                 {f.label} · {brl(f.price)}
               </button>
             ))}
@@ -49,9 +49,9 @@ export function EscolhaOpcoes({ item, onAdd }: { item: Item; onAdd: (sel: Select
         <div role="group" aria-label="Quantidade">
           <p className="font-bold">Quantidade{item.unit_label && ` (${item.unit_label})`}</p>
           <div className="mt-1 flex items-center gap-2">
-            <button type="button" aria-label="Diminuir" disabled={qty <= (item.min_qty ?? 1)} className="h-11 w-11 rounded-full border-2 border-tinta/20 text-xl font-bold disabled:opacity-40" onClick={() => setQty(qty - 1)}>−</button>
+            <button type="button" aria-label="Diminuir" disabled={qty <= (item.min_qty ?? 1)} className="h-11 w-11 rounded-full border border-linha bg-card text-xl font-bold text-tinta disabled:opacity-40" onClick={() => setQty(qty - 1)}>−</button>
             <span className="w-8 text-center font-bold" aria-live="polite">{qty}</span>
-            <button type="button" aria-label="Aumentar" disabled={qty >= 50} className="h-11 w-11 rounded-full border-2 border-tinta/20 text-xl font-bold disabled:opacity-40" onClick={() => setQty(qty + 1)}>+</button>
+            <button type="button" aria-label="Aumentar" disabled={qty >= 50} className="h-11 w-11 rounded-full border border-linha bg-card text-xl font-bold text-tinta disabled:opacity-40" onClick={() => setQty(qty + 1)}>+</button>
           </div>
         </div>
       )}
@@ -62,7 +62,7 @@ export function EscolhaOpcoes({ item, onAdd }: { item: Item; onAdd: (sel: Select
           const marcada = marcadas.includes(o)
           const travada = !marcada && marcadas.length >= teto
           return (
-            <label key={o} className={`flex min-h-[52px] items-center gap-3 rounded-xl border-2 px-3 py-2 leading-snug ${marcada ? 'border-laranja bg-laranja/10 font-bold' : 'border-tinta/10 bg-white'} ${travada ? 'opacity-50' : 'cursor-pointer'}`}>
+            <label key={o} className={`flex min-h-[52px] items-center gap-3 rounded-xl border px-3 py-2 leading-snug transition ${marcada ? 'border-laranja bg-laranja/15 font-bold text-tinta' : 'border-linha bg-card text-tinta hover:border-laranja/60'} ${travada ? 'opacity-50' : 'cursor-pointer'}`}>
               <input type="checkbox" className="h-6 w-6 shrink-0 accent-laranja" checked={marcada} disabled={travada} onChange={(e) => marcar(g.name, o, e.target.checked)} />
               <span className="flex-1">{rotuloOpcao(o).nome}</span>
               {!!g.extras?.[o] && <span className="shrink-0 font-bold text-laranja">+ {brl(g.extras[o])}</span>}
@@ -73,9 +73,9 @@ export function EscolhaOpcoes({ item, onAdd }: { item: Item; onAdd: (sel: Select
         const aConsultar = g.options.filter((o) => rotuloOpcao(o).consultar)
         const lista = 'mt-2 grid gap-2 sm:grid-cols-2'
         return (
-          <fieldset key={g.name} className="border-t-2 border-tinta/10 pt-4">
-            <legend className="float-left w-full text-lg font-extrabold">{g.name} <span className="text-base font-normal text-tinta/70">({marcadas.length} de {teto})</span></legend>
-            {g.per_unit && teto > 1 && <p className="clear-left text-sm text-tinta/70">A quantidade é dividida por igual entre os escolhidos.</p>}
+          <fieldset key={g.name} className="border-t border-linha pt-4">
+            <legend className="float-left w-full text-lg font-extrabold">{g.name} <span className="text-base font-normal text-suave">({marcadas.length} de {teto})</span></legend>
+            {g.per_unit && teto > 1 && <p className="clear-left text-sm text-suave">A quantidade é dividida por igual entre os escolhidos.</p>}
             {comuns.length > 0 && <div className={`clear-left ${lista}`}>{comuns.map(opcao)}</div>}
             {aConsultar.length > 0 && (
               <>

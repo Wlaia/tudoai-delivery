@@ -10,16 +10,17 @@ const must = <T>(r: { data: T | null; error: { message: string } | null }): T =>
   return r.data as T
 }
 
-export async function loadCatalog(): Promise<Catalog> {
+export async function loadCatalog(storeId?: string): Promise<Catalog> {
   if (!supabase) return demoCatalog
+  const eqStore = <T>(q: T): T => (storeId ? (q as unknown as { eq: (c: string, v: string) => T }).eq('store_id', storeId) : q)
   const [cats, items, pkgs, zones, tests, sets, fotos] = await Promise.all([
-    supabase.from('categories').select('id,slug,name,cover').order('sort_order'),
-    supabase.from('items').select('*').order('sort_order'),
-    supabase.from('packages').select('*, package_items(item_id, qty)').order('sort_order'),
-    supabase.from('delivery_zones').select('id,name,city,fee').order('city').order('name'),
-    supabase.from('testimonials').select('id,author,body').order('created_at', { ascending: false }),
-    supabase.from('settings').select('key,value'),
-    supabase.from('gallery').select('id,path').order('created_at', { ascending: false }),
+    eqStore(supabase.from('categories').select('id,slug,name,cover')).order('sort_order'),
+    eqStore(supabase.from('items').select('*')).order('sort_order'),
+    eqStore(supabase.from('packages').select('*, package_items(item_id, qty)')).order('sort_order'),
+    eqStore(supabase.from('delivery_zones').select('id,name,city,fee')).order('city').order('name'),
+    eqStore(supabase.from('testimonials').select('id,author,body')).order('created_at', { ascending: false }),
+    eqStore(supabase.from('settings').select('key,value')),
+    eqStore(supabase.from('gallery').select('id,path')).order('created_at', { ascending: false }),
   ])
   const categorias = must(cats) as Catalog['categories']
   const visiveis = new Set(categorias.map((c) => c.id)) // categoria oculta some do site (RLS) e leva os itens junto
@@ -35,18 +36,20 @@ export async function loadCatalog(): Promise<Catalog> {
 }
 
 /** item_id -> unidades livres na data */
-export async function loadAvailability(date: string, catalog: Catalog): Promise<Record<string, number>> {
+export async function loadAvailability(date: string, catalog: Catalog, storeId?: string): Promise<Record<string, number>> {
   if (!supabase) return Object.fromEntries(catalog.items.map((i) => [i.id, i.stock]))
-  const rows = must(await supabase.rpc('availability_for_date', { p_day: date })) as { item_id: string; available: number }[]
+  const rows = must(await supabase.rpc('availability_for_date', { p_day: date, ...(storeId ? { p_store: storeId } : {}) })) as { item_id: string; available: number }[]
   return Object.fromEntries(rows.map((r) => [r.item_id, r.available]))
 }
 
 const ERROS: Record<string, string> = {
   nome_invalido: 'Informe seu nome.', whatsapp_invalido: 'WhatsApp inválido. Use DDD + número.',
-  data_invalida: 'Escolha uma data a partir de amanhã.', endereco_invalido: 'Informe o endereço de entrega ou o bairro.',
+  data_invalida: 'Escolha uma data válida.', endereco_invalido: 'Informe o endereço de entrega ou o bairro.',
   pedido_vazio: 'Seu pedido está vazio.', bairro_invalido: 'Bairro/cidade inválido.',
   quantidade_invalida: 'Quantidade inválida.',
   quantidade_minima: 'A quantidade está abaixo do mínimo. Ajuste o seu pedido.',
+  pedido_minimo: 'O pedido está abaixo do valor mínimo desta loja.',
+  loja_invalida: 'Esta loja não está disponível no momento.',
   pessoas_invalidas: 'O número de pessoas não é atendido. Remova o item e adicione de novo.',
   tamanho_invalido: 'Esse tamanho não está mais disponível. Remova o item e adicione de novo.',
   escolha_invalida: 'Remova o item e adicione de novo para escolher as opções.',
@@ -60,15 +63,16 @@ export const friendlyError = (e: unknown) => {
   return key ? ERROS[key] : `Não foi possível enviar agora. Tente novamente ou chame no WhatsApp. (código: ${m.slice(0, 60)})`
 }
 
-export async function createBooking(b: BookingInput): Promise<string> {
+export async function createBooking(b: BookingInput & { storeId?: string }): Promise<string> {
   const items = b.lines.map((l) => (l.kind === 'item' ? { item_id: l.id, qty: l.qty, ...l.sel } : { package_id: l.id, qty: l.qty }))
   if (!supabase) { // modo demonstração: guarda só neste navegador
     const token = crypto.randomUUID().replace(/-/g, '')
     const fee = b.demoFee ?? 0
     const total = b.lines.reduce((s, l) => s + l.price * l.qty, 0) + fee
     const view: BookingView = { status: 'pendente', event_date: b.date, event_time: b.time, address: b.address,
-      total, delivery_fee: fee, deposit_amount: b.demoDeposit ?? Math.round(total * (b.demoDepositPercent ?? 30)) / 100, deposit_paid: false, decline_reason: null,
-      customer_name: b.name, pix_key: null, items: b.lines.map((l) => ({ name: l.name, qty: l.qty, unit_price: l.price, details: l.details })) }
+      total, delivery_fee: fee, deposit_amount: b.demoDeposit ?? Math.round(total * (b.demoDepositPercent ?? 30)) / 100, deposit_paid: false,
+      payment_method: b.paymentMethod ?? 'pix_maquininha', change_for: b.changeFor ?? null, delivery_eta: b.demoEta ?? '30–50 min',
+      decline_reason: null, customer_name: b.name, pix_key: null, items: b.lines.map((l) => ({ name: l.name, qty: l.qty, unit_price: l.price, details: l.details })) }
     localStorage.setItem(`demo-booking-${token}`, JSON.stringify(view))
     return token
   }
@@ -81,6 +85,9 @@ export async function createBooking(b: BookingInput): Promise<string> {
     body: JSON.stringify({
       p_name: b.name, p_whatsapp: b.whatsapp, p_date: b.date, p_time: b.time, p_address: b.address,
       p_zone: b.zoneId, p_guests: b.guests, p_notes: b.notes, p_items: items, p_honeypot: b.honeypot,
+      ...(b.storeId ? { p_store: b.storeId } : {}),
+      p_payment_method: b.paymentMethod ?? 'pix_maquininha',
+      p_change_for: b.paymentMethod === 'dinheiro' && b.changeFor && b.changeFor > 0 ? b.changeFor : null,
     }),
   }).then(async (r) => ({ ok: r.ok, status: r.status, dados: await r.json().catch(() => null) })), 20000)
   if (!resp.ok) throw new Error(resp.dados?.message ?? `http_${resp.status}`)

@@ -52,11 +52,11 @@ function Formulario({ inicial, itens, onFim }: { inicial: Partial<Pkg>; itens: I
         </select>
         <ul className="mt-2 space-y-1.5">
           {escolhidos.map((x) => (
-            <li key={x.item_id} className="flex items-center gap-2 rounded-2xl bg-white p-2">
+            <li key={x.item_id} className="flex items-center gap-2 rounded-2xl bg-card p-2">
               <span className="min-w-0 flex-1 text-sm font-bold">{nome(x.item_id)}</span>
               <input type="number" min="1" inputMode="numeric" aria-label={`Quantidade de ${nome(x.item_id)}`} className="campo !mt-0 !w-20 shrink-0" value={x.qty || ''}
                 onChange={(e) => set({ items: escolhidos.map((y) => (y.item_id === x.item_id ? { ...y, qty: Number(e.target.value) } : y)) })} />
-              <button type="button" aria-label={`Tirar ${nome(x.item_id)}`} className="h-11 w-11 shrink-0 rounded-full border-2 border-tinta/20 font-bold" onClick={() => set({ items: escolhidos.filter((y) => y.item_id !== x.item_id) })}>×</button>
+              <button type="button" aria-label={`Tirar ${nome(x.item_id)}`} className="h-11 w-11 shrink-0 rounded-full border-2 border-linha font-bold" onClick={() => set({ items: escolhidos.filter((y) => y.item_id !== x.item_id) })}>×</button>
             </li>
           ))}
         </ul>
@@ -104,10 +104,10 @@ export function PacotesAdmin() {
         <button className="min-h-[40px] rounded-full bg-laranja px-4 text-sm font-bold text-white" onClick={() => setEdit(VAZIO)}>+ Novo</button>
       </div>
       <p className="mb-3 text-sm">Pacote é um conjunto de itens com um preço só. Sem pacotes ativos, a seção some da página inicial.</p>
-      {pacotes.length === 0 ? <p className="rounded-2xl bg-white p-6 text-center">Nenhum pacote ainda.</p> : (
+      {pacotes.length === 0 ? <p className="rounded-2xl bg-card p-6 text-center">Nenhum pacote ainda.</p> : (
         <ul className="space-y-1.5">
           {pacotes.map((p) => (
-            <li key={p.id} className="flex items-center gap-2 rounded-2xl bg-white p-2">
+            <li key={p.id} className="flex items-center gap-2 rounded-2xl bg-card p-2">
               <button onClick={() => setEdit(p)} aria-label={`Editar ${p.name}`} className={`flex min-w-0 flex-1 items-center gap-2 text-left ${p.active ? '' : 'opacity-60'}`}>
                 <Foto path={p.photo} alt="" className="h-12 w-12 shrink-0 rounded-lg" />
                 <span className="min-w-0">
@@ -116,8 +116,8 @@ export function PacotesAdmin() {
                 </span>
               </button>
               <button aria-label={`${p.active ? 'Desativar' : 'Ativar'} ${p.name}`} aria-pressed={p.active} onClick={() => alternar(p)}
-                className={`min-h-[36px] rounded-full px-3 text-xs font-bold ${p.active ? 'bg-[#2F7D4F] text-white' : 'border-2 border-tinta/30 bg-white'}`}>{p.active ? 'Ativo' : 'Inativo'}</button>
-              <button aria-label={`Apagar ${p.name}`} onClick={() => apagar(p)} className="h-9 w-9 shrink-0 rounded-full border-2 border-tinta/20 bg-white">🗑</button>
+                className={`min-h-[36px] rounded-full px-3 text-xs font-bold ${p.active ? 'bg-[#2F7D4F] text-white' : 'border-2 border-linha bg-card'}`}>{p.active ? 'Ativo' : 'Inativo'}</button>
+              <button aria-label={`Apagar ${p.name}`} onClick={() => apagar(p)} className="h-9 w-9 shrink-0 rounded-full border-2 border-linha bg-card">🗑</button>
             </li>
           ))}
         </ul>

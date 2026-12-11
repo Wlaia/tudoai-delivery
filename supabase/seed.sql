@@ -47,7 +47,7 @@ insert into message_templates (key, title, body) values
 
 insert into settings (key, value, is_public) values
   ('company_name','TudoAi Delivery', true),
-  ('whatsapp','5524999999999', true),
+  ('whatsapp','5524992777262', true),
   ('instagram','tudoai', true),
   ('address','Parque Mambucaba, Perequê, Angra dos Reis (RJ)', true),
   ('deposit_percent','30', true),

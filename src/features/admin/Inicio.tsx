@@ -15,7 +15,7 @@ export function Inicio() {
   const pend = r.data.filter((b) => b.status === 'pendente')
   const semana = r.data.filter((b) => ['aguardando_sinal', 'confirmado'].includes(b.status) && b.event_date >= hoje && b.event_date <= fim)
   const fin = computeFinance(r.data.map((b) => ({ ...b, items: b.booking_items })), hoje.slice(0, 7))
-  const card = 'rounded-festa bg-white p-4 shadow-sm'
+  const card = 'rounded-festa bg-card p-4 shadow-sm'
   return (
     <>
       <Titulo>Início</Titulo>
@@ -27,9 +27,9 @@ export function Inicio() {
         <div className={`${card} col-span-2`}><p className="text-3xl font-extrabold">{brl(fin.aReceber)}</p><p className="font-bold">a receber dos eventos confirmados</p></div>
       </div>
       <h2 className="mb-2 mt-6 text-xl font-extrabold">Próximos eventos</h2>
-      {semana.length === 0 ? <p className="rounded-festa bg-white p-6 text-center">Nenhum evento nos próximos 7 dias.</p> : (
+      {semana.length === 0 ? <p className="rounded-festa bg-card p-6 text-center">Nenhum evento nos próximos 7 dias.</p> : (
         <ul className="space-y-2">{semana.map((b) => (
-          <li key={b.id}><Link to={`/admin/pedidos/${b.id}`} className="flex min-h-[44px] items-center justify-between gap-2 rounded-festa bg-white p-4">
+          <li key={b.id}><Link to={`/admin/pedidos/${b.id}`} className="flex min-h-[44px] items-center justify-between gap-2 rounded-festa bg-card p-4">
             <span><b>{dateBR(b.event_date)}</b> · {b.customers.name}</span><Selo s={b.status} />
           </Link></li>
         ))}</ul>

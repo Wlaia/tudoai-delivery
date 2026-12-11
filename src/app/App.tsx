@@ -21,38 +21,48 @@ import { Galeria } from '@/features/admin/Galeria'
 import { PacotesAdmin } from '@/features/admin/PacotesAdmin'
 import { Mais, Financeiro, Config } from '@/features/admin/Mais'
 import { CatalogProvider } from '@/features/catalog/CatalogContext'
+import { StoreProvider } from '@/features/store/StoreContext'
+
+const storeRoutes = (prefix = '') => (
+  <>
+    <Route path={prefix || '/'} element={<Layout />}>
+      <Route index element={<Home />} />
+      <Route path="catalogo" element={<Catalogo />} />
+      <Route path="item/:id" element={<ItemDetalhe />} />
+      <Route path="pacotes" element={<Pacotes />} />
+      <Route path="carrinho" element={<Carrinho />} />
+      <Route path="pedido/:token" element={<Pedido />} />
+      <Route path="*" element={<p className="px-5 py-16 text-center font-bold">Página não encontrada.</p>} />
+    </Route>
+    <Route path={`${prefix}/admin`} element={<AdminLayout />}>
+      <Route index element={<Inicio />} />
+      <Route path="pedidos" element={<Pedidos />} />
+      <Route path="pedidos/:id" element={<PedidoAdmin />} />
+      <Route path="agenda" element={<Agenda />} />
+      <Route path="catalogo" element={<CatalogoAdmin />} />
+      <Route path="categorias" element={<Categorias />} />
+      <Route path="mais" element={<Mais />} />
+      <Route path="financeiro" element={<Financeiro />} />
+      <Route path="config" element={<Config />} />
+      <Route path="lembretes" element={<Lembretes />} />
+      <Route path="depoimentos" element={<Depoimentos />} />
+      <Route path="galeria" element={<Galeria />} />
+      <Route path="pacotes" element={<PacotesAdmin />} />
+    </Route>
+  </>
+)
 
 export const App = () => (
-  <AuthProvider>
-  <CatalogProvider>
-    <CartProvider>
-      <Routes>
-        <Route element={<Layout />}>
-          <Route path="/" element={<Home />} />
-          <Route path="/catalogo" element={<Catalogo />} />
-          <Route path="/item/:id" element={<ItemDetalhe />} />
-          <Route path="/pacotes" element={<Pacotes />} />
-          <Route path="/carrinho" element={<Carrinho />} />
-          <Route path="/pedido/:token" element={<Pedido />} />
-          <Route path="*" element={<p className="px-5 py-16 text-center font-bold">Página não encontrada.</p>} />
-        </Route>
-        <Route path="/admin" element={<AdminLayout />}>
-          <Route index element={<Inicio />} />
-          <Route path="pedidos" element={<Pedidos />} />
-          <Route path="pedidos/:id" element={<PedidoAdmin />} />
-          <Route path="agenda" element={<Agenda />} />
-          <Route path="catalogo" element={<CatalogoAdmin />} />
-          <Route path="categorias" element={<Categorias />} />
-          <Route path="mais" element={<Mais />} />
-          <Route path="financeiro" element={<Financeiro />} />
-          <Route path="config" element={<Config />} />
-          <Route path="lembretes" element={<Lembretes />} />
-          <Route path="depoimentos" element={<Depoimentos />} />
-          <Route path="galeria" element={<Galeria />} />
-          <Route path="pacotes" element={<PacotesAdmin />} />
-        </Route>
-      </Routes>
-    </CartProvider>
-  </CatalogProvider>
-  </AuthProvider>
+  <StoreProvider>
+    <AuthProvider>
+      <CatalogProvider>
+        <CartProvider>
+          <Routes>
+            {storeRoutes()}
+            {storeRoutes('/l/:slug')}
+          </Routes>
+        </CartProvider>
+      </CatalogProvider>
+    </AuthProvider>
+  </StoreProvider>
 )

@@ -15,13 +15,13 @@ export function Lembretes() {
   return (
     <>
       <Titulo>Lembretes de hoje</Titulo>
-      {lista.length === 0 ? <p className="rounded-festa bg-white p-6 text-center">Nada para enviar hoje. 🎉</p> : (
+      {lista.length === 0 ? <p className="rounded-festa bg-card p-6 text-center">Nada para enviar hoje. 🎉</p> : (
         <ul className="space-y-3">
           {lista.map(({ tipo, booking: b }) => {
             const msg = fillTemplate(templates[ROTULO_LEMBRETE[tipo].modelo] ?? '', varsDoPedido({
               customer: b.customers.name, date: b.event_date, total: b.total, deposit: b.deposit_amount, pix: settings.pix_key || null }))
             return (
-              <li key={b.id + tipo} className="rounded-festa bg-white p-4">
+              <li key={b.id + tipo} className="rounded-festa bg-card p-4">
                 <p className="text-sm font-bold text-laranja">{ROTULO_LEMBRETE[tipo].titulo}</p>
                 <p className="text-lg font-extrabold">{b.customers.name}</p>
                 <p>{dateBR(b.event_date)} às {b.event_time.slice(0, 5)}</p>

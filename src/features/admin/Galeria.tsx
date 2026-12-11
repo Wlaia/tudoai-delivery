@@ -37,7 +37,7 @@ export function Galeria() {
         <input type="file" accept="image/*" multiple className="sr-only" disabled={ocupado} aria-label="Enviar fotos para a galeria" onChange={(e) => void enviar(e.target)} />
       </label>
       {msg && <p role="alert" className="mt-3 font-bold" style={{ color: '#B3261E' }}>{msg}</p>}
-      {r.data.length === 0 ? <p className="mt-4 rounded-festa bg-white p-6 text-center">Nenhuma foto ainda.</p> : (
+      {r.data.length === 0 ? <p className="mt-4 rounded-festa bg-card p-6 text-center">Nenhuma foto ainda.</p> : (
         <ul className="mt-4 grid grid-cols-3 gap-2">
           {r.data.map((f, n) => (
             <li key={f.id} className="relative">
