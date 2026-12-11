@@ -1,17 +1,29 @@
-/** Cores em variáveis CSS (src/styles/index.css): troque ali para mudar o tema. */
+// Tema TudoAi Delivery: os tokens vivem em variaveis CSS (src/styles/index.css).
+// Troque ali para mudar o tema; o modo escuro inverte as variaveis com a classe .dark.
 export default {
+  darkMode: 'class',
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
       colors: {
-        creme: 'rgb(var(--creme) / <alpha-value>)',
-        laranja: 'rgb(var(--laranja) / <alpha-value>)',
-        amarelo: 'rgb(var(--amarelo) / <alpha-value>)',
-        coral: 'rgb(var(--coral) / <alpha-value>)',
+        creme: 'rgb(var(--fundo) / <alpha-value>)',
+        card: 'rgb(var(--cartao) / <alpha-value>)',
         tinta: 'rgb(var(--tinta) / <alpha-value>)',
+        suave: 'rgb(var(--suave) / <alpha-value>)',
+        linha: 'rgb(var(--linha) / <alpha-value>)',
+        laranja: 'rgb(var(--vermelho) / <alpha-value>)',
+        coral: 'rgb(var(--vermelho2) / <alpha-value>)',
+        amarelo: 'rgb(var(--amarelo) / <alpha-value>)',
+        verde: 'rgb(var(--verde) / <alpha-value>)',
+        whats: 'rgb(var(--whats) / <alpha-value>)',
+        macio: 'rgb(var(--macio) / <alpha-value>)',
       },
-      fontFamily: { titulo: ['Fraunces', 'Georgia', 'serif'], corpo: ['Nunito', 'system-ui', 'sans-serif'] },
-      borderRadius: { festa: '1.5rem' },
+      fontFamily: {
+        titulo: ['Archivo', 'system-ui', 'sans-serif'],
+        corpo: ['Archivo', 'system-ui', 'sans-serif'],
+        estreita: ['Archivo Narrow', 'Archivo', 'system-ui', 'sans-serif'],
+      },
+      borderRadius: { festa: '1.25rem' },
     },
   },
   plugins: [],
