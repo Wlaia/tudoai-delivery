@@ -35,10 +35,9 @@ function Pedido({ c }: { c: Catalog }) {
   const eta = c.settings.delivery_eta || '30–50 min'
   const [f, setF] = useState({
     name: '', whatsapp: '', modo: 'entrega' as 'entrega' | 'retirada',
-    address: '', zoneId: '', notes: '', website: '', cep: '', numero: '', ref: '',
+    address: '', zoneId: '', notes: '', website: '', numero: '', ref: '',
     paymentMethod: 'pix_maquininha' as PaymentMethod, changeFor: '',
   })
-  const [cepMsg, setCepMsg] = useState('')
   const [erros, setErros] = useState<Record<string, string>>({})
   const [envio, setEnvio] = useState<{ status: 'idle' | 'enviando'; erro?: string }>({ status: 'idle' })
   const [disp, setDisp] = useState<Record<string, number> | null>(null)
@@ -50,18 +49,6 @@ function Pedido({ c }: { c: Catalog }) {
     loadAvailability(hoje, c, store?.id).then((d) => vivo && setDisp(d), () => vivo && setDisp(null))
     return () => { vivo = false }
   }, [hoje, c, store?.id])
-
-  const aoDigitarCep = async (e: { target: { value: string } }) => {
-    const v = maskCep(e.target.value)
-    setF((s) => ({ ...s, cep: v }))
-    if (v.length < 9) return
-    const r = await buscarCep(v)
-    if (!r) { setCepMsg('CEP não encontrado. Preencha o endereço manualmente e escolha o bairro.'); return }
-    const zona = zonaDoEndereco(c.zones, r)
-    setF((s) => ({ ...s, address: formatarEndereco(r), zoneId: zona?.id ?? s.zoneId }))
-    setCepMsg(zona ? `Encontramos ${zona.name.replace(' (exemplo)', '')}.` : 'Encontramos o endereço, mas não o bairro: escolha o bairro abaixo.')
-    document.getElementById('campo-numero')?.focus()
-  }
 
   const zona = c.zones.find((z) => z.id === f.zoneId)
   const pct = Number(c.settings.deposit_percent ?? 30)
@@ -205,22 +192,19 @@ function Pedido({ c }: { c: Catalog }) {
 
         {f.modo === 'entrega' && (
           <>
-            {campo('cep', 'CEP (preenche o endereço sozinho)', <input id="campo-cep" className="campo" inputMode="numeric" value={f.cep} onChange={aoDigitarCep} placeholder="00000-000" />, <p className="mt-1 text-sm font-normal text-suave" role="status">{cepMsg}</p>)}
+            <label htmlFor="campo-bairro" className="block font-bold">Bairro ou local de entrega (define a taxa)
+              <select id="campo-bairro" className="campo" value={f.zoneId} onChange={set('zoneId')}>
+                <option value="">Escolher bairro / local…</option>
+                {c.zones.map((z) => <option key={z.id} value={z.id}>{z.name.replace(' (exemplo)', '')} — {z.city} ({z.fee ? brl(z.fee) : 'sem taxa'})</option>)}
+              </select>
+              <Erro id="erro-bairro" msg={erros.bairro} />
+            </label>
             {zona && (
               <p className="rounded-2xl bg-macio p-4"><span className="font-bold">Taxa de entrega: </span>{gratis ? 'Grátis' : zona.fee ? brl(zona.fee) : 'sem taxa'} <span className="text-sm text-suave">({zona.name.replace(' (exemplo)', '')})</span>
                 {gratis ? <span className="mt-1 block text-sm font-bold text-verde">🎉 Frete grátis! Seu pedido passou de R$ 80.</span> : <span className="mt-1 block text-sm text-suave">Faltam {brl(faltaParaFreteGratis(linhas) / 100)} em itens para o frete grátis.</span>}
               </p>
             )}
-            {!zona && (
-              <label className="block font-bold">Bairro / região (define a taxa de entrega)
-                <select id="campo-bairro" className="campo" value={f.zoneId} onChange={set('zoneId')}>
-                  <option value="">Escolher bairro…</option>
-                  {c.zones.map((z) => <option key={z.id} value={z.id}>{z.city} — {z.name.replace(' (exemplo)', '')} ({z.fee ? brl(z.fee) : 'sem taxa'})</option>)}
-                </select>
-                <Erro id="erro-bairro" msg={erros.bairro} />
-              </label>
-            )}
-            {campo('endereco', 'Endereço (rua, bairro e cidade)', <input id="campo-endereco" className="campo" value={f.address} onChange={set('address')} autoComplete="street-address" placeholder="Rua, bairro e cidade" />)}
+            {campo('endereco', 'Rua / Avenida', <input id="campo-endereco" className="campo" value={f.address} onChange={set('address')} autoComplete="street-address" placeholder="Ex.: Rua Principal" />)}
             <div className="grid gap-4 sm:grid-cols-2">
               {campo('numero', 'Número', <input id="campo-numero" className="campo" inputMode="numeric" value={f.numero} onChange={set('numero')} placeholder="123" />)}
               {campo('ref', 'Ponto de referência / complemento (opcional)', <input id="campo-ref" className="campo" value={f.ref} onChange={set('ref')} placeholder="Perto de…" />)}
