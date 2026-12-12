@@ -372,7 +372,6 @@ function Pedido({ c }: { c: Catalog }) {
           </div>
         )}
         <button type="submit" className="btn relative z-10 w-full" disabled={envio.status === 'enviando'} onClick={(e) => enviar(e as unknown as FormEvent)}>{envio.status === 'enviando' ? 'Enviando…' : 'Enviar pedido'}</button>
-        <a className="btn-verde" target="_blank" rel="noreferrer" href={waLink(c.settings.whatsapp ?? '5524992777262', `Olá! Quero fazer um pedido na TudoAi Delivery. Itens: ${linhas.map((l) => `${l.qty}x ${comEscolhas(l)}`).join(', ')}. Pagamento: ${pagResumo}. Total: ${brl(t.total)}.`)}>Enviar pedido pelo WhatsApp</a>
       </form>
     </main>
   )
