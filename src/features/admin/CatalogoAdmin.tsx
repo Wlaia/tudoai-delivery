@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
+import { Trash2 } from 'lucide-react'
 import { useStore } from '@/features/store/StoreContext'
 import { Foto } from '@/components/Foto'
 import { filtrarItens, type FiltroItens } from '@/lib/filtroItens'
@@ -56,12 +57,12 @@ function Formulario({ inicial, cats, onFim }: { inicial: Partial<Item>; cats: { 
         <select id="f-cat" className="campo" value={i.category_id} onChange={(e) => set('category_id', e.target.value)}>{cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
       <div><label htmlFor="f-curta" className="block font-bold">Descrição curta</label><input id="f-curta" className="campo" value={i.short_description ?? ''} onChange={(e) => set('short_description', e.target.value)} /></div>
       <div><label htmlFor="f-desc" className="block font-bold">Descrição</label><textarea id="f-desc" rows={3} className="campo" value={i.description ?? ''} onChange={(e) => set('description', e.target.value)} /></div>
-      <div><label htmlFor="f-inc" className="block font-bold">O que está incluso (um por linha)</label><textarea id="f-inc" rows={3} className="campo" value={i.includesTxt} onChange={(e) => setI((s) => ({ ...s, includesTxt: e.target.value }))} /></div>
+      <div><label htmlFor="f-inc" className="block font-bold">Acompanhamentos / embalagem (opcional, um por linha)</label><textarea id="f-inc" rows={3} className="campo" value={i.includesTxt} onChange={(e) => setI((s) => ({ ...s, includesTxt: e.target.value }))} /></div>
       <div className="grid grid-cols-2 gap-3">
         {(i.price_mode ?? 'fixo') === 'fixo' && <div><label htmlFor="f-preco" className="block font-bold">Preço (R$)</label><input id="f-preco" inputMode="decimal" placeholder="0,00" className="campo" value={precoTxt} onChange={(e) => setPrecoTxt(e.target.value)} /></div>}
         <div><label htmlFor="f-estoque" className="block font-bold">Estoque (por dia)</label><input id="f-estoque" type="number" min="0" inputMode="numeric" className="campo" value={i.stock ?? 1} onChange={(e) => set('stock', e.target.value as unknown as number)} /></div>
       </div>
-      <p className="text-xs text-suave">Estoque: para salgados e doces, quantos centos você consegue fazer no mesmo dia.</p>
+      <p className="text-xs text-suave">Estoque diário disponível para venda.</p>
       <RegrasItem valor={i} onChange={(patch) => setI((s) => ({ ...s, ...patch }))} />
       {(i.price_mode ?? 'fixo') === 'fixo' && <label className="flex min-h-[44px] items-center gap-3 font-bold"><input type="checkbox" className="h-6 w-6" checked={!!i.price_from} onChange={(e) => set('price_from', e.target.checked)} /> Mostrar "a partir de"</label>}
       <label className="flex min-h-[44px] items-center gap-3 font-bold"><input type="checkbox" className="h-6 w-6" checked={i.active !== false} onChange={(e) => set('active', e.target.checked)} /> Ativo no site</label>
@@ -121,7 +122,7 @@ export function CatalogoAdmin() {
     <div className="flex shrink-0 items-center gap-1.5">
       <button aria-label={`${i.active ? 'Desativar' : 'Ativar'} ${i.name}`} aria-pressed={i.active} onClick={() => alternar(i)}
         className={`min-h-[36px] rounded-full px-3 text-xs font-bold ${i.active ? 'bg-[#2F7D4F] text-white' : 'border-2 border-linha bg-card'}`}>{i.active ? 'Ativo' : 'Inativo'}</button>
-      <button aria-label={`Apagar ${i.name}`} onClick={() => apagar(i)} className="h-9 w-9 rounded-full border-2 border-linha bg-card">🗑</button>
+      <button aria-label={`Apagar ${i.name}`} onClick={() => apagar(i)} className="inline-flex h-9 w-9 items-center justify-center rounded-full border-2 border-linha bg-card"><Trash2 size={16} /></button>
     </div>
   )
 

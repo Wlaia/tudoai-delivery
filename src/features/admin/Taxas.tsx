@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { Trash2 } from 'lucide-react'
 import { brl } from '@/lib/format'
 import { adminFriendly, deleteZone, listZones, saveZone, type ZonaAdmin } from './adminApi'
 import { Carregando, Falha, Titulo } from './ui'
@@ -111,8 +112,8 @@ export function Taxas() {
                 >
                   {z.active ? 'Ativo' : 'Oculto'}
                 </button>
-                <button type="button" aria-label={`Apagar ${z.name}`} onClick={() => void apagar(z)} className="h-9 w-9 rounded-full border border-linha text-sm">
-                  🗑
+                <button type="button" aria-label={`Apagar ${z.name}`} onClick={() => void apagar(z)} className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-linha text-sm">
+                  <Trash2 size={16} />
                 </button>
               </div>
             </li>

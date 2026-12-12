@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { Star, Trash2 } from 'lucide-react'
 import { Foto } from '@/components/Foto'
 import { brl } from '@/lib/format'
 import { parsePreco } from '@/lib/opcoes'
@@ -111,13 +112,13 @@ export function PacotesAdmin() {
               <button onClick={() => setEdit(p)} aria-label={`Editar ${p.name}`} className={`flex min-w-0 flex-1 items-center gap-2 text-left ${p.active ? '' : 'opacity-60'}`}>
                 <Foto path={p.photo} alt="" className="h-12 w-12 shrink-0 rounded-lg" />
                 <span className="min-w-0">
-                  <span className="block truncate text-sm font-extrabold">{p.featured && <span role="img" aria-label="Em destaque">⭐ </span>}{p.name}</span>
+                  <span className="flex items-center gap-1 truncate text-sm font-extrabold">{p.featured && <Star size={14} className="shrink-0 fill-amarelo text-amarelo" aria-label="Em destaque" />}{p.name}</span>
                   <span className="block truncate text-xs">{brl(p.price)} · {p.items.length} {p.items.length === 1 ? 'item' : 'itens'}</span>
                 </span>
               </button>
               <button aria-label={`${p.active ? 'Desativar' : 'Ativar'} ${p.name}`} aria-pressed={p.active} onClick={() => alternar(p)}
                 className={`min-h-[36px] rounded-full px-3 text-xs font-bold ${p.active ? 'bg-[#2F7D4F] text-white' : 'border-2 border-linha bg-card'}`}>{p.active ? 'Ativo' : 'Inativo'}</button>
-              <button aria-label={`Apagar ${p.name}`} onClick={() => apagar(p)} className="h-9 w-9 shrink-0 rounded-full border-2 border-linha bg-card">🗑</button>
+              <button aria-label={`Apagar ${p.name}`} onClick={() => apagar(p)} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-linha bg-card"><Trash2 size={16} /></button>
             </li>
           ))}
         </ul>

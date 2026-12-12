@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { Search } from 'lucide-react'
 import { ComCatalogo, Vazio } from '@/components/Estados'
 import { ItemCard } from './ItemCard'
 import type { Catalog } from '@/types'
@@ -34,7 +35,7 @@ function Lista({ c }: { c: Catalog }) {
       <div className="sticky top-[57px] z-30 -mx-4 mt-4 border-b border-linha/60 bg-creme/95 px-4 py-2.5 backdrop-blur sm:-mx-5 sm:px-5">
         <div className="flex items-center gap-2">
           <label className="flex min-h-[44px] flex-1 items-center gap-2 rounded-full border border-linha bg-card px-3.5">
-            <span aria-hidden="true" className="text-suave">🔍</span>
+            <Search size={18} className="shrink-0 text-suave" aria-hidden="true" />
             <input className="w-full bg-transparent text-sm text-tinta outline-none placeholder:text-suave" type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar no cardápio…" aria-label="Buscar" />
           </label>
           <label className="sr-only" htmlFor="ordem">Ordenar por</label>

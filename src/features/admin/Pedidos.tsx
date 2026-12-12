@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { Bell, BellOff, Calendar, Columns3, LayoutGrid, List, RefreshCw } from 'lucide-react'
 import { useStore } from '@/features/store/StoreContext'
 import { brl, dateBR, formatPagamento } from '@/lib/format'
 import { listBookings, type AdminBooking } from './adminApi'
@@ -24,11 +25,11 @@ const COLUNAS: { k: BookingStatus; titulo: string; cor: string }[] = [
 ]
 
 type Vista = 'painel' | 'lista' | 'cards' | 'calendario'
-const VISTAS: [Vista, string][] = [
-  ['painel', '⊞ Painel'],
-  ['lista', '☰ Lista'],
-  ['cards', '▦ Cards'],
-  ['calendario', '📅 Agenda'],
+const VISTAS: [Vista, string, typeof Columns3][] = [
+  ['painel', 'Painel', Columns3],
+  ['lista', 'Lista', List],
+  ['cards', 'Cards', LayoutGrid],
+  ['calendario', 'Agenda', Calendar],
 ]
 const CHAVE_VISTA = 'tudoai-vista-pedidos'
 const vistaSalva = (): Vista => {
@@ -176,28 +177,31 @@ export function Pedidos() {
           <button
             type="button"
             onClick={() => setSom((s) => !s)}
-            className="min-h-[36px] rounded-full border border-linha bg-card px-3 text-xs font-bold text-tinta"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-linha bg-card px-3 text-xs font-bold text-tinta"
           >
-            {som ? '🔔 Som ligado' : '🔕 Mudo'}
+            {som ? <Bell size={14} /> : <BellOff size={14} />}
+            {som ? 'Som ligado' : 'Mudo'}
           </button>
           <button
             type="button"
             onClick={() => void carregar(true)}
-            className="min-h-[36px] rounded-full border border-linha bg-card px-3 text-xs font-bold text-tinta"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-linha bg-card px-3 text-xs font-bold text-tinta"
           >
-            ↻ Atualizar
+            <RefreshCw size={14} />
+            Atualizar
           </button>
         </div>
       </div>
 
       <div role="group" aria-label="Forma de ver os pedidos" className="mb-3 grid grid-cols-4 gap-1 rounded-full border border-linha bg-card p-1">
-        {VISTAS.map(([k, t]) => (
+        {VISTAS.map(([k, t, Icone]) => (
           <button
             key={k}
             aria-pressed={vista === k}
             onClick={() => trocar(k)}
-            className={`min-h-[36px] rounded-full text-xs font-bold sm:text-sm ${vista === k ? 'bg-tinta text-creme' : 'text-tinta'}`}
+            className={`inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-full text-xs font-bold sm:text-sm ${vista === k ? 'bg-tinta text-creme' : 'text-tinta'}`}
           >
+            <Icone size={14} />
             {t}
           </button>
         ))}

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { Search } from 'lucide-react'
 import { ComCatalogo } from '@/components/Estados'
 import { Foto } from '@/components/Foto'
 import { ItemCard } from '@/features/catalog/ItemCard'
@@ -55,7 +56,7 @@ export const Home = () => {
                     </p>
                     <form onSubmit={buscar} className="mt-5 flex gap-2">
                       <label className="flex min-h-[46px] flex-1 items-center gap-2 rounded-full border border-linha bg-card px-4 shadow-sm">
-                        <span aria-hidden="true" className="text-suave">🔍</span>
+                        <Search size={18} className="shrink-0 text-suave" aria-hidden="true" />
                         <input
                           type="search"
                           value={busca}

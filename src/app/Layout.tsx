@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { Menu, Moon, ShoppingBag, Sun } from 'lucide-react'
 import { Credito } from '@/components/Credito'
 import { Logo } from '@/components/Logo'
 import { isDemo, loadBooking } from '@/lib/api'
@@ -99,25 +100,14 @@ export function Layout() {
               ))}
             </nav>
             <button type="button" onClick={alternarTema} aria-label={escuro ? 'Usar tema claro' : 'Usar tema escuro'} className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-linha bg-card text-tinta">
-              {escuro ? (
-                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                  <circle cx="12" cy="12" r="4" />
-                  <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
-                </svg>
-              ) : (
-                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z" />
-                </svg>
-              )}
+              {escuro ? <Sun size={20} strokeWidth={2.2} aria-hidden="true" /> : <Moon size={20} strokeWidth={2.2} aria-hidden="true" />}
             </button>
-            <Link to={href('/carrinho')} aria-label={`Meu pedido, ${count} itens`} className="relative flex min-h-[48px] min-w-[48px] items-center justify-center rounded-full bg-laranja px-3 font-bold text-white">
-              <span aria-hidden>🛒</span>
-              {count > 0 && <span className="ml-1">{count}</span>}
+            <Link to={href('/carrinho')} aria-label={`Meu pedido, ${count} itens`} className="relative flex min-h-[48px] min-w-[48px] items-center justify-center gap-1 rounded-full bg-laranja px-3 font-bold text-white">
+              <ShoppingBag size={20} strokeWidth={2.2} aria-hidden="true" />
+              {count > 0 && <span>{count}</span>}
             </Link>
-            <button type="button" aria-label="Abrir menu" aria-expanded={aberto} aria-controls="menu-topo" onClick={() => setAberto((v) => !v)} className="flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-laranja bg-card sm:hidden">
-              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" className="text-laranja" aria-hidden="true">
-                <path d="M4 6h16M4 12h16M4 18h16" />
-              </svg>
+            <button type="button" aria-label="Abrir menu" aria-expanded={aberto} aria-controls="menu-topo" onClick={() => setAberto((v) => !v)} className="flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-laranja bg-card text-laranja sm:hidden">
+              <Menu size={22} strokeWidth={2.5} aria-hidden="true" />
             </button>
             {aberto && (
               <div id="menu-topo" className="absolute left-0 right-0 top-full z-50 border-b border-tinta/10 bg-creme py-2 shadow-lg sm:hidden">
