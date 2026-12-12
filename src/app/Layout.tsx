@@ -10,7 +10,12 @@ import { useCart } from '@/features/cart/CartContext'
 import { useCatalogState } from '@/features/catalog/CatalogContext'
 import { useStore } from '@/features/store/StoreContext'
 
-const nav = [{ to: '/', label: 'Início', end: true }, { to: '/catalogo', label: 'Catálogo' }, { to: '/pacotes', label: 'Pacotes' }]
+const nav = [
+  { to: '/', label: 'Início', end: true },
+  { to: '/catalogo', label: 'Catálogo' },
+  { to: '/pacotes', label: 'Pacotes' },
+  { to: '/meus-pedidos', label: 'Meus pedidos' },
+]
 
 export function Layout() {
   const { count, lines } = useCart()

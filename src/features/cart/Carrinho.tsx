@@ -5,9 +5,11 @@ import { guardarPedido } from '@/lib/meusPedidos'
 import { buscarCep, formatarEndereco, maskCep, zonaDoEndereco } from '@/lib/cep'
 import { createBooking, friendlyError, loadAvailability } from '@/lib/api'
 import { comEscolhas, brl, formatPagamento, isValidWhatsapp, todayISO, waLink } from '@/lib/format'
+import { friendlyCustomerError } from '@/lib/customerApi'
 import { cartTotals, sinalBuffet, itemNeeds, unavailableItems, temFreteGratis, faltaParaFreteGratis, atingiuPedidoMinimo, faltaParaPedidoMinimo } from '@/lib/pricing'
 import { descreverSelecao, precoUnitario, validarSelecao } from '@/lib/opcoes'
 import type { Catalog, PaymentMethod } from '@/types'
+import { useCustomer } from '@/features/customer/CustomerContext'
 import { useStore } from '@/features/store/StoreContext'
 import { useCart } from './CartContext'
 
@@ -30,18 +32,55 @@ const PAGAMENTOS: { id: PaymentMethod; label: string; desc: string }[] = [
 function Pedido({ c }: { c: Catalog }) {
   const { lines, setQty, remove, clear } = useCart()
   const { store, href } = useStore()
+  const { session, entrar, sair, atualizarHistorico } = useCustomer()
   const nav = useNavigate()
   const hoje = todayISO()
   const eta = c.settings.delivery_eta || '30–50 min'
   const [f, setF] = useState({
-    name: '', whatsapp: '', modo: 'entrega' as 'entrega' | 'retirada',
-    address: '', zoneId: '', notes: '', website: '', numero: '', ref: '',
+    name: session?.customer.name ?? '',
+    whatsapp: session?.customer.whatsapp ?? '',
+    modo: 'entrega' as 'entrega' | 'retirada',
+    address: session?.customer.address ?? '',
+    zoneId: session?.customer.zone_id ?? '',
+    notes: '', website: '',
+    numero: session?.customer.numero ?? '',
+    ref: session?.customer.ref ?? '',
     paymentMethod: 'pix_maquininha' as PaymentMethod, changeFor: '',
   })
+  const [abrirLogin, setAbrirLogin] = useState(false)
+  const [loginWhats, setLoginWhats] = useState('')
+  const [loginPin, setLoginPin] = useState('')
+  const [loginErro, setLoginErro] = useState('')
+  const [salvarCadastro, setSalvarCadastro] = useState(false)
+  const [novoPin, setNovoPin] = useState('')
   const [erros, setErros] = useState<Record<string, string>>({})
   const [envio, setEnvio] = useState<{ status: 'idle' | 'enviando'; erro?: string }>({ status: 'idle' })
   const [disp, setDisp] = useState<Record<string, number> | null>(null)
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }))
+
+  useEffect(() => {
+    if (!session) return
+    setF((s) => ({
+      ...s,
+      name: s.name || session.customer.name,
+      whatsapp: s.whatsapp || session.customer.whatsapp,
+      zoneId: s.zoneId || session.customer.zone_id || '',
+      address: s.address || session.customer.address,
+      numero: s.numero || session.customer.numero,
+      ref: s.ref || session.customer.ref,
+    }))
+  }, [session])
+
+  const fazerLogin = async () => {
+    setLoginErro('')
+    try {
+      await entrar(loginWhats, loginPin)
+      setAbrirLogin(false)
+      setLoginPin('')
+    } catch (err) {
+      setLoginErro(friendlyCustomerError(err))
+    }
+  }
 
   useEffect(() => {
     setDisp(null)
@@ -87,6 +126,9 @@ function Pedido({ c }: { c: Catalog }) {
     if (f.paymentMethod === 'dinheiro' && f.changeFor.trim() !== '' && trocoNum < t.total) {
       er.troco = `O valor para troco deve ser maior ou igual a ${brl(t.total)}.`
     }
+    if (!session && salvarCadastro && !/^\d{4,6}$/.test(novoPin)) {
+      er.pin = 'Crie um PIN de 4 a 6 números para salvar seu cadastro.'
+    }
     if (!minimoOk) er.itens = 'O pedido mínimo é de R$ 20. Adicione mais itens ao pedido.'
     if (faltam.length) er.itens = 'Alguns itens estão indisponíveis no momento.'
     const ruim = linhas.find((l) => l.erro)
@@ -123,7 +165,17 @@ function Pedido({ c }: { c: Catalog }) {
         demoDeposit: fixo ?? undefined,
         demoEta: eta,
         storeId: store?.id,
+        pin: session?.pin ?? (salvarCadastro ? novoPin : undefined),
+        savePin: !session && salvarCadastro,
+        rawAddress: f.modo === 'entrega' ? f.address.trim() : undefined,
+        rawNumero: f.modo === 'entrega' ? f.numero.trim() : undefined,
+        rawRef: f.modo === 'entrega' ? f.ref.trim() : undefined,
       })
+      if (!session && salvarCadastro) {
+        await entrar(f.whatsapp, novoPin).catch(() => {})
+      } else if (session) {
+        void atualizarHistorico().catch(() => {})
+      }
       guardarPedido(token, hoje, undefined, Date.now(), store?.slug ?? 'tudoai')
       clear()
       nav(href(`/pedido/${token}`), { state: { novo: true } })
@@ -177,6 +229,30 @@ function Pedido({ c }: { c: Catalog }) {
 
       <form onSubmit={enviar} className="mt-8 space-y-4" noValidate>
         <h2 className="text-2xl font-black uppercase tracking-tight">Dados do pedido</h2>
+
+        {session ? (
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-verde/40 bg-verde/10 px-4 py-3 text-sm">
+            <span>Conectado como <b>{session.customer.name}</b></span>
+            <button type="button" onClick={sair} className="font-bold underline">Trocar conta</button>
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-linha bg-card p-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-bold">Já tem cadastro?</span>
+              <button type="button" onClick={() => setAbrirLogin((v) => !v)} className="text-sm font-extrabold text-laranja underline">
+                {abrirLogin ? 'Fechar' : 'Entrar com telefone e PIN'}
+              </button>
+            </div>
+            {abrirLogin && (
+              <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_130px_auto]">
+                <input type="tel" className="campo mt-0" value={loginWhats} onChange={(e) => setLoginWhats(e.target.value)} placeholder="WhatsApp com DDD" />
+                <input type="password" inputMode="numeric" maxLength={6} className="campo mt-0" value={loginPin} onChange={(e) => setLoginPin(e.target.value.replace(/\D/g, ''))} placeholder="PIN" />
+                <button type="button" onClick={() => void fazerLogin()} className="btn">Entrar</button>
+                {loginErro && <p role="alert" className="text-xs font-bold text-coral sm:col-span-3" style={{ color: '#B3261E' }}>{loginErro}</p>}
+              </div>
+            )}
+          </div>
+        )}
 
         <div className="flex items-center justify-between gap-3 rounded-2xl border border-linha bg-card px-4 py-3">
           <div>
@@ -262,6 +338,23 @@ function Pedido({ c }: { c: Catalog }) {
         )}
 
         {campo('obs', 'Observações (opcional)', <textarea id="campo-obs" className="campo" rows={2} value={f.notes} onChange={set('notes')} placeholder="Ex.: sem cebola, portão azul..." />)}
+
+        {!session && (
+          <div className="rounded-2xl border border-linha bg-card p-3.5">
+            <label className="flex items-center gap-3 text-sm font-bold">
+              <input type="checkbox" className="h-5 w-5 accent-laranja" checked={salvarCadastro} onChange={(e) => setSalvarCadastro(e.target.checked)} />
+              <span>Salvar meus dados para próximos pedidos (opcional)</span>
+            </label>
+            {salvarCadastro && (
+              <div className="mt-2">
+                <label htmlFor="campo-pin" className="block text-sm font-bold">Crie um PIN (4 a 6 números)
+                  <input id="campo-pin" type="password" inputMode="numeric" maxLength={6} className="campo" value={novoPin} onChange={(e) => setNovoPin(e.target.value.replace(/\D/g, ''))} placeholder="Ex.: 1234" />
+                </label>
+                <Erro id="erro-pin" msg={erros.pin} />
+              </div>
+            )}
+          </div>
+        )}
         <input type="text" name="website" value={f.website} onChange={set('website')} tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
 
         <dl className="space-y-1 rounded-2xl bg-macio p-4">

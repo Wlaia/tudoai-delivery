@@ -7,6 +7,8 @@ import { ItemDetalhe } from '@/features/catalog/ItemDetalhe'
 import { Pacotes } from '@/features/catalog/Pacotes'
 import { Carrinho } from '@/features/cart/Carrinho'
 import { Pedido } from '@/features/booking/Pedido'
+import { MeusPedidos } from '@/features/customer/MeusPedidos'
+import { CustomerProvider } from '@/features/customer/CustomerContext'
 import { CartProvider } from '@/features/cart/CartContext'
 import { AuthProvider } from '@/features/admin/AuthContext'
 import { AdminLayout } from '@/features/admin/AdminLayout'
@@ -37,6 +39,7 @@ const storeRoutes = (prefix = '') => (
       <Route path="item/:id" element={<ItemDetalhe />} />
       <Route path="pacotes" element={<Pacotes />} />
       <Route path="carrinho" element={<Carrinho />} />
+      <Route path="meus-pedidos" element={<MeusPedidos />} />
       <Route path="pedido/:token" element={<Pedido />} />
       <Route path="*" element={<p className="px-5 py-16 text-center font-bold">Página não encontrada.</p>} />
     </Route>
@@ -61,14 +64,16 @@ const storeRoutes = (prefix = '') => (
 export const App = () => (
   <StoreProvider>
     <AuthProvider>
-      <CatalogProvider>
-        <CartProvider>
-          <Routes>
-            {storeRoutes()}
-            {storeRoutes('/l/:slug')}
-          </Routes>
-        </CartProvider>
-      </CatalogProvider>
+      <CustomerProvider>
+        <CatalogProvider>
+          <CartProvider>
+            <Routes>
+              {storeRoutes()}
+              {storeRoutes('/l/:slug')}
+            </Routes>
+          </CartProvider>
+        </CatalogProvider>
+      </CustomerProvider>
     </AuthProvider>
   </StoreProvider>
 )

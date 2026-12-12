@@ -63,7 +63,9 @@ export const friendlyError = (e: unknown) => {
   return key ? ERROS[key] : `Não foi possível enviar agora. Tente novamente ou chame no WhatsApp. (código: ${m.slice(0, 60)})`
 }
 
-export async function createBooking(b: BookingInput & { storeId?: string }): Promise<string> {
+export async function createBooking(b: BookingInput & {
+  storeId?: string; pin?: string; savePin?: boolean; rawAddress?: string; rawNumero?: string; rawRef?: string
+}): Promise<string> {
   const items = b.lines.map((l) => (l.kind === 'item' ? { item_id: l.id, qty: l.qty, ...l.sel } : { package_id: l.id, qty: l.qty }))
   if (!supabase) { // modo demonstração: guarda só neste navegador
     const token = crypto.randomUUID().replace(/-/g, '')
@@ -88,6 +90,11 @@ export async function createBooking(b: BookingInput & { storeId?: string }): Pro
       ...(b.storeId ? { p_store: b.storeId } : {}),
       p_payment_method: b.paymentMethod ?? 'pix_maquininha',
       p_change_for: b.paymentMethod === 'dinheiro' && b.changeFor && b.changeFor > 0 ? b.changeFor : null,
+      ...(b.pin ? { p_pin: b.pin } : {}),
+      ...(b.savePin ? { p_save_pin: true } : {}),
+      ...(b.rawAddress ? { p_raw_address: b.rawAddress } : {}),
+      ...(b.rawNumero ? { p_raw_numero: b.rawNumero } : {}),
+      ...(b.rawRef ? { p_raw_ref: b.rawRef } : {}),
     }),
   }).then(async (r) => ({ ok: r.ok, status: r.status, dados: await r.json().catch(() => null) })), 20000)
   if (!resp.ok) throw new Error(resp.dados?.message ?? `http_${resp.status}`)
