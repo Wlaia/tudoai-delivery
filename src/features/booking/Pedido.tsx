@@ -60,7 +60,12 @@ export function Pedido() {
   useEffect(() => {
     let vivo = true
     const slug = store?.slug ?? 'tudoai'
-    const buscar = () => loadBooking(token).then((v) => { if (!vivo) return; setB(v); if (v) guardarPedido(token, v.event_date, undefined, Date.now(), slug); else esquecerPedido(token, undefined, slug) }, () => vivo && setB((x) => x ?? null))
+    const buscar = () => loadBooking(token).then((v) => {
+      if (!vivo) return
+      setB(v)
+      if (v && !['realizado', 'recusado', 'cancelado'].includes(v.status)) guardarPedido(token, v.event_date, undefined, Date.now(), slug)
+      else esquecerPedido(token, undefined, slug)
+    }, () => vivo && setB((x) => x ?? null))
     buscar()
     const id = setInterval(buscar, 10000) // acompanha mudanças de status
     return () => { vivo = false; clearInterval(id) }

@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Credito } from '@/components/Credito'
 import { Logo } from '@/components/Logo'
-import { isDemo } from '@/lib/api'
+import { isDemo, loadBooking } from '@/lib/api'
 import { brl, waLink } from '@/lib/format'
-import { listarPedidos } from '@/lib/meusPedidos'
+import { esquecerPedido, listarPedidos } from '@/lib/meusPedidos'
 import { faltaParaFreteGratis, temFreteGratis } from '@/lib/pricing'
 import { useCart } from '@/features/cart/CartContext'
 import { useCatalogState } from '@/features/catalog/CatalogContext'
@@ -38,7 +38,21 @@ export function Layout() {
     }
   }, [aberto])
   const [ultimo, setUltimo] = useState<string | null>(null)
-  useEffect(() => setUltimo(listarPedidos(undefined, store?.slug ?? 'tudoai')[0]?.token ?? null), [pathname, store?.slug])
+  useEffect(() => {
+    const slug = store?.slug ?? 'tudoai'
+    const tok = listarPedidos(undefined, slug)[0]?.token ?? null
+    setUltimo(tok)
+    if (!tok || isDemo) return
+    let vivo = true
+    loadBooking(tok).then((v) => {
+      if (!vivo) return
+      if (!v || ['realizado', 'recusado', 'cancelado'].includes(v.status)) {
+        esquecerPedido(tok, undefined, slug)
+        setUltimo(null)
+      }
+    }, () => {})
+    return () => { vivo = false }
+  }, [pathname, store?.slug])
   const insta = state.status === 'ok' ? state.catalog.settings.instagram : 'tudoai'
   const hora = new Date().getHours()
   const abertoAgora = hora >= 10 && hora < 23
