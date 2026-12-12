@@ -1,12 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
-import { modoInstalacao, pedirInstalacao, podePedirInstalacao, type ModoInstalacao } from '@/lib/instalar'
+import {
+  estaInstalado,
+  modoInstalacao,
+  onInstalacaoDisponivel,
+  pedirInstalacao,
+  podePedirInstalacao,
+  type ModoInstalacao,
+} from '@/lib/instalar'
 
-const FECHADO = 'bmq-instalar-depois' // vale só até fechar o navegador: na próxima visita o aviso volta
+const FECHADO = 'tudoai-admin-instalar-depois'
 
 export function AvisoInstalar() {
   const caixa = useRef<HTMLDialogElement>(null)
   const [modo, setModo] = useState<ModoInstalacao>(null)
-  const [botao, setBotao] = useState(false)
+  const [promptPronto, setPromptPronto] = useState(() => podePedirInstalacao())
+  const [instalado, setInstalado] = useState(() => estaInstalado())
+  const [ocultoModal, setOcultoModal] = useState(() => Boolean(sessionStorage.getItem(FECHADO)))
 
   useEffect(() => {
     // no painel, o aplicativo instalado abre no painel (e não no site)
@@ -17,37 +26,108 @@ export function AvisoInstalar() {
   }, [])
 
   useEffect(() => {
-    if (sessionStorage.getItem(FECHADO)) return
-    const m = modoInstalacao({
-      ua: navigator.userAgent, toques: navigator.maxTouchPoints,
-      instalado: matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true,
-    })
-    if (!m) return
-    // pequena espera para o Android liberar o botão "Instalar"
-    const t = setTimeout(() => { setModo(m); setBotao(m === 'android' && podePedirInstalacao()) }, 1500)
-    return () => clearTimeout(t)
+    const atualizar = () => {
+      setPromptPronto(podePedirInstalacao())
+      setInstalado(estaInstalado())
+    }
+    const off = onInstalacaoDisponivel(atualizar)
+    return off
   }, [])
 
-  useEffect(() => { if (modo && !caixa.current?.open) caixa.current?.showModal() }, [modo])
+  useEffect(() => {
+    if (instalado) return
+    const m = modoInstalacao({
+      ua: navigator.userAgent,
+      toques: navigator.maxTouchPoints,
+      instalado,
+    })
+    const t = setTimeout(() => {
+      setModo(m)
+      setPromptPronto(podePedirInstalacao())
+    }, 800)
+    return () => clearTimeout(t)
+  }, [instalado])
 
-  const fechar = () => { sessionStorage.setItem(FECHADO, '1'); caixa.current?.close(); setModo(null) }
-  if (!modo) return null
+  const mostrarModal = !instalado && !ocultoModal && (modo !== null || promptPronto)
+
+  useEffect(() => {
+    if (mostrarModal && !caixa.current?.open) caixa.current?.showModal()
+  }, [mostrarModal])
+
+  const fechar = () => {
+    sessionStorage.setItem(FECHADO, '1')
+    caixa.current?.close()
+    setOcultoModal(true)
+  }
+
+  const instalar = async () => {
+    const res = await pedirInstalacao()
+    if (res === 'accepted') setInstalado(true)
+    fechar()
+  }
+
+  if (instalado) return null
+
   return (
-    <dialog ref={caixa} onCancel={fechar} aria-labelledby="titulo-instalar" className="w-[min(92vw,24rem)] rounded-festa bg-creme p-5 text-tinta backdrop:bg-black/60">
-      <img src="/icon-192.png" alt="" className="mx-auto h-16 w-16 rounded-2xl" />
-      <h2 id="titulo-instalar" className="mt-3 text-center text-xl font-extrabold">Instale o painel no celular</h2>
-      <p className="mt-2 text-center">Abre direto pelo ícone e avisa quando chegar pedido nova.</p>
-      {modo === 'ios' && (
-        <ol className="mt-4 list-decimal space-y-2 pl-5">
-          <li>Toque em <b>Compartilhar</b> (o quadrado com a seta para cima).</li>
-          <li>Escolha <b>Adicionar à Tela de Início</b>.</li>
-          <li>Toque em <b>Adicionar</b> e abra pelo ícone novo.</li>
-        </ol>
+    <>
+      {ocultoModal && (promptPronto || modo === 'ios') && (
+        <div className="border-b border-linha bg-macio px-4 py-2 text-center text-sm">
+          <div className="mx-auto flex max-w-2xl items-center justify-between gap-2">
+            <span className="font-bold text-tinta">📲 Instale o Painel TudoAí como aplicativo</span>
+            {promptPronto ? (
+              <button type="button" onClick={() => void instalar()} className="btn min-h-[34px] shrink-0 px-3 text-xs">
+                Baixar app
+              </button>
+            ) : (
+              <button type="button" onClick={() => setOcultoModal(false)} className="btn min-h-[34px] shrink-0 px-3 text-xs">
+                Como instalar
+              </button>
+            )}
+          </div>
+        </div>
       )}
-      {modo === 'android' && !botao && <p className="mt-4">Abra o menu <b>⋮</b> do navegador e toque em <b>Instalar app</b> (ou <b>Adicionar à tela inicial</b>).</p>}
-      {modo === 'navegador-interno' && <p className="mt-4">Por aqui não dá para instalar. Toque no menu e escolha <b>Abrir no navegador</b> (Chrome ou Safari).</p>}
-      {botao && <button type="button" className="btn mt-4 w-full" onClick={() => void pedirInstalacao().then(fechar)}>Instalar</button>}
-      <button type="button" className="mt-3 min-h-[44px] w-full font-bold underline" onClick={fechar}>Agora não</button>
-    </dialog>
+
+      {mostrarModal && (
+        <dialog
+          ref={caixa}
+          onCancel={fechar}
+          aria-labelledby="titulo-instalar"
+          className="w-[min(92vw,24rem)] rounded-2xl border border-linha bg-card p-5 text-tinta shadow-xl backdrop:bg-black/60"
+        >
+          <img src="/icon-192.png" alt="" className="mx-auto h-16 w-16 rounded-2xl" />
+          <h2 id="titulo-instalar" className="mt-3 text-center text-xl font-black uppercase tracking-tight">
+            Instale o painel
+          </h2>
+          <p className="mt-2 text-center text-sm text-suave">
+            Abra direto pela tela inicial e receba avisos quando chegar pedido novo.
+          </p>
+          {modo === 'ios' && (
+            <ol className="mt-4 list-decimal space-y-2 pl-5 text-sm">
+              <li>Toque em <b>Compartilhar</b> (o quadrado com a seta para cima).</li>
+              <li>Escolha <b>Adicionar à Tela de Início</b>.</li>
+              <li>Toque em <b>Adicionar</b> e abra pelo ícone novo.</li>
+            </ol>
+          )}
+          {!promptPronto && modo === 'android' && (
+            <p className="mt-4 text-sm">
+              Abra o menu <b>⋮</b> do navegador e toque em <b>Instalar aplicativo</b> (ou <b>Adicionar à tela inicial</b>).
+            </p>
+          )}
+          {modo === 'navegador-interno' && (
+            <p className="mt-4 text-sm">
+              Por aqui não dá para instalar. Toque no menu e escolha <b>Abrir no navegador</b> (Chrome ou Safari).
+            </p>
+          )}
+          {promptPronto && (
+            <button type="button" className="btn mt-4 w-full" onClick={() => void instalar()}>
+              Instalar aplicativo agora
+            </button>
+          )}
+          <button type="button" className="mt-3 min-h-[44px] w-full text-sm font-bold text-suave underline" onClick={fechar}>
+            Agora não
+          </button>
+        </dialog>
+      )}
+    </>
   )
 }

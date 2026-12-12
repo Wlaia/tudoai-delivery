@@ -1,7 +1,7 @@
 // Service worker mínimo: abre rápido e mostra o catálogo já visto quando o sinal cai.
 // Nunca guarda chamadas ao Supabase (pedidos, painel): só o "casco" do site e as fotos.
-const VERSAO = 'bmq-v1'
-const CASCO = ['/', '/manifest.webmanifest', '/favicon.svg', '/icon-192.png']
+const VERSAO = 'tudoai-v2'
+const CASCO = ['/', '/manifest.webmanifest', '/admin.webmanifest', '/favicon.svg', '/icon-192.png']
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSAO).then((c) => c.addAll(CASCO)).then(() => self.skipWaiting()))
@@ -23,7 +23,7 @@ self.addEventListener('fetch', (e) => {
   }))
 })
 
-// Aviso de pedido nova (Web Push)
+// Aviso de pedido novo (Web Push)
 self.addEventListener('push', (e) => {
   const d = e.data ? e.data.json() : {}
   e.waitUntil(self.registration.showNotification(d.title || 'TudoAi', {
