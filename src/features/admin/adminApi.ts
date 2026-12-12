@@ -133,3 +133,57 @@ export const deleteTestimonial = async (id: string) => must(await db().from('tes
 export const listGallery = async (): Promise<{ id: string; path: string }[]> => must(await eqStore(db().from('gallery').select('id,path')).order('created_at', { ascending: false }))
 export const addGalleryPhoto = async (path: string) => must(await db().from('gallery').insert({ store_id: sid(), path }).select('id'))
 export const deleteGalleryPhoto = async (id: string) => must(await db().from('gallery').delete().eq('id', id).select('id'))
+
+export interface ClienteAdmin {
+  id: string; name: string; whatsapp: string; cadastrado: boolean
+  default_address: string; default_numero: string; default_ref: string
+  n_pedidos: number; total_gasto: number; created_at: string
+}
+
+export const listCustomers = async (): Promise<ClienteAdmin[]> => {
+  const custs = must(await eqStore(
+    db().from('customers').select('id,name,whatsapp,pin_hash,default_address,default_numero,default_ref,created_at'),
+  ).order('created_at', { ascending: false })) as {
+    id: string; name: string; whatsapp: string; pin_hash: string | null
+    default_address: string; default_numero: string; default_ref: string; created_at: string
+  }[]
+  const books = must(await eqStore(
+    db().from('bookings').select('customer_id,total,status'),
+  )) as { customer_id: string; total: number; status: string }[]
+
+  const porCliente: Record<string, { n: number; total: number }> = {}
+  for (const b of books) {
+    if (b.status === 'recusado' || b.status === 'cancelado') continue
+    const acc = (porCliente[b.customer_id] ??= { n: 0, total: 0 })
+    acc.n += 1
+    acc.total += Number(b.total)
+  }
+
+  return custs.map((c) => ({
+    id: c.id,
+    name: c.name,
+    whatsapp: c.whatsapp,
+    cadastrado: Boolean(c.pin_hash),
+    default_address: c.default_address ?? '',
+    default_numero: c.default_numero ?? '',
+    default_ref: c.default_ref ?? '',
+    n_pedidos: porCliente[c.id]?.n ?? 0,
+    total_gasto: porCliente[c.id]?.total ?? 0,
+    created_at: c.created_at,
+  }))
+}
+
+export interface ZonaAdmin { id: string; name: string; city: string; fee: number; active: boolean }
+
+export const listZones = async (): Promise<ZonaAdmin[]> =>
+  must(await eqStore(db().from('delivery_zones').select('id,name,city,fee,active')).order('city').order('name'))
+    .map((z: ZonaAdmin) => ({ ...z, fee: Number(z.fee) }))
+
+export const saveZone = async (z: Partial<ZonaAdmin> & { id?: string }) => {
+  const { id, ...rest } = z
+  return id
+    ? must(await db().from('delivery_zones').update(rest).eq('id', id).select('id'))
+    : must(await db().from('delivery_zones').insert({ ...rest, store_id: sid() }).select('id'))
+}
+
+export const deleteZone = async (id: string) => must(await db().from('delivery_zones').delete().eq('id', id).select('id'))

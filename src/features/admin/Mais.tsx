@@ -21,6 +21,8 @@ export function Mais() {
     <>
       <Titulo>Mais</Titulo>
       <ul className="space-y-3">
+        <li><Link className={link} to={href('/admin/clientes')}>👥 Clientes</Link></li>
+        <li><Link className={link} to={href('/admin/taxas')}>🛵 Taxas de entrega</Link></li>
         <li><Link className={link} to={href('/admin/pacotes')}>🎁 Pacotes</Link></li>
         <li><Link className={link} to={href('/admin/categorias')}>🏷️ Categorias</Link></li>
         <li><Link className={link} to={href('/admin/lembretes')}>🔔 Lembretes de hoje</Link></li>
@@ -65,6 +67,7 @@ export function Financeiro() {
 const CAMPOS: [string, string, string?][] = [
   ['company_name', 'Nome da empresa'], ['whatsapp', 'WhatsApp (com 55 e DDD)'], ['instagram', 'Instagram (sem @)'],
   ['address', 'Endereço'], ['hours', 'Horário de funcionamento'], ['deposit_percent', 'Percentual do sinal (%)', 'number'],
+  ['delivery_eta', 'Tempo estimado de entrega (ex.: 30–50 min)'],
   ['deposit_buffet', 'Sinal do buffet (R$), somado ao percentual dos outros itens; 0 desliga', 'number'],
   ['pix_key', 'Chave Pix'], ['pix_name', 'Nome no Pix'], ['pix_city', 'Cidade no Pix'], ['cancel_rules', 'Regras de cancelamento (contrato)'],
 ]
