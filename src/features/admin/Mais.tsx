@@ -107,7 +107,8 @@ function Avisos() {
   const [ativo, setAtivo] = useState<boolean | null>(null)
   const [msg, setMsg] = useState('')
   useEffect(() => { avisosAtivos().then(setAtivo).catch(() => setAtivo(false)) }, [])
-  if (!pushDisponivel()) return <p className="rounded-festa bg-card p-4 text-sm">Avisos no celular indisponíveis neste aparelho ou navegador. No iPhone, instale o site na tela inicial primeiro.</p>
+  if (!import.meta.env.VITE_VAPID_PUBLIC_KEY) return <p className="rounded-festa border border-linha bg-card p-4 text-sm text-suave">Para ativar notificações Push com o app fechado, falta configurar a chave <code className="font-mono text-tinta">VITE_VAPID_PUBLIC_KEY</code> e a Edge Function de avisos.</p>
+  if (!pushDisponivel()) return <p className="rounded-festa border border-linha bg-card p-4 text-sm">Avisos no celular indisponíveis neste aparelho ou navegador. No iPhone, instale o site na tela inicial primeiro.</p>
   const alternar = async () => {
     try {
       if (ativo) { await desativarAvisos(); setAtivo(false); setMsg('Avisos desligados neste aparelho.') }
