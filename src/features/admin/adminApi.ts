@@ -1,3 +1,4 @@
+import { onlyDigits, todayISO } from '@/lib/format'
 import { supabase } from '@/lib/supabase'
 import type { BookingStatus, Item, PaymentMethod, Pkg } from '@/types'
 
@@ -238,3 +239,114 @@ export const saveCoupon = async (c: Partial<Coupon>) => {
             : must(await db().from('coupons').insert({ ...rest, store_id: sid() }).select('id'))
 }
 export const deleteCoupon = async (id: string) => must(await db().from('coupons').delete().eq('id', id).select('id'))
+
+export interface PdvOrderInput {
+  customerId?: string
+  name: string
+  whatsapp: string
+  mode: 'balcao' | 'delivery'
+  address: string
+  rawAddress?: string
+  rawNumero?: string
+  rawRef?: string
+  zoneId: string | null
+  deliveryFee: number
+  discount: number
+  notes: string
+  paymentMethod: PaymentMethod
+  changeFor: number | null
+  paid: boolean
+  status: BookingStatus
+  items: { item_id: string | null; package_id: string | null; name: string; qty: number; unit_price: number; details?: string }[]
+}
+
+export async function createPdvOrder(input: PdvOrderInput): Promise<AdminBooking> {
+  const storeId = sid()
+  const digits = onlyDigits(input.whatsapp)
+  const cleanName = (input.name.trim() || 'Consumidor balcão').slice(0, 120)
+  const cleanWa = digits || '00000000000'
+
+  let customerId = input.customerId
+  if (!customerId && digits.length >= 8) {
+    const existing = await db()
+      .from('customers')
+      .select('id, whatsapp')
+      .eq('store_id', storeId)
+    if (!existing.error && existing.data) {
+      const match = (existing.data as { id: string; whatsapp: string }[]).find((c) => {
+        const d = onlyDigits(c.whatsapp)
+        return d === digits || d.endsWith(digits) || digits.endsWith(d)
+      })
+      if (match) customerId = match.id
+    }
+  }
+
+  const addrPatch = input.mode === 'delivery' && input.rawAddress?.trim()
+    ? {
+        default_address: input.rawAddress.trim().slice(0, 200),
+        default_numero: (input.rawNumero ?? '').trim().slice(0, 20),
+        default_ref: (input.rawRef ?? '').trim().slice(0, 120),
+      }
+    : {}
+
+  if (customerId) {
+    await db().from('customers').update({ name: cleanName, ...addrPatch }).eq('id', customerId)
+  } else {
+    const created = must(await db().from('customers').insert({
+      store_id: storeId,
+      name: cleanName,
+      whatsapp: cleanWa,
+      ...addrPatch,
+    }).select('id').single()) as { id: string }
+    customerId = created.id
+  }
+
+  const now = new Date()
+  const eventTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+  const itemsTotal = Math.round(input.items.reduce((s, i) => s + i.unit_price * i.qty, 0) * 100) / 100
+  const fee = input.mode === 'delivery' ? Math.max(0, input.deliveryFee) : 0
+  const discount = Math.max(0, input.discount)
+  const total = Math.max(0, Math.round((itemsTotal + fee - discount) * 100) / 100)
+  const token = crypto.randomUUID().replace(/-/g, '') + crypto.randomUUID().replace(/-/g, '')
+
+  const booking = must(await db().from('bookings').insert({
+    store_id: storeId,
+    token,
+    customer_id: customerId,
+    event_date: todayISO(),
+    event_time: eventTime,
+    address: input.mode === 'balcao' ? 'Retirada no balcão' : input.address.trim().slice(0, 300),
+    zone_id: input.mode === 'delivery' ? input.zoneId : null,
+    notes: input.notes.trim().slice(0, 1000),
+    status: input.status,
+    items_total: itemsTotal,
+    delivery_fee: fee,
+    discount,
+    total,
+    deposit_amount: total,
+    deposit_paid: input.paid,
+    balance_paid: input.paid,
+    payment_method: input.paymentMethod,
+    change_for: input.paymentMethod === 'dinheiro' && input.changeFor && input.changeFor > 0 ? input.changeFor : null,
+  }).select('id').single()) as { id: string }
+
+  must(await db().from('booking_items').insert(
+    input.items.map((i) => ({
+      booking_id: booking.id,
+      item_id: i.item_id,
+      package_id: i.package_id,
+      name: i.name,
+      qty: i.qty,
+      unit_price: i.unit_price,
+      details: i.details ?? '',
+    })),
+  ).select('id'))
+
+  await db().from('booking_events').insert({
+    booking_id: booking.id,
+    to_status: input.status,
+    note: input.mode === 'balcao' ? 'Venda no balcão (PDV)' : 'Pedido lançado via PDV (WhatsApp)',
+  })
+
+  return getBooking(booking.id)
+}

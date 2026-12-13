@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { Plus } from 'lucide-react'
 import { useStore } from '@/features/store/StoreContext'
 import { brl, todayISO } from '@/lib/format'
 import { listBookings } from './adminApi'
@@ -17,7 +18,12 @@ export function Inicio() {
   const card = 'rounded-2xl border border-linha bg-card p-4 shadow-sm'
   return (
     <>
-      <Titulo>Início</Titulo>
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <Titulo>Início</Titulo>
+        <Link to={href('/admin/pdv')} className="btn min-h-[40px] gap-1.5 px-4 text-sm">
+          <Plus size={16} /> Novo pedido (PDV)
+        </Link>
+      </div>
       <div className="grid grid-cols-2 gap-3">
         <Link to={href('/admin/pedidos')} className={`${card} ${pend.length ? 'bg-amarelo text-[#16130f]' : ''}`}>
           <p className="text-4xl font-extrabold">{pend.length}</p>

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Bell, Bike, DollarSign, Image, LogOut, MessageSquare, Package, Settings, Tag, Ticket, Users } from 'lucide-react'
+import { Bell, Bike, DollarSign, Image, LogOut, MessageSquare, Package, Settings, ShoppingBag, Tag, Ticket, Users } from 'lucide-react'
 import { useStore } from '@/features/store/StoreContext'
 import { MESES } from '@/lib/calendar'
 import { computeFinance } from '@/lib/finance'
@@ -19,6 +19,7 @@ export function Mais() {
     <>
       <Titulo>Mais</Titulo>
       <ul className="space-y-2.5">
+        <li><Link className={link} to={href('/admin/pdv')}><ShoppingBag size={20} className="text-laranja" /> PDV · Balcão e WhatsApp</Link></li>
         <li><Link className={link} to={href('/admin/clientes')}><Users size={20} className="text-laranja" /> Clientes</Link></li>
         {settings.motoboy_ativo === 'on' && <li><Link className={link} to={href('/admin/motoboys')}><Bike size={20} className="text-laranja" /> Motoboys</Link></li>}
         {settings.descontos_ativo === 'on' && <li><Link className={link} to={href('/admin/cupons')}><Ticket size={20} className="text-laranja" /> Cupons</Link></li>}

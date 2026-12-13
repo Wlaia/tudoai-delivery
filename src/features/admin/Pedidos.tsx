@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Bell, BellOff, Calendar, Columns3, LayoutGrid, List, RefreshCw } from 'lucide-react'
+import { Bell, BellOff, Calendar, Columns3, LayoutGrid, List, Plus, RefreshCw } from 'lucide-react'
 import { useStore } from '@/features/store/StoreContext'
 import { brl, dateBR, formatPagamento } from '@/lib/format'
 import { listBookings, type AdminBooking } from './adminApi'
@@ -116,6 +116,7 @@ export function CartaoPedido({
 }
 
 export function Pedidos() {
+  const { href } = useStore()
   const [aba, setAba] = useState('pend')
   const [vista, setVista] = useState<Vista>(vistaSalva)
   const [som, setSom] = useState(true)
@@ -173,7 +174,13 @@ export function Pedidos() {
             Ao vivo (10s){atualizadoEm && ` · atualizado às ${atualizadoEm}`}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            to={href('/admin/pdv')}
+            className="inline-flex min-h-[36px] items-center gap-1 rounded-full bg-laranja px-3 text-xs font-extrabold text-white"
+          >
+            <Plus size={14} /> PDV
+          </Link>
           <button
             type="button"
             onClick={() => setSom((s) => !s)}

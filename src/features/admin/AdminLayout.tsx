@@ -18,7 +18,7 @@ const ABAS: { to: string; end?: boolean; Icon: ComponentType<{ size?: number; st
 function Casca() {
   const { store, href } = useStore()
   const { pathname } = useLocation()
-  const largo = pathname.endsWith('/pedidos')
+  const largo = pathname.endsWith('/pedidos') || pathname.endsWith('/pdv')
   const [pend, setPend] = useState(0)
   const [aviso, setAviso] = useState(false)
   const anterior = useRef<number | null>(null)
