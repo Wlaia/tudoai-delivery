@@ -1,4 +1,7 @@
+import { fillTemplate, MODELOS_WHATS } from '../../supabase/functions/_shared/whatsappMensagem'
 import { brl, dateBR, todayISO, tomorrowISO } from './format'
+
+export { fillTemplate }
 
 export const MODELOS_PADRAO: Record<string, string> = {
   confirmacao: 'Olá, {nome}! Seu pedido para {data} foi aceito. Total: {total}.',
@@ -8,11 +11,7 @@ export const MODELOS_PADRAO: Record<string, string> = {
   saldo: 'Oi, {nome}! Sua festa é em {data}. Falta o saldo de {saldo}. Pix: {pix}.',
   lembrete: 'Oi, {nome}! Lembrando da sua festa em {data}. Tudo certo?',
   agradecimento: 'Obrigada, {nome}! Foi um prazer fazer parte da sua festa. Conta pra gente como foi e manda uma foto!',
-}
-
-/** Troca {variáveis} pelo valor; variável desconhecida ou vazia some sem deixar chaves. */
-export function fillTemplate(body: string, vars: Record<string, string | number | undefined>): string {
-  return body.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? '')).replace(/ {2,}/g, ' ').trim()
+  ...MODELOS_WHATS,
 }
 
 export const varsDoPedido = (b: { customer: string; date: string; total: number; deposit: number; pix?: string | null; link?: string; reason?: string | null }) => ({

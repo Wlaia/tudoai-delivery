@@ -90,6 +90,15 @@ export const saveSetting = async (key: string, value: string) => must(await db()
 export const listTemplates = async (): Promise<Record<string, string>> =>
   Object.fromEntries(must(await eqStore(db().from('message_templates').select('key,body'))).map((s: { key: string; body: string }) => [s.key, s.body]))
 
+export interface FalhaWhats { id: string; kind: string; phone: string; last_error: string; created_at: string }
+export const listFalhasWhats = async (): Promise<FalhaWhats[]> =>
+  must(await eqStore(db().from('whatsapp_outbox').select('id, kind, phone, last_error, created_at')).eq('status', 'erro').order('created_at', { ascending: false }).limit(10))
+export const whatsappConexao = async (acao: 'status' | 'conectar' | 'desconectar') => {
+  const r = await db().functions.invoke<{ estado: 'conectado' | 'desconectado'; qrcode?: string }>('whatsapp-conexao', { body: { store_id: sid(), acao } })
+  if (r.error || !r.data) throw new Error(r.error?.message ?? 'sem resposta')
+  return r.data
+}
+
 export const countPending = async (): Promise<number> => {
   const r = await eqStore(db().from('bookings').select('id', { count: 'exact', head: true })).eq('status', 'pendente')
   if (r.error) throw new Error(r.error.message)
@@ -128,6 +137,9 @@ export const conteudoPacotes = async (ids: string[]): Promise<Record<string, { n
 
 export const TITULOS_MODELO: Record<string, string> = {
   confirmacao: 'Confirmação do pedido', pedido_sinal: 'Em produção', pedido_total: 'Saiu para entrega', saldo: 'Cobrança na entrega', recusa: 'Cancelamento / Recusa', lembrete: 'Aviso ao cliente', agradecimento: 'Pós-entrega (agradecimento)',
+  auto_pedido_recebido: 'Automática: pedido recebido', auto_em_preparo: 'Automática: em preparo', auto_saiu_entrega: 'Automática: saiu para entrega',
+  auto_pronto_retirada: 'Automática: pronto para retirada', auto_entregue: 'Automática: entregue', auto_recusado: 'Automática: recusado',
+  auto_cancelado: 'Automática: cancelado', auto_motoboy: 'Automática: entrega para o motoboy',
 }
 export const saveTemplate = async (key: string, body: string) =>
   must(await db().from('message_templates').upsert({ store_id: sid(), key, title: TITULOS_MODELO[key] ?? key, body }).select('key'))
