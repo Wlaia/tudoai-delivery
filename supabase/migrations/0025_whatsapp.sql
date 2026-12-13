@@ -36,7 +36,8 @@ begin
   perform net.http_post(
     url := v_url,
     headers := jsonb_build_object('Content-Type', 'application/json', 'x-whatsapp-secret', v_secret),
-    body := '{}'::jsonb
+    body := '{}'::jsonb,
+    timeout_milliseconds := 150000 -- o padrão (5 s) cortaria a função no meio do lote
   );
 end $$;
 
@@ -49,6 +50,8 @@ begin
   if coalesce((select value from settings where store_id = p_store and key = 'whatsapp_auto'), 'off') <> 'on' then return false; end if;
   if coalesce((select value from settings where store_id = p_store and key = 'wa_' || p_kind), 'on') = 'off' then return false; end if;
   -- qualquer pessoa cria pedido com o telefone de outra: não deixa a loja virar máquina de spam
+  -- pedidos simultâneos não se enxergam: quem não pegar a trava desiste (sem esperar, para não travar o pedido)
+  if p_kind = 'pedido_recebido' and not pg_try_advisory_xact_lock(hashtextextended(p_store::text || ':' || v_fone, 0)) then return false; end if;
   if p_kind = 'pedido_recebido' and exists (select 1 from whatsapp_outbox where store_id = p_store and phone = v_fone
       and kind = 'pedido_recebido' and created_at > now() - interval '10 minutes') then return false; end if;
   if (select count(*) from whatsapp_outbox where store_id = p_store and created_at > now() - interval '24 hours') >= 200 then return false; end if;
@@ -95,7 +98,8 @@ create trigger bookings_whatsapp after insert or update of status, courier_id on
 for each row execute function whatsapp_do_pedido();
 
 -- Entrega a vez a uma execução só (gatilho e agendamento podem rodar juntos).
-create or replace function whatsapp_reservar(p_limite int default 20) returns setof whatsapp_outbox
+-- Lote pequeno: 5 envios, mesmo lentos, terminam bem antes dos 5 min em que a reserva vence.
+create or replace function whatsapp_reservar(p_limite int default 5) returns setof whatsapp_outbox
 language plpgsql security definer set search_path = public as $$
 begin
   -- depois de 2h o aviso já não faz sentido

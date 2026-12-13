@@ -18,9 +18,9 @@ export async function instalarBanco({ comHorario = false } = {}) {
     create table storage.buckets (id text primary key, name text, public boolean);
     create table storage.objects (bucket_id text, name text);
     create function storage.foldername(n text) returns text[] language sql as $$ select string_to_array(n, '/') $$;
-    create table net.log (body jsonb);
-    create function net.http_post(url text, headers jsonb, body jsonb) returns bigint language sql security definer as
-      $$ insert into net.log values (body) returning 1::bigint $$;
+    create table net.log (body jsonb, timeout int);
+    create function net.http_post(url text, headers jsonb, body jsonb, timeout_milliseconds int default 5000) returns bigint
+      language sql security definer as $$ insert into net.log values (body, timeout_milliseconds) returning 1::bigint $$;
     grant usage on schema auth, public, extensions to anon, authenticated;
     alter default privileges in schema public grant execute on functions to anon, authenticated;`)
   for (const f of readdirSync(new URL('migrations/', pasta)).sort()) await db.exec(sql(`migrations/${f}`))

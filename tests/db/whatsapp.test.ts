@@ -131,6 +131,18 @@ describe('o que entra na fila', () => {
     expect(await tipos()).toEqual(['pedido_recebido', 'pedido_recebido'])
   })
 
+  it('pedidos ao mesmo tempo com o mesmo telefone disputam uma trava', async () => {
+    const p = await novoPedido('24999000009')
+    await db.exec('delete from whatsapp_outbox')
+    await db.exec('begin')
+    try {
+      await q("select whatsapp_enfileirar($1, $2, 'pedido_recebido', '24999000009')", [loja, p])
+      expect((await q("select count(*)::int n from pg_locks where locktype = 'advisory'"))[0].n).toBe(1)
+    } finally {
+      await db.exec('rollback')
+    }
+  })
+
   it('passou de 200 no dia, não enfileira mais', async () => {
     await enfileirar(200)
     await novoPedido('24999000003')
@@ -138,16 +150,29 @@ describe('o que entra na fila', () => {
   })
 
   it('se net.http_post falhar, o pedido é criado mesmo assim', async () => {
-    await db.exec('alter function net.http_post(text, jsonb, jsonb) rename to http_post_ok')
+    await db.exec('alter function net.http_post(text, jsonb, jsonb, int) rename to http_post_ok')
     try {
       await expect(novoPedido()).resolves.toBeTruthy()
     } finally {
-      await db.exec('alter function net.http_post_ok(text, jsonb, jsonb) rename to http_post')
+      await db.exec('alter function net.http_post_ok(text, jsonb, jsonb, int) rename to http_post')
     }
   })
 })
 
 describe('reserva e conclusão', () => {
+  // um lote grande e lento passaria dos 5 min e outra execução mandaria de novo o que ainda não saiu
+  it('cada execução leva no máximo 5 avisos', async () => {
+    await enfileirar(7)
+    expect(await reservar()).toHaveLength(5)
+    expect(await reservar()).toHaveLength(2)
+  })
+
+  it('o cutucão espera a função terminar o lote (o padrão do pg_net são 5 s)', async () => {
+    await novoPedido()
+    const [{ timeout }] = await q("select timeout from net.log where body = '{}'::jsonb")
+    expect(timeout).toBeGreaterThanOrEqual(150000)
+  })
+
   it('reservar não devolve a mesma linha duas vezes', async () => {
     await enfileirar()
     const um = await reservar()
