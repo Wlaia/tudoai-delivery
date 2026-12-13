@@ -3,6 +3,7 @@ import { Link, useLocation, useParams } from 'react-router-dom'
 import { Carregando, Vazio } from '@/components/Estados'
 import { Confete } from '@/components/Confete'
 import { PixPagamento } from './PixPagamento'
+import { mensagemAcompanhar, numeroParaAcompanhar } from '../../../supabase/functions/_shared/whatsappMensagem'
 import { loadBooking } from '@/lib/api'
 import { esquecerPedido, guardarPedido } from '@/lib/meusPedidos'
 import { comEscolhas, brl, dateBR, formatPagamento, waLink } from '@/lib/format'
@@ -96,6 +97,9 @@ export function Pedido() {
     b.items.map((i) => `• ${i.qty}x ${comEscolhas(i)}`).join('\n') + `\nTotal estimado: ${brl(b.total)}`
   const msgComprovante = `Olá! Segue o comprovante do ${integral ? 'pagamento' : 'sinal'} do meu pedido nº ${numero} (${b.customer_name}).`
   const msgContato = `Olá! Sobre o meu pedido nº ${numero} (${b.customer_name}).`
+  // o cliente começa a conversa (no número conectado) e só então recebe os avisos
+  const numeroAviso = cat.status === 'ok' ? numeroParaAcompanhar(cat.catalog.settings) : ''
+  const acompanhar = Boolean(numeroAviso) && ['pendente', 'aguardando_sinal', 'confirmado'].includes(b.status) && (naEntrega || b.status !== 'aguardando_sinal')
   const etapa = ETAPAS.indexOf(b.status)
 
   return (
@@ -141,9 +145,10 @@ export function Pedido() {
 
       <div className="mt-6 flex flex-wrap gap-3">
         {/* O botão muda com o status: o pedido só é "enviado" à loja enquanto está pendente. */}
-        {b.status === 'pendente' && <a className="btn-verde" href={waLink(wa, msg)}>Enviar meu pedido para a loja no WhatsApp</a>}
-        {b.status === 'aguardando_sinal' && <a className="btn-verde" href={waLink(wa, msgComprovante)}>Enviar comprovante do {integral ? 'pagamento' : 'sinal'}</a>}
-        {['confirmado', 'realizado', 'recusado', 'cancelado'].includes(b.status) && <a className="btn-verde" href={waLink(wa, msgContato)}>Falar com a loja</a>}
+        {acompanhar && <a className="btn-verde" href={waLink(numeroAviso, mensagemAcompanhar(numero))}>Acompanhar meu pedido no WhatsApp</a>}
+        {!acompanhar && b.status === 'pendente' && <a className="btn-verde" href={waLink(wa, msg)}>Enviar meu pedido para a loja no WhatsApp</a>}
+        {!acompanhar && b.status === 'aguardando_sinal' && <a className="btn-verde" href={waLink(wa, msgComprovante)}>Enviar comprovante do {integral ? 'pagamento' : 'sinal'}</a>}
+        {!acompanhar && ['confirmado', 'realizado', 'recusado', 'cancelado'].includes(b.status) && <a className="btn-verde" href={waLink(wa, msgContato)}>Falar com a loja</a>}
         <button type="button" className="btn btn-claro" onClick={() => {
           navigator.clipboard?.writeText(location.href).then(() => { setCopiado(true); setTimeout(() => setCopiado(false), 2500) }, () => undefined)
         }}>{copiado ? 'Link copiado ✔' : 'Copiar link do pedido'}</button>

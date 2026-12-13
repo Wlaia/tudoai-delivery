@@ -57,44 +57,106 @@ beforeEach(async () => {
   await ligar('whatsapp_auto', 'on')
 })
 
-describe('o que entra na fila', () => {
-  it('loja desligada não enfileira', async () => {
-    await ligar('whatsapp_auto', 'off')
+const codigo = async (id: string) => (await q('select upper(left(token, 6)) c from bookings where id = $1', [id]))[0].c as string
+/** O cliente escreveu "Quero acompanhar meu pedido nº X" do telefone informado. */
+const acompanhar = async (id: string, fone = '5524999034081', l = loja) =>
+  (await q('select whatsapp_acompanhar($1, $2, $3) r', [l, await codigo(id), fone]))[0].r as boolean
+/** Pedido cujo cliente já escreveu, com a fila e os cutucões zerados. */
+const pedidoAcompanhado = async (telefone?: string) => {
+  const p = await novoPedido(telefone)
+  await acompanhar(p, `55${telefone ?? '24999034081'}`)
+  await db.exec('delete from whatsapp_outbox; delete from net.log')
+  return p
+}
+
+describe('quem nunca escreveu não recebe nada', () => {
+  it('pedido novo e mudanças de status não enfileiram', async () => {
     const p = await novoPedido()
-    await status(p, 'aguardando_sinal')
+    for (const s of ['aguardando_sinal', 'confirmado', 'realizado']) await status(p, s)
     expect(await fila()).toEqual([])
     expect(await cutucadas()).toBe(0)
+    expect((await q('select accepted_at from bookings where id = $1', [p]))[0].accepted_at).not.toBeNull()
   })
+})
 
-  it('pedido novo enfileira pedido_recebido e cutuca a função', async () => {
-    await novoPedido()
-    expect(await fila()).toEqual([{ kind: 'pedido_recebido', phone: '5524999034081', status: 'pendente', attempts: 0 }])
+describe('o cliente escreve para acompanhar', () => {
+  it('enfileira a resposta para o telefone que escreveu e cutuca a função', async () => {
+    expect(await acompanhar(await novoPedido())).toBe(true)
+    expect(await fila()).toEqual([{ kind: 'acompanhar', phone: '5524999034081', status: 'pendente', attempts: 0 }])
     expect(await cutucadas()).toBe(1)
   })
 
-  it('cada status enfileira o seu tipo', async () => {
+  it('o WhatsApp às vezes entrega o número sem o nono dígito', async () => {
+    expect(await acompanhar(await novoPedido(), '552499034081')).toBe(true)
+    expect((await fila())[0].phone).toBe('552499034081')
+  })
+
+  it('não responde a outro telefone, outra loja, código errado, pedido antigo ou loja desligada', async () => {
     const p = await novoPedido()
+    expect(await acompanhar(p, '5524911112222')).toBe(false)
+    expect(await acompanhar(p, '5524999034081', outra)).toBe(false)
+    expect((await q("select whatsapp_acompanhar($1, 'ZZZZZZ', '5524999034081') r", [loja]))[0].r).toBe(false)
+    await ligar('whatsapp_auto', 'off')
+    expect(await acompanhar(p)).toBe(false)
+    await ligar('whatsapp_auto', 'on')
+    await q("update bookings set created_at = now() - interval '3 days' where id = $1", [p])
+    expect(await acompanhar(p)).toBe(false)
+    expect(await fila()).toEqual([])
+  })
+
+  it('mensagem repetida só ganha outra resposta depois de 1 minuto', async () => {
+    const p = await novoPedido()
+    await acompanhar(p)
+    await db.exec("update whatsapp_outbox set status = 'enviada'")
+    await acompanhar(p)
+    expect((await fila())[0].status).toBe('enviada')
+    await db.exec("update whatsapp_outbox set created_at = now() - interval '2 minutes'")
+    await acompanhar(p)
+    expect(await fila()).toEqual([{ kind: 'acompanhar', phone: '5524999034081', status: 'pendente', attempts: 0 }])
+  })
+
+  it('passou de 200 no dia, não responde', async () => {
+    const p = await enfileirar(200)
+    expect(await acompanhar(p)).toBe(false)
+    expect(await fila()).toHaveLength(200)
+  })
+})
+
+describe('o que entra na fila depois que ele escreveu', () => {
+  it('loja desligada não enfileira', async () => {
+    const p = await pedidoAcompanhado()
+    await ligar('whatsapp_auto', 'off')
+    await status(p, 'aguardando_sinal')
+    expect(await fila()).toEqual([])
+  })
+
+  it('cada status enfileira o seu tipo, para o número de onde ele escreveu', async () => {
+    const p = await novoPedido()
+    await acompanhar(p, '552499034081')
     for (const s of ['aguardando_sinal', 'confirmado', 'realizado']) await status(p, s)
-    expect((await tipos()).sort()).toEqual(['em_preparo', 'entregue', 'pedido_recebido', 'saiu_entrega'])
+    expect((await tipos()).sort()).toEqual(['acompanhar', 'em_preparo', 'entregue', 'saiu_entrega'])
+    expect(new Set((await fila()).map((l) => l.phone))).toEqual(new Set(['552499034081']))
   })
 
   it('recusado e cancelado enfileiram', async () => {
-    await status(await novoPedido('24999000001'), 'recusado')
-    await status(await novoPedido('24999000002'), 'cancelado')
-    expect(await tipos()).toEqual(expect.arrayContaining(['recusado', 'cancelado']))
+    const a = await pedidoAcompanhado('24999000001')
+    const b = await pedidoAcompanhado('24999000002')
+    await status(a, 'recusado')
+    await status(b, 'cancelado')
+    expect((await tipos()).sort()).toEqual(['cancelado', 'recusado'])
   })
 
   it('voltar e avançar o status não repete', async () => {
-    const p = await novoPedido()
+    const p = await pedidoAcompanhado()
     for (const s of ['aguardando_sinal', 'confirmado', 'aguardando_sinal', 'confirmado']) await status(p, s)
     expect((await tipos()).filter((k) => k === 'saiu_entrega')).toHaveLength(1)
   })
 
   it('wa_entregue=off silencia só esse tipo', async () => {
     await ligar('wa_entregue', 'off')
-    const p = await novoPedido()
+    const p = await pedidoAcompanhado()
     for (const s of ['aguardando_sinal', 'confirmado', 'realizado']) await status(p, s)
-    expect((await tipos()).sort()).toEqual(['em_preparo', 'pedido_recebido', 'saiu_entrega'])
+    expect((await tipos()).sort()).toEqual(['em_preparo', 'saiu_entrega'])
   })
 
   it('motoboy recebe no telefone dele; trocar avisa o novo', async () => {
@@ -108,51 +170,24 @@ describe('o que entra na fila', () => {
   })
 
   it('cancelar descarta o que ainda não saiu', async () => {
-    const p = await novoPedido()
+    const p = await pedidoAcompanhado()
     await status(p, 'aguardando_sinal')
     await status(p, 'cancelado')
-    expect((await fila()).map((l) => `${l.kind}:${l.status}`).sort())
-      .toEqual(['cancelado:pendente', 'em_preparo:ignorada', 'pedido_recebido:ignorada'])
+    expect((await fila()).map((l) => `${l.kind}:${l.status}`).sort()).toEqual(['cancelado:pendente', 'em_preparo:ignorada'])
   })
 
   it('motoboy sem telefone não enfileira', async () => {
     const [a] = await q("insert into couriers (store_id, name) values ($1, 'Zé') returning id", [loja])
     const p = await novoPedido()
     await q('update bookings set courier_id = $2 where id = $1', [p, a.id])
-    expect(await tipos()).toEqual(['pedido_recebido'])
+    expect(await fila()).toEqual([])
   })
 
-  it('segundo pedido do mesmo telefone em 10 min não gera pedido_recebido', async () => {
-    await novoPedido()
-    await novoPedido('5524999034081')
-    expect(await tipos()).toEqual(['pedido_recebido'])
-    await q("update whatsapp_outbox set created_at = now() - interval '11 minutes'")
-    await novoPedido()
-    expect(await tipos()).toEqual(['pedido_recebido', 'pedido_recebido'])
-  })
-
-  it('pedidos ao mesmo tempo com o mesmo telefone disputam uma trava', async () => {
-    const p = await novoPedido('24999000009')
-    await db.exec('delete from whatsapp_outbox')
-    await db.exec('begin')
-    try {
-      await q("select whatsapp_enfileirar($1, $2, 'pedido_recebido', '24999000009')", [loja, p])
-      expect((await q("select count(*)::int n from pg_locks where locktype = 'advisory'"))[0].n).toBe(1)
-    } finally {
-      await db.exec('rollback')
-    }
-  })
-
-  it('passou de 200 no dia, não enfileira mais', async () => {
-    await enfileirar(200)
-    await novoPedido('24999000003')
-    expect(await fila()).toHaveLength(200)
-  })
-
-  it('se net.http_post falhar, o pedido é criado mesmo assim', async () => {
+  it('se net.http_post falhar, o status muda mesmo assim', async () => {
+    const p = await pedidoAcompanhado()
     await db.exec('alter function net.http_post(text, jsonb, jsonb, int) rename to http_post_ok')
     try {
-      await expect(novoPedido()).resolves.toBeTruthy()
+      await expect(status(p, 'aguardando_sinal')).resolves.toBeTruthy()
     } finally {
       await db.exec('alter function net.http_post_ok(text, jsonb, jsonb, int) rename to http_post')
     }
@@ -168,7 +203,7 @@ describe('reserva e conclusão', () => {
   })
 
   it('o cutucão espera a função terminar o lote (o padrão do pg_net são 5 s)', async () => {
-    await novoPedido()
+    await acompanhar(await novoPedido())
     const [{ timeout }] = await q("select timeout from net.log where body = '{}'::jsonb")
     expect(timeout).toBeGreaterThanOrEqual(150000)
   })
@@ -234,6 +269,7 @@ describe('quem enxerga', () => {
       await expect(reservar()).rejects.toThrow(/permission denied/)
       await expect(q('select whatsapp_cutucar()')).rejects.toThrow(/permission denied/)
       await expect(q("select whatsapp_concluir(gen_random_uuid(), true)")).rejects.toThrow(/permission denied/)
+      await expect(q("select whatsapp_acompanhar(gen_random_uuid(), 'ABC123', '5524999034081')")).rejects.toThrow(/permission denied/)
     }
   })
 })

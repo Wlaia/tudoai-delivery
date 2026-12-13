@@ -1,6 +1,7 @@
 // Conecta, consulta e desconecta o número de WhatsApp de uma loja na Evolution API.
 // Chamada pelo painel com o login do admin; a chave da Evolution fica só aqui.
-// Segredos da função: EVOLUTION_API_URL, EVOLUTION_API_KEY.
+// Com o número aberto, liga o webhook que recebe os pedidos de acompanhamento e guarda o número para o site.
+// Segredos da função: EVOLUTION_API_URL, EVOLUTION_API_KEY, WHATSAPP_SECRET.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
 const CORS = {
@@ -34,6 +35,26 @@ Deno.serve(async (req) => {
       signal: AbortSignal.timeout(20000),
     })
 
+  const guardarNumero = async (value: string) => {
+    const { error } = await db.from('settings').upsert({ store_id, key: 'whatsapp_conectado', value, is_public: true }, { onConflict: 'store_id,key' })
+    if (error) throw new Error(`guardar numero: ${error.message}`)
+  }
+  const ligarRecebimento = async () => {
+    // o endereço público das funções é o mesmo que o banco usa para chamar a de envio
+    const servico = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'))
+    const { data } = await servico.from('push_config').select('value').eq('key', 'whatsapp_url').maybeSingle()
+    const url = (data as { value?: string } | null)?.value?.replace(/whatsapp-enviar\/?$/, 'whatsapp-receber')
+    if (!url) throw new Error('push_config sem whatsapp_url')
+    const w = await evolution(`/webhook/set/${nome}`, 'POST', { webhook: {
+      enabled: true, url, headers: { 'x-whatsapp-secret': env('WHATSAPP_SECRET') }, byEvents: false, base64: false, events: ['MESSAGES_UPSERT'],
+    } })
+    if (!w.ok) throw new Error(`webhook ${w.status}`)
+    const i = await evolution(`/instance/fetchInstances?instanceName=${nome}`)
+    if (!i.ok) throw new Error(`instancia ${i.status}`)
+    const dono = String((await i.json())?.[0]?.ownerJid ?? '').split(/[:@]/)[0]
+    if (dono) await guardarNumero(dono)
+  }
+
   try {
     const r = await evolution(`/instance/connectionState/${nome}`)
     if (!r.ok && r.status !== 404) throw new Error(`estado ${r.status}`)
@@ -42,9 +63,13 @@ Deno.serve(async (req) => {
 
     if (acao === 'desconectar') {
       if (existe) await evolution(`/instance/logout/${nome}`, 'DELETE')
+      await guardarNumero('')
       return json({ estado: 'desconectado' })
     }
-    if (aberta) return json({ estado: 'conectado' })
+    if (aberta) {
+      await ligarRecebimento()
+      return json({ estado: 'conectado' })
+    }
     if (acao === 'status') return json({ estado: 'desconectado' })
 
     let qrcode: string | undefined
