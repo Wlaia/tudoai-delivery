@@ -30,7 +30,7 @@ export function MuralFotos() {
   }, [])
 
   return (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden bg-[#121826]">
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden bg-[#c42312]">
       <div ref={fundo} className="absolute inset-0 will-change-transform">
         <div className="absolute -inset-x-[8%] -inset-y-[12%] grid -rotate-6 scale-[1.15] grid-cols-2 content-start gap-3 opacity-55 md:grid-cols-4">
           {COLUNAS.map((fotos, c) => (
@@ -46,8 +46,8 @@ export function MuralFotos() {
         </div>
       </div>
       {/* escurece embaixo e à esquerda, onde fica o texto */}
-      <div className="absolute inset-0 bg-gradient-to-r from-[#121826] via-[#121826]/70 to-transparent" />
-      <div className="absolute inset-0 bg-gradient-to-t from-[#121826] via-[#121826]/30 to-transparent" />
+      <div className="absolute inset-0 bg-gradient-to-r from-[#c42312] via-[#c42312]/70 to-transparent" />
+      <div className="absolute inset-0 bg-gradient-to-t from-[#c42312] via-[#c42312]/30 to-transparent" />
     </div>
   )
 }
