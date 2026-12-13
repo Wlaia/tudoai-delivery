@@ -89,7 +89,7 @@ export async function uploadPhoto(file: File): Promise<string> {
 export const listSettings = async (): Promise<Record<string, string>> =>
   Object.fromEntries(must(await eqStore(db().from('settings').select('key,value'))).map((s: { key: string; value: string }) => [s.key, s.value]))
 // o site do cliente precisa ler o horário: sem is_public a chave nova nasceria escondida
-const PUBLICAS = ['opens_at', 'closes_at', 'descontos_ativo']
+const PUBLICAS = ['opens_at', 'closes_at', 'descontos_ativo', 'whatsapp_auto']
 export const saveSetting = async (key: string, value: string) => must(await db().from('settings').upsert({ store_id: sid(), key, value, ...(PUBLICAS.includes(key) ? { is_public: true } : {}) }).select('key'))
 export const listTemplates = async (): Promise<Record<string, string>> =>
   Object.fromEntries(must(await eqStore(db().from('message_templates').select('key,body'))).map((s: { key: string; body: string }) => [s.key, s.body]))
@@ -141,7 +141,7 @@ export const conteudoPacotes = async (ids: string[]): Promise<Record<string, { n
 
 export const TITULOS_MODELO: Record<string, string> = {
   confirmacao: 'Confirmação do pedido', pedido_sinal: 'Em produção', pedido_total: 'Saiu para entrega', saldo: 'Cobrança na entrega', recusa: 'Cancelamento / Recusa', lembrete: 'Aviso ao cliente', agradecimento: 'Pós-entrega (agradecimento)',
-  auto_pedido_recebido: 'Automática: pedido recebido', auto_em_preparo: 'Automática: em preparo', auto_saiu_entrega: 'Automática: saiu para entrega',
+  auto_acompanhar: 'Automática: resposta a quem acompanha', auto_em_preparo: 'Automática: em preparo', auto_saiu_entrega: 'Automática: saiu para entrega',
   auto_pronto_retirada: 'Automática: pronto para retirada', auto_entregue: 'Automática: entregue', auto_recusado: 'Automática: recusado',
   auto_cancelado: 'Automática: cancelado', auto_motoboy: 'Automática: entrega para o motoboy',
 }

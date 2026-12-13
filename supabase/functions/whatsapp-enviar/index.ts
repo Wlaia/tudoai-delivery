@@ -2,7 +2,7 @@
 // Segredos da função: WHATSAPP_SECRET, EVOLUTION_API_URL, EVOLUTION_API_KEY, SITE_URL.
 // SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY já existem no ambiente. Desligue "Verify JWT" ao publicar.
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { montarMensagem, montarResumo, nomePagamento, type DadosPedido, type TipoAviso } from '../_shared/whatsappMensagem.ts'
+import { montarMensagem, montarResumo, nomePagamento, previsao, situacaoDoPedido, type DadosPedido, type TipoAviso } from '../_shared/whatsappMensagem.ts'
 
 interface Aviso { id: string; store_id: string; booking_id: string; kind: TipoAviso; phone: string; created_at?: string }
 
@@ -63,6 +63,11 @@ async function lerPedido(db: ReturnType<typeof createClient>, a: Aviso): Promise
     ? `, troco para ${Number(b.change_for).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}` : ''
   const itens = b.booking_items as { name: string; qty: number; details?: string }[]
   const retirada = !b.zone_id
+  const tempoLoja = (tempo.data as { value?: string } | null)?.value || '30–50 min'
+  // o aviso de aceite entra na fila na hora do aceite; a resposta a quem escreveu usa o horário gravado no pedido
+  const aceite = a.kind === 'em_preparo' ? a.created_at : b.status === 'aguardando_sinal' ? b.accepted_at : null
+  const aceitoEm = aceite ? new Date(aceite) : null
+  const aCaminho = a.kind === 'em_preparo' || b.status === 'pendente' || b.status === 'aguardando_sinal'
   return {
     modelos: Object.fromEntries(((modelos.data ?? []) as { key: string; body: string }[]).map((m) => [m.key, m.body])),
     pedido: {
@@ -80,9 +85,10 @@ async function lerPedido(db: ReturnType<typeof createClient>, a: Aviso): Promise
       resumo: montarResumo({
         itens, metodo: b.payment_method, pago, troco: Number(b.change_for), retirada, taxa: Number(b.delivery_fee ?? 0),
         endereco: b.address, bairro: b.delivery_zones?.name ?? '', desconto: Number(b.discount ?? 0),
-        tempo: (tempo.data as { value?: string } | null)?.value || '30–50 min',
-        aceitoEm: a.created_at ? new Date(a.created_at) : new Date(), // a fila é criada na hora do aceite
+        tempo: aCaminho ? tempoLoja : '', aceitoEm,
       }),
+      situacao: situacaoDoPedido(b.status, retirada),
+      previsao: retirada ? '' : `Previsão: ${previsao(tempoLoja, aceitoEm)}`,
     },
   }
 }

@@ -88,15 +88,15 @@ Siga esta ordem para os avisos por loja: 1) rode `0019_avisos_por_loja.sql`, `00
 
 ## WhatsApp automático
 
-A loja conecta o próprio número em **Mais → Configurações → WhatsApp automático** (QR Code) e o sistema avisa o cliente a cada etapa do pedido, e o motoboy escolhido. Vem desligado. Usa a [Evolution API](https://doc.evolution-api.com), que não é oficial: o WhatsApp pode bloquear o número. Os textos se editam em **Modelos de mensagem** ("Automática: ..."). Nenhuma mensagem padrão leva link; no aceite vai o resumo do pedido (`{resumo}`) e o número (`{pedido}`, o mesmo do painel). Quem quiser o link de acompanhamento pode escrever `{link}` no texto.
+A loja conecta o próprio número em **Mais → Configurações → WhatsApp automático** (QR Code) e, na página do pedido, o cliente toca em **Acompanhar meu pedido no WhatsApp**: a mensagem dele chega pelo webhook (`whatsapp-receber`), o sistema responde com o resumo e passa a avisar cada etapa. Quem não escrever não recebe nada. O motoboy escolhido também é avisado. Vem desligado. Usa a [Evolution API](https://doc.evolution-api.com), que não é oficial: o WhatsApp pode bloquear o número. Os textos se editam em **Modelos de mensagem** ("Automática: ..."). Nenhuma mensagem padrão leva link; no aceite vai o resumo do pedido (`{resumo}`) e o número (`{pedido}`, o mesmo do painel). Quem quiser o link de acompanhamento pode escrever `{link}` no texto.
 
-Como funciona: o banco grava o aviso em `whatsapp_outbox` e chama a função `whatsapp-enviar`; um agendamento repete a chamada enquanto houver pendência. São até 5 tentativas, e o que passa de 2 horas sem sair é descartado. Limites contra abuso: 1 "pedido recebido" por telefone a cada 10 minutos e 200 mensagens por loja por dia.
+Como funciona: o banco grava o aviso em `whatsapp_outbox` e chama a função `whatsapp-enviar`; um agendamento repete a chamada enquanto houver pendência. São até 5 tentativas, e o que passa de 2 horas sem sair é descartado. Limites contra abuso: 1 resposta por pedido a cada minuto e 200 mensagens por loja por dia.
 
 Para ligar em um projeto:
 
-1. Rode `0025_whatsapp.sql` (precisa das extensões `pg_net` e `pg_cron`).
+1. Rode `0025_whatsapp.sql` e `0027_whatsapp_acompanhar.sql` (precisa das extensões `pg_net` e `pg_cron`).
 2. Segredos das funções: `EVOLUTION_API_URL`, `EVOLUTION_API_KEY`, `WHATSAPP_SECRET` (texto longo e aleatório) e `SITE_URL` (ex.: `https://tudoai.snappage.com.br`).
-3. Publique `whatsapp-enviar` e `whatsapp-conexao`, junto com a pasta `functions/_shared`. A `whatsapp-enviar` fica **sem** "Verify JWT" (se protege com `WHATSAPP_SECRET`); a `whatsapp-conexao` confere o login e o dono da loja por conta própria. No Supabase próprio (Docker), o "Verify JWT" vale para todas as funções (`FUNCTIONS_VERIFY_JWT`): deixe `false`.
+3. Publique `whatsapp-enviar`, `whatsapp-receber` e `whatsapp-conexao`, junto com a pasta `functions/_shared`. A `whatsapp-enviar` e a `whatsapp-receber` ficam **sem** "Verify JWT" (se protegem com `WHATSAPP_SECRET`); a `whatsapp-conexao` confere o login e o dono da loja por conta própria. No Supabase próprio (Docker), o "Verify JWT" vale para todas as funções (`FUNCTIONS_VERIFY_JWT`): deixe `false`.
 4. No SQL Editor:
 
 ```sql

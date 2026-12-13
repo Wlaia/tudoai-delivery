@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { listFalhasWhats, saveSetting, whatsappConexao, type FalhaWhats } from './adminApi'
 
 const MENSAGENS: [string, string][] = [
-  ['pedido_recebido', 'Pedido recebido'], ['em_preparo', 'Pedido aceito (em preparo)'], ['saiu_entrega', 'Saiu para entrega / pronto para retirada'],
+  ['em_preparo', 'Pedido aceito (em preparo)'], ['saiu_entrega', 'Saiu para entrega / pronto para retirada'],
   ['entregue', 'Pedido entregue'], ['recusado', 'Pedido recusado'], ['cancelado', 'Pedido cancelado'], ['motoboy', 'Entrega para o motoboy'],
 ]
 const INDISPONIVEL = 'Não consegui falar com o servidor do WhatsApp. Tente de novo.'
@@ -26,7 +26,7 @@ export function WhatsAppConfig({ valores }: { valores: Record<string, string> })
         <input type="checkbox" className="h-6 w-6 shrink-0 accent-laranja" checked={ligado} onChange={(e) => void gravar('whatsapp_auto', e.target.checked)} />
         Avisar clientes pelo WhatsApp
       </label>
-      <p className="text-sm text-suave">O cliente recebe uma mensagem do número da loja a cada etapa do pedido.</p>
+      <p className="text-sm text-suave">O cliente toca em “Acompanhar meu pedido no WhatsApp”, manda a mensagem e passa a receber os avisos. Quem não tocar não recebe nada.</p>
       {ligado && (
         <>
           <Conexao />
