@@ -4,6 +4,7 @@ import { ArrowRight, BellRing, CheckCircle2, Plus, Printer, Smartphone } from 'l
 import { demoStore } from '@/lib/demoData'
 import { waLink } from '@/lib/format'
 import { supabase } from '@/lib/supabase'
+import { MuralFotos } from './MuralFotos'
 import type { Store } from '@/types'
 
 const SEGMENTO: Record<string, string> = {
@@ -103,8 +104,9 @@ export function PortalHome() {
   return (
     <main className="overflow-x-clip">
       {/* Topo: a promessa e o produto funcionando */}
-      <section className="bg-laranja text-white [&_a:focus-visible]:outline-white">
-        <div className="mx-auto grid max-w-5xl items-center gap-10 px-4 pt-9 sm:px-5 lg:grid-cols-12 lg:gap-6 lg:pt-14">
+      <section className="relative isolate flex min-h-[calc(100svh-4rem)] flex-col overflow-hidden text-white [&_a:focus-visible]:outline-white">
+        <MuralFotos />
+        <div className="mx-auto grid w-full max-w-5xl flex-1 content-between items-center gap-10 px-4 pt-9 sm:px-5 lg:grid-cols-12 lg:content-stretch lg:gap-6 lg:pt-14">
           <div className="lg:col-span-7 lg:pb-14">
             <h1 className="text-[clamp(2.1rem,10.4vw,2.6rem)] font-black uppercase leading-[0.95] tracking-[-0.035em] sm:text-6xl lg:text-[4.25rem]">
               Delivery de tudo pra sua loja vender <span className="mt-1 inline-block whitespace-nowrap bg-amarelo px-2 text-[#16130f]">sem comissão.</span>

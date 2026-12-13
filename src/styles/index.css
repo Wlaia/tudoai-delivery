@@ -79,6 +79,11 @@ h2, h3 { @apply font-titulo; }
 @keyframes chega { from { opacity: 0; transform: translateX(-28px); } }
 @keyframes imprime { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(-40px -40px -40px -40px); } }
 
+/* Mural do topo: colunas alternam o sentido, velocidade constante. "Reduzir movimento" para tudo. */
+.mural-sobe { animation: mural 60s linear infinite; }
+.mural-desce { animation: mural 70s linear infinite reverse; }
+@keyframes mural { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, -50%, 0); } }
+
 #cupom-print-root { display: none; }
 @media print {
   @page { size: 58mm auto; margin: 1mm 2mm; }
