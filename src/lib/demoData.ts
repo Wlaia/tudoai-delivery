@@ -204,5 +204,7 @@ export const demoCatalog: Catalog = {
     delivery_eta: '30–50 min',
     address: 'Parque Mambucaba, Perequê, Angra dos Reis (RJ)',
     company_name: 'TudoAi Delivery',
+    opens_at: '10:00',
+    closes_at: '23:00',
   },
 }

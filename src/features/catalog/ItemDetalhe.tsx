@@ -4,17 +4,19 @@ import { ComCatalogo, Vazio } from '@/components/Estados'
 import { Foto } from '@/components/Foto'
 import { brl } from '@/lib/format'
 import { useCart } from '@/features/cart/CartContext'
+import { useStore } from '@/features/store/StoreContext'
 import { EscolhaOpcoes, temRegras } from './EscolhaOpcoes'
 
 export const ItemDetalhe = () => {
   const { id } = useParams()
   const { add } = useCart()
+  const { href } = useStore()
   const [foto, setFoto] = useState(0)
   const [ok, setOk] = useState(false)
   return (
     <ComCatalogo>{(c) => {
       const item = c.items.find((i) => i.id === id)
-      if (!item) return <main className="mx-auto max-w-md px-5 py-16"><Vazio>Item não encontrado. <Link className="underline" to="/catalogo">Ver catálogo</Link></Vazio></main>
+      if (!item) return <main className="mx-auto max-w-md px-5 py-16"><Vazio>Item não encontrado. <Link className="underline" to={href('/catalogo')}>Ver catálogo</Link></Vazio></main>
       const fotos = item.photos.length ? item.photos : [null]
       return (
         <main className="mx-auto max-w-5xl px-5 py-8 md:grid md:grid-cols-2 md:gap-8">
@@ -32,7 +34,7 @@ export const ItemDetalhe = () => {
             )}
           </div>
           <div className="mt-6 md:mt-0">
-            <Link to="/catalogo" className="inline-flex min-h-[44px] items-center font-bold text-laranja">← Catálogo</Link>
+            <Link to={href('/catalogo')} className="inline-flex min-h-[44px] items-center font-bold text-laranja">← Catálogo</Link>
             <h1 className="text-3xl font-extrabold">{item.name}</h1>
             <p className="mt-2 text-2xl font-bold text-laranja">{item.price_from && <span className="text-base font-semibold text-tinta/70">a partir de </span>}{brl(item.price)}{item.price_mode === 'por_pessoa' && <span className="text-sm font-semibold text-tinta/70"> por pessoa</span>}</p>
             <p className="mt-4">{item.description || item.short_description}</p>
@@ -50,7 +52,7 @@ export const ItemDetalhe = () => {
               </button>
             )}
             <p role="status" className="mt-3 min-h-[1.5rem] font-bold">
-              {ok && <>Adicionado! <Link to="/carrinho" className="text-laranja underline">Ver meu pedido</Link></>}
+              {ok && <>Adicionado! <Link to={href('/carrinho')} className="text-laranja underline">Ver meu pedido</Link></>}
             </p>
           </div>
         </main>

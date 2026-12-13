@@ -6,6 +6,8 @@ import { buscarCep, formatarEndereco, maskCep, zonaDoEndereco } from '@/lib/cep'
 import { createBooking, friendlyError, loadAvailability } from '@/lib/api'
 import { comEscolhas, brl, formatPagamento, isValidWhatsapp, todayISO, waLink } from '@/lib/format'
 import { friendlyCustomerError } from '@/lib/customerApi'
+import { horaCurta, lojaAberta, useAgora } from '@/lib/horario'
+import { problemaPin } from '@/lib/pin'
 import { cartTotals, sinalBuffet, itemNeeds, unavailableItems, temFreteGratis, faltaParaFreteGratis, atingiuPedidoMinimo, faltaParaPedidoMinimo } from '@/lib/pricing'
 import { descreverSelecao, precoUnitario, validarSelecao } from '@/lib/opcoes'
 import type { Catalog, PaymentMethod } from '@/types'
@@ -35,6 +37,8 @@ function Pedido({ c }: { c: Catalog }) {
   const { session, entrar, sair, atualizarHistorico } = useCustomer()
   const nav = useNavigate()
   const hoje = todayISO()
+  const agora = useAgora()
+  const aberta = lojaAberta(c.settings.opens_at, c.settings.closes_at, agora)
   const eta = c.settings.delivery_eta || '30–50 min'
   const [f, setF] = useState({
     name: session?.customer.name ?? '',
@@ -115,6 +119,7 @@ function Pedido({ c }: { c: Catalog }) {
 
   const enviar = async (e: FormEvent) => {
     e.preventDefault()
+    if (!aberta) return
     const er: Record<string, string> = {}
     if (f.name.trim().length < 2) er.nome = 'Informe seu nome.'
     if (!isValidWhatsapp(f.whatsapp)) er.whatsapp = 'Informe um WhatsApp válido com DDD.'
@@ -126,9 +131,8 @@ function Pedido({ c }: { c: Catalog }) {
     if (f.paymentMethod === 'dinheiro' && f.changeFor.trim() !== '' && trocoNum < t.total) {
       er.troco = `O valor para troco deve ser maior ou igual a ${brl(t.total)}.`
     }
-    if (!session && salvarCadastro && !/^\d{4,6}$/.test(novoPin)) {
-      er.pin = 'Crie um PIN de 4 a 6 números para salvar seu cadastro.'
-    }
+    const pinRuim = !session && salvarCadastro ? problemaPin(novoPin, f.whatsapp) : null
+    if (pinRuim) er.pin = pinRuim
     if (!minimoOk) er.itens = 'O pedido mínimo é de R$ 20. Adicione mais itens ao pedido.'
     if (faltam.length) er.itens = 'Alguns itens estão indisponíveis no momento.'
     const ruim = linhas.find((l) => l.erro)
@@ -165,7 +169,8 @@ function Pedido({ c }: { c: Catalog }) {
         demoDeposit: fixo ?? undefined,
         demoEta: eta,
         storeId: store?.id,
-        pin: session?.pin ?? (salvarCadastro ? novoPin : undefined),
+        pin: !session && salvarCadastro ? novoPin : undefined,
+        session: session?.token,
         savePin: !session && salvarCadastro,
         rawAddress: f.modo === 'entrega' ? f.address.trim() : undefined,
         rawNumero: f.modo === 'entrega' ? f.numero.trim() : undefined,
@@ -347,8 +352,8 @@ function Pedido({ c }: { c: Catalog }) {
             </label>
             {salvarCadastro && (
               <div className="mt-2">
-                <label htmlFor="campo-pin" className="block text-sm font-bold">Crie um PIN (4 a 6 números)
-                  <input id="campo-pin" type="password" inputMode="numeric" maxLength={6} className="campo" value={novoPin} onChange={(e) => setNovoPin(e.target.value.replace(/\D/g, ''))} placeholder="Ex.: 1234" />
+                <label htmlFor="campo-pin" className="block text-sm font-bold">Crie um PIN (6 números)
+                  <input id="campo-pin" type="password" inputMode="numeric" maxLength={6} className="campo" value={novoPin} onChange={(e) => setNovoPin(e.target.value.replace(/\D/g, ''))} placeholder="Evite sequências como 123456" />
                 </label>
                 <Erro id="erro-pin" msg={erros.pin} />
               </div>
@@ -365,13 +370,18 @@ function Pedido({ c }: { c: Catalog }) {
         </dl>
 
         {!minimoOk && <p role="alert" className="font-bold" style={{ color: '#B3261E' }}>Pedido mínimo de R$ 20 — faltam {brl(faltaMinimo / 100)}.</p>}
+        {!aberta && (
+          <p role="status" className="rounded-2xl border border-linha bg-card p-4 font-bold">
+            A loja está fechada agora e abre às {horaCurta(c.settings.opens_at)}. Seus itens continuam na sacola.
+          </p>
+        )}
         {envio.erro && (
           <div role="alert" className="mt-3 rounded-2xl bg-[#F8D7DA] p-4">
             <p className="font-bold text-[#58151C]">Não foi possível enviar: {envio.erro}.</p>
             <a className="btn-verde mt-3" target="_blank" rel="noreferrer" href={waLink(c.settings.whatsapp ?? '5524992777262', `Olá! Quero fazer um pedido. Itens: ${linhas.map((l) => `${l.qty}x ${comEscolhas(l)}`).join(', ')}. Pagamento: ${pagResumo}. Total: ${brl(t.total)}.`)}>Pedir pelo WhatsApp</a>
           </div>
         )}
-        <button type="submit" className="btn relative z-10 w-full" disabled={envio.status === 'enviando'} onClick={(e) => enviar(e as unknown as FormEvent)}>{envio.status === 'enviando' ? 'Enviando…' : 'Enviar pedido'}</button>
+        <button type="submit" className="btn relative z-10 w-full" disabled={!aberta || envio.status === 'enviando'} onClick={(e) => enviar(e as unknown as FormEvent)}>{!aberta ? 'Loja fechada' : envio.status === 'enviando' ? 'Enviando…' : 'Enviar pedido'}</button>
       </form>
     </main>
   )

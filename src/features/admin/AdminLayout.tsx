@@ -43,6 +43,7 @@ function Casca() {
       )}
       <div className={`mx-auto px-4 py-5 ${largo ? 'max-w-6xl' : 'max-w-2xl'}`}><Outlet /></div>
       <Credito className="px-4 pb-2 text-suave" />
+      <p className="px-4 pb-2 text-center text-xs text-suave">Versão {__VERSAO__}</p>
       <nav aria-label="Painel" className="fixed inset-x-0 bottom-0 z-40 border-t border-linha bg-creme pb-[env(safe-area-inset-bottom)]">
         <ul className="mx-auto grid max-w-2xl grid-cols-5">
           {ABAS.map(({ to, end, Icon, t }) => (

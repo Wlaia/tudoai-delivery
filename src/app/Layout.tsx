@@ -10,6 +10,7 @@ import { faltaParaFreteGratis, temFreteGratis } from '@/lib/pricing'
 import { useCart } from '@/features/cart/CartContext'
 import { useCatalogState } from '@/features/catalog/CatalogContext'
 import { useStore } from '@/features/store/StoreContext'
+import { lojaAberta, rotuloHorario, useAgora } from '@/lib/horario'
 
 const nav = [
   { to: '/', label: 'Início', end: true },
@@ -60,8 +61,10 @@ export function Layout() {
     return () => { vivo = false }
   }, [pathname, store?.slug])
   const insta = state.status === 'ok' ? state.catalog.settings.instagram : 'tudoai'
-  const hora = new Date().getHours()
-  const abertoAgora = hora >= 10 && hora < 23
+  const agora = useAgora()
+  const horas = state.status === 'ok' ? state.catalog.settings : null
+  const abertoAgora = lojaAberta(horas?.opens_at, horas?.closes_at, agora)
+  const rotulo = rotuloHorario(horas?.opens_at, horas?.closes_at)
   const subtotal = lines.reduce((soma, linha) => soma + linha.price * linha.qty, 0)
   const mostrarSacola = count > 0 && pathname !== '/carrinho' && !pathname.startsWith('/pedido/') && !pathname.startsWith('/admin')
   const alternarTema = () => {
@@ -85,11 +88,13 @@ export function Layout() {
             <Link to={href('/')} aria-label={`${store?.name ?? 'TudoAi Delivery'} — voltar para o início`}>
               <Logo />
             </Link>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-linha bg-card px-2.5 py-1 font-estreita text-xs font-bold uppercase tracking-wide">
-              <span className={`h-2 w-2 rounded-full ${abertoAgora ? 'bg-verde' : 'bg-laranja'}`} aria-hidden="true" />
-              <span>{abertoAgora ? 'Aberto agora' : 'Fechado'}</span>
-              <span className="hidden font-normal text-suave md:inline">· 10h–23h</span>
-            </span>
+            {horas && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-linha bg-card px-2.5 py-1 font-estreita text-xs font-bold uppercase tracking-wide">
+                <span className={`h-2 w-2 rounded-full ${abertoAgora ? 'bg-verde' : 'bg-laranja'}`} aria-hidden="true" />
+                <span>{abertoAgora ? 'Aberto agora' : 'Fechado'}</span>
+                {rotulo && <span className="hidden font-normal text-suave md:inline">· {rotulo}</span>}
+              </span>
+            )}
           </div>
           <div ref={caixa} className="flex items-center gap-2">
             <nav aria-label="Principal" className="hidden items-center gap-1 sm:flex">

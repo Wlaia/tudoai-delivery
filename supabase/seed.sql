@@ -1,5 +1,16 @@
 -- Dados de EXEMPLO. Preços e itens NÃO são reais: edite tudo pelo painel.
 
+-- Tudo aqui é da loja padrão: o valor fica como padrão só enquanto este arquivo roda.
+do $$
+declare t text; v uuid;
+begin
+  if to_regclass('public.stores') is null then return; end if; -- banco ainda sem multiloja
+  select id into v from stores where slug = 'tudoai';
+  foreach t in array array['categories','items','packages','delivery_zones','message_templates','settings','testimonials'] loop
+    execute format('alter table %I alter column store_id set default %L', t, v);
+  end loop;
+end $$;
+
 insert into categories (slug, name, sort_order) values
   ('brinquedos','Brinquedos',1), ('buffet','Buffet',2), ('doces-bolos','Doces e Bolos',3),
   ('salgados','Salgados',4), ('producao','Produção',5);
@@ -59,3 +70,14 @@ insert into settings (key, value, is_public) values
 
 insert into testimonials (author, body, approved) values
   ('Cliente exemplo', 'Depoimento de exemplo — substitua pelos reais.', true);
+
+-- Desfaz o padrão: daqui em diante store_id é sempre obrigatório.
+do $$
+declare t text; v uuid;
+begin
+  if to_regclass('public.stores') is null then return; end if; -- banco ainda sem multiloja
+  select id into v from stores where slug = 'tudoai';
+  foreach t in array array['categories','items','packages','delivery_zones','message_templates','settings','testimonials'] loop
+    execute format('alter table %I alter column store_id drop default', t);
+  end loop;
+end $$;

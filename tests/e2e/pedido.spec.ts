@@ -1,5 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
 
+// a loja recusa pedido fora do horário: os testes rodam sempre ao meio-dia de hoje
+test.beforeEach(({ page }) => page.clock.setFixedTime(new Date(`${new Date().toISOString().slice(0, 10)}T12:00:00-03:00`)))
+
 /** A página não pode ter rolagem horizontal (cortaria conteúdo no celular). */
 const semRolagemLateral = async (page: Page) => {
   const sobra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)

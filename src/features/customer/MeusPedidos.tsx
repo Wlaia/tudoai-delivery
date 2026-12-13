@@ -5,6 +5,7 @@ import { useStore } from '@/features/store/StoreContext'
 import { friendlyCustomerError } from '@/lib/customerApi'
 import { brl, dateBR, formatPagamento, onlyDigits } from '@/lib/format'
 import { listarPedidos } from '@/lib/meusPedidos'
+import { problemaPin } from '@/lib/pin'
 import { useCustomer } from './CustomerContext'
 
 const STATUS_LABEL: Record<string, string> = {
@@ -41,6 +42,8 @@ export function MeusPedidos() {
   const enviar = async (e: FormEvent) => {
     e.preventDefault()
     setErro('')
+    const pinRuim = modo === 'cadastro' ? problemaPin(pin, whatsapp) : null
+    if (pinRuim) return setErro(pinRuim)
     setOcupado(true)
     try {
       if (modo === 'login') {
@@ -143,7 +146,7 @@ export function MeusPedidos() {
                 <input className="campo" type="tel" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="(24) 99999-9999" required />
               </label>
               <label className="block text-sm font-bold">
-                {modo === 'cadastro' ? 'Crie um PIN (4 a 6 números)' : 'Seu PIN (4 a 6 números)'}
+                {modo === 'cadastro' ? 'Crie um PIN (6 números)' : 'Seu PIN'}
                 <input className="campo" type="password" inputMode="numeric" maxLength={6} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} placeholder="••••" required />
               </label>
 
