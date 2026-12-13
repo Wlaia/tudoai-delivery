@@ -73,6 +73,12 @@ h2, h3 { @apply font-titulo; }
 @keyframes cai { to { transform: translateY(105vh) rotate(540deg); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .confete { display: none; } }
 
+/* Home: o pedido chega e o cupom sai, uma vez só. Parado, tudo já está visível. */
+.home-aviso { animation: chega 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.6s backwards; }
+.home-cupom { animation: imprime 0.9s cubic-bezier(0.16, 1, 0.3, 1) 1.3s backwards; }
+@keyframes chega { from { opacity: 0; transform: translateX(-28px); } }
+@keyframes imprime { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(-40px -40px -40px -40px); } }
+
 #cupom-print-root { display: none; }
 @media print {
   @page { size: 58mm auto; margin: 1mm 2mm; }
