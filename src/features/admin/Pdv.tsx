@@ -1,10 +1,12 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useMemo, useState, type ComponentType, type FormEvent, type KeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, Bike, CheckCircle2, Minus, Plus, Printer, Search, ShoppingBag, Store, Trash2, UserCheck } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Banknote, Bike, CheckCircle2, CreditCard, Minus, Plus, Printer, Search, ShoppingBag, Store, Trash2, UserCheck, WalletCards } from 'lucide-react'
 import { Foto } from '@/components/Foto'
+import { IconePix } from '@/components/IconePix'
 import { useStore } from '@/features/store/StoreContext'
-import { brl, onlyDigits } from '@/lib/format'
+import { brl, onlyDigits, todayISO } from '@/lib/format'
 import { parsePreco } from '@/lib/opcoes'
+import { aplicarPromocao } from '@/lib/promocao'
 import { imprimirCupom58mm, rawbtHref } from '@/lib/printer'
 import type { BookingStatus, PaymentMethod } from '@/types'
 import {
@@ -31,11 +33,11 @@ interface PdvCartLine {
   qty: number
 }
 
-const PAGAMENTOS: [PaymentMethod, string, string][] = [
-  ['pix_maquininha', 'Pix', 'Maquininha / QR'],
-  ['credito', 'Crédito', 'Cartão'],
-  ['debito', 'Débito', 'Cartão'],
-  ['dinheiro', 'Dinheiro', 'Com troco'],
+const PAGAMENTOS: [PaymentMethod, string, ComponentType<{ size?: number }>][] = [
+  ['pix_maquininha', 'Pix', IconePix],
+  ['credito', 'Crédito', CreditCard],
+  ['debito', 'Débito', WalletCards],
+  ['dinheiro', 'Dinheiro', Banknote],
 ]
 
 const STATUS_OPCOES: [BookingStatus, string][] = [
@@ -68,6 +70,8 @@ export function Pdv() {
   const r = useAsync(carregarDadosPdv)
 
   const [mode, setMode] = useState<'balcao' | 'delivery'>('balcao')
+  // no celular a venda é em dois passos; no computador as duas colunas aparecem juntas
+  const [etapa, setEtapa] = useState<'itens' | 'fechar'>('itens')
   const [whatsapp, setWhatsapp] = useState('')
   const [name, setName] = useState('')
   const [selectedCustomer, setSelectedCustomer] = useState<ClienteAdmin | null>(null)
@@ -163,6 +167,7 @@ export function Pdv() {
   const total = Math.max(0, itemsTotal + deliveryFee - discount)
 
   const qItem = buscaItem.trim().toLowerCase()
+  const comDescontos = settings.descontos_ativo === 'on'
   const itensFiltrados = items.filter((i) => {
     if (catFiltro === 'combos') return false
     if (catFiltro !== 'todos' && i.category_id !== catFiltro) return false
@@ -175,8 +180,19 @@ export function Pdv() {
     return p.name.toLowerCase().includes(qItem) || p.description.toLowerCase().includes(qItem)
   })
 
+  const irPara = (e: 'itens' | 'fechar') => {
+    setEtapa(e)
+    window.scrollTo(0, 0)
+  }
+
+  // Enter num campo (busca, WhatsApp…) não pode registrar a venda sem querer
+  const semEnter = (e: KeyboardEvent) => {
+    if (e.key === 'Enter' && e.target instanceof HTMLInputElement) e.preventDefault()
+  }
+
   const novaVenda = () => {
     setPedidoCriado(null)
+    irPara('itens')
     setCart([])
     setWhatsapp('')
     setName('')
@@ -250,6 +266,7 @@ export function Pdv() {
         })),
       })
       setPedidoCriado(criado)
+      window.scrollTo(0, 0)
     } catch (err) {
       setErro(adminFriendly(err))
     } finally {
@@ -298,45 +315,104 @@ export function Pdv() {
     )
   }
 
+  const qtdTotal = cart.reduce((s, l) => s + l.qty, 0)
+  const filtros: [string, string][] = [
+    ['todos', 'Todos'],
+    ...(packages.length > 0 ? [['combos', 'Combos'] as [string, string]] : []),
+    ...cats.map((c) => [c.id, c.name] as [string, string]),
+  ]
+  const noPasso = (passo: 'itens' | 'fechar') => (etapa === passo ? '' : 'hidden lg:block')
+
+  const passos = (key: string, nome: string, q: number) => (
+    <div className="flex shrink-0 items-center gap-1">
+      <button type="button" aria-label={`Diminuir ${nome}`} onClick={() => setQty(key, -1)} className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-linha bg-card"><Minus size={18} /></button>
+      <span className="w-7 text-center font-extrabold" aria-live="polite">{q}</span>
+      <button type="button" aria-label={`Aumentar ${nome}`} onClick={() => setQty(key, 1)} className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-laranja text-white"><Plus size={18} /></button>
+    </div>
+  )
+
+  const produto = (key: string, nome: string, foto: string | null | undefined, legenda: string, linha: Omit<PdvCartLine, 'qty'>) => {
+    const q = qtyOf(key)
+    return (
+      <li key={key} className={`flex items-center gap-3 rounded-xl border bg-card p-2 ${q > 0 ? 'border-laranja' : 'border-linha'}`}>
+        <Foto path={foto} alt="" className="h-14 w-14 shrink-0 rounded-lg" />
+        <div className="min-w-0 flex-1">
+          <p className="line-clamp-3 text-sm font-extrabold leading-snug">{nome}</p>
+          <p className="mt-0.5 text-sm font-bold text-suave">{legenda}</p>
+        </div>
+        {q === 0 ? (
+          <button type="button" aria-label={`Adicionar ${nome}`} onClick={() => addLine(linha)} className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-laranja text-white">
+            <Plus size={20} />
+          </button>
+        ) : passos(key, nome, q)}
+      </li>
+    )
+  }
+
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <Link to={href('/admin/pedidos')} className="inline-flex items-center gap-1 text-xs font-bold text-laranja">
-            <ArrowLeft size={14} /> Voltar para Pedidos
-          </Link>
-          <Titulo>PDV · Balcão e WhatsApp</Titulo>
-        </div>
+      <div className="mb-3">
+        {etapa === 'fechar' && (
+          <button type="button" onClick={() => irPara('itens')} className="inline-flex min-h-[44px] items-center gap-1 text-sm font-bold text-laranja lg:hidden">
+            <ArrowLeft size={16} /> Voltar aos produtos
+          </button>
+        )}
+        <Link to={href('/admin/pedidos')} className={`min-h-[44px] items-center gap-1 text-sm font-bold text-laranja ${etapa === 'fechar' ? 'hidden lg:inline-flex' : 'inline-flex'}`}>
+          <ArrowLeft size={16} /> Voltar para Pedidos
+        </Link>
+        <h1 className="text-2xl font-extrabold">{etapa === 'itens' ? 'PDV · Nova venda' : <><span className="lg:hidden">Fechar venda</span><span className="hidden lg:inline">PDV · Nova venda</span></>}</h1>
       </div>
 
-      <form onSubmit={finalizar} className="grid gap-5 lg:grid-cols-12">
-        {/* Coluna esquerda: Tipo de venda, Cliente e Catálogo */}
-        <div className="space-y-4 lg:col-span-7">
-          {/* Tipo de venda */}
-          <section className="rounded-2xl border border-linha bg-card p-4">
-            <h2 className="mb-2 text-base font-extrabold">Tipo de venda</h2>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => trocarModo('balcao')}
-                className={`flex min-h-[48px] items-center justify-center gap-2 rounded-xl border-2 px-3 text-sm font-extrabold transition ${
-                  mode === 'balcao' ? 'border-laranja bg-laranja/10 text-laranja' : 'border-linha bg-creme text-tinta'
-                }`}
-              >
-                <Store size={18} /> Balcão
+      {/* grid-cols-1 + min-w-0: sem isso a fileira de categorias alarga a página no celular */}
+      <form onSubmit={finalizar} onKeyDown={semEnter} className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start">
+        <div className={`min-w-0 space-y-3 lg:col-span-7 ${noPasso('itens')}`}>
+          <div className="segmento" role="group" aria-label="Tipo de venda">
+            {([['balcao', 'Balcão', Store], ['delivery', 'Delivery', Bike]] as const).map(([k, t, Icone]) => (
+              <button key={k} type="button" aria-pressed={mode === k} onClick={() => trocarModo(k)}>
+                <span className="flex min-h-[28px] items-center justify-center gap-2"><Icone size={18} /> {t}</span>
               </button>
-              <button
-                type="button"
-                onClick={() => trocarModo('delivery')}
-                className={`flex min-h-[48px] items-center justify-center gap-2 rounded-xl border-2 px-3 text-sm font-extrabold transition ${
-                  mode === 'delivery' ? 'border-laranja bg-laranja/10 text-laranja' : 'border-linha bg-creme text-tinta'
-                }`}
-              >
-                <Bike size={18} /> Delivery (WhatsApp)
-              </button>
+            ))}
+          </div>
+
+          <section aria-label="Produtos e combos" className="space-y-2.5">
+            <label className="flex min-h-[46px] items-center gap-2.5 rounded-xl border border-linha bg-card px-3.5 focus-within:border-laranja">
+              <Search size={18} className="shrink-0 text-suave" aria-hidden="true" />
+              <input type="search" aria-label="Buscar produto" className="w-full min-w-0 bg-transparent text-base text-tinta outline-none placeholder:text-suave focus-visible:outline-none" placeholder="Buscar produto ou combo…" value={buscaItem} onChange={(e) => setBuscaItem(e.target.value)} />
+            </label>
+            <div className="sem-barra -mx-4 flex gap-2 overflow-x-auto px-4 py-0.5 lg:mx-0 lg:px-0" role="group" aria-label="Categorias">
+              {filtros.map(([k, t]) => (
+                <button key={k} type="button" aria-pressed={catFiltro === k} onClick={() => setCatFiltro(k)} className={`chip !min-h-[44px]${catFiltro === k ? ' chip-ativo' : ''}`}>{t}</button>
+              ))}
             </div>
+
+            <ul className="space-y-2 lg:max-h-[560px] lg:overflow-y-auto lg:pr-1">
+              {pacotesFiltrados.map((p) => {
+                const key = `pkg:${p.id}`
+                return produto(key, p.name, p.photo, `${brl(p.price)} · Combo`, { key, item_id: null, package_id: p.id, name: p.name, unit_price: p.price })
+              })}
+              {itensFiltrados.map((i) => {
+                const key = `item:${i.id}`
+                const preco = aplicarPromocao(i, comDescontos, todayISO()).price
+                return produto(key, i.name, i.photos[0], brl(preco), { key, item_id: i.id, package_id: null, name: i.name, unit_price: preco })
+              })}
+              {pacotesFiltrados.length === 0 && itensFiltrados.length === 0 && (
+                <li className="p-4 text-center text-sm text-suave">Nenhum produto encontrado.</li>
+              )}
+            </ul>
           </section>
 
+          {/* celular: total sempre à mão, acima das abas do painel */}
+          {cart.length > 0 && (
+            <div className="sticky bottom-[calc(64px+env(safe-area-inset-bottom))] lg:hidden">
+              <button type="button" onClick={() => irPara('fechar')} className="btn !min-h-[56px] w-full !justify-between gap-3 !px-4 !text-base shadow-xl">
+                <span>{qtdTotal} {qtdTotal === 1 ? 'item' : 'itens'} · {brl(itemsTotal)}</span>
+                <span className="flex items-center gap-1">Continuar <ArrowRight size={18} /></span>
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className={`min-w-0 space-y-4 lg:col-span-5 ${noPasso('fechar')}`}>
           {/* Cliente (busca pelo WhatsApp) */}
           <section className="space-y-3 rounded-2xl border border-linha bg-card p-4">
             <div className="flex items-center justify-between gap-2">
@@ -345,7 +421,7 @@ export function Pdv() {
                 <button
                   type="button"
                   onClick={() => { setName('Consumidor balcão'); setWhatsapp('') }}
-                  className="text-xs font-bold text-laranja underline"
+                  className="min-h-[44px] text-sm font-bold text-laranja underline"
                 >
                   Venda rápida (sem cadastro)
                 </button>
@@ -361,8 +437,8 @@ export function Pdv() {
                   id="pdv-wa"
                   type="tel"
                   inputMode="tel"
-                  placeholder="(24) 99999-9999 ou nome"
-                  className="campo mt-0 flex-1"
+                  placeholder="Número ou nome"
+                  className="campo mt-0 min-w-0 flex-1"
                   value={whatsapp}
                   onChange={(e) => {
                     const v = e.target.value
@@ -374,9 +450,10 @@ export function Pdv() {
                 <button
                   type="button"
                   onClick={() => buscarPorWhatsapp()}
-                  className="btn-contorno shrink-0 gap-1.5 px-4"
+                  aria-label="Buscar cliente"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 border-linha bg-card"
                 >
-                  <Search size={16} /> Buscar
+                  <Search size={18} />
                 </button>
               </div>
 
@@ -387,7 +464,7 @@ export function Pdv() {
                       <button
                         type="button"
                         onClick={() => aplicarCliente(c)}
-                        className="flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-card"
+                        className="flex min-h-[44px] w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-card"
                       >
                         <span>
                           <b>{c.name}</b> · <span className="text-suave">{onlyDigits(c.whatsapp)}</span>
@@ -408,7 +485,7 @@ export function Pdv() {
                   <button
                     type="button"
                     onClick={() => { setSelectedCustomer(null); setName(''); setWhatsapp(''); setRua(''); setNumero(''); setRef('') }}
-                    className="font-bold underline"
+                    className="min-h-[44px] shrink-0 px-1 font-bold underline"
                   >
                     Limpar
                   </button>
@@ -483,122 +560,13 @@ export function Pdv() {
             )}
           </section>
 
-          {/* Catálogo de produtos */}
-          <section className="space-y-3 rounded-2xl border border-linha bg-card p-4">
-            <h2 className="text-base font-extrabold">Produtos e combos</h2>
-            <input
-              type="search"
-              aria-label="Buscar produto"
-              className="campo mt-0"
-              placeholder="Buscar produto ou combo…"
-              value={buscaItem}
-              onChange={(e) => setBuscaItem(e.target.value)}
-            />
-            <div className="flex gap-1.5 overflow-x-auto pb-1">
-              <button
-                type="button"
-                onClick={() => setCatFiltro('todos')}
-                className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold ${catFiltro === 'todos' ? 'bg-tinta text-creme' : 'border border-linha bg-creme text-tinta'}`}
-              >
-                Todos
-              </button>
-              {packages.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setCatFiltro('combos')}
-                  className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold ${catFiltro === 'combos' ? 'bg-tinta text-creme' : 'border border-linha bg-creme text-tinta'}`}
-                >
-                  Combos
-                </button>
-              )}
-              {cats.map((c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => setCatFiltro(c.id)}
-                  className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold ${catFiltro === c.id ? 'bg-tinta text-creme' : 'border border-linha bg-creme text-tinta'}`}
-                >
-                  {c.name}
-                </button>
-              ))}
-            </div>
-
-            <ul className="max-h-[420px] space-y-1.5 overflow-y-auto pr-1">
-              {pacotesFiltrados.map((p) => {
-                const key = `pkg:${p.id}`
-                const q = qtyOf(key)
-                return (
-                  <li key={key} className="flex items-center gap-2.5 rounded-xl border border-linha bg-creme p-2">
-                    <Foto path={p.photo} alt="" className="h-11 w-11 shrink-0 rounded-lg" />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-extrabold">{p.name}</p>
-                      <p className="text-xs font-bold text-laranja">{brl(p.price)} · Combo</p>
-                    </div>
-                    {q === 0 ? (
-                      <button
-                        type="button"
-                        onClick={() => addLine({ key, item_id: null, package_id: p.id, name: p.name, unit_price: p.price })}
-                        className="inline-flex h-9 items-center gap-1 rounded-full bg-laranja px-3 text-xs font-extrabold text-white"
-                      >
-                        <Plus size={14} /> Add
-                      </button>
-                    ) : (
-                      <div className="flex items-center gap-1">
-                        <button type="button" onClick={() => setQty(key, -1)} className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-linha bg-card"><Minus size={14} /></button>
-                        <span className="w-6 text-center text-sm font-extrabold">{q}</span>
-                        <button type="button" onClick={() => setQty(key, 1)} className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-laranja text-white"><Plus size={14} /></button>
-                      </div>
-                    )}
-                  </li>
-                )
-              })}
-
-              {itensFiltrados.map((i) => {
-                const key = `item:${i.id}`
-                const q = qtyOf(key)
-                const preco = i.promo_price != null && i.promo_price > 0 ? i.promo_price : i.price
-                return (
-                  <li key={key} className="flex items-center gap-2.5 rounded-xl border border-linha bg-creme p-2">
-                    <Foto path={i.photos[0]} alt="" className="h-11 w-11 shrink-0 rounded-lg" />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-extrabold">{i.name}</p>
-                      <p className="text-xs font-bold text-suave">{brl(preco)}</p>
-                    </div>
-                    {q === 0 ? (
-                      <button
-                        type="button"
-                        onClick={() => addLine({ key, item_id: i.id, package_id: null, name: i.name, unit_price: preco })}
-                        className="inline-flex h-9 items-center gap-1 rounded-full bg-laranja px-3 text-xs font-extrabold text-white"
-                      >
-                        <Plus size={14} /> Add
-                      </button>
-                    ) : (
-                      <div className="flex items-center gap-1">
-                        <button type="button" onClick={() => setQty(key, -1)} className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-linha bg-card"><Minus size={14} /></button>
-                        <span className="w-6 text-center text-sm font-extrabold">{q}</span>
-                        <button type="button" onClick={() => setQty(key, 1)} className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-laranja text-white"><Plus size={14} /></button>
-                      </div>
-                    )}
-                  </li>
-                )
-              })}
-
-              {pacotesFiltrados.length === 0 && itensFiltrados.length === 0 && (
-                <li className="p-4 text-center text-sm text-suave">Nenhum produto encontrado.</li>
-              )}
-            </ul>
-          </section>
-        </div>
-
-        {/* Coluna direita: Resumo, Pagamento e Finalizar */}
-        <div className="space-y-4 lg:col-span-5">
-          <section className="sticky top-4 space-y-4 rounded-2xl border border-linha bg-card p-4">
+          <section className="space-y-4 rounded-2xl border border-linha bg-card p-4">
             <div className="flex items-center justify-between">
               <h2 className="flex items-center gap-2 text-base font-extrabold">
                 <ShoppingBag size={18} className="text-laranja" /> Resumo do pedido
               </h2>
               {cart.length > 0 && (
-                <button type="button" onClick={() => setCart([])} className="text-xs font-bold text-coral underline">
+                <button type="button" onClick={() => setCart([])} className="min-h-[44px] text-sm font-bold text-coral underline">
                   Limpar itens
                 </button>
               )}
@@ -606,25 +574,20 @@ export function Pdv() {
 
             {cart.length === 0 ? (
               <p className="rounded-xl border border-dashed border-linha p-6 text-center text-sm text-suave">
-                Adicione produtos do catálogo ao lado.
+                Nenhum produto na venda ainda.
               </p>
             ) : (
               <ul className="divide-y divide-linha">
                 {cart.map((l) => (
-                  <li key={l.key} className="flex items-center justify-between gap-2 py-2 text-sm">
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-bold">{l.qty}× {l.name}</p>
-                      <p className="text-xs text-suave">{brl(l.unit_price)} cada</p>
+                  <li key={l.key} className="py-2.5 text-sm">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="min-w-0 font-bold">{l.name}<span className="block text-xs font-normal text-suave">{brl(l.unit_price)} cada</span></p>
+                      <span className="shrink-0 font-extrabold">{brl(l.unit_price * l.qty)}</span>
                     </div>
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-extrabold">{brl(l.unit_price * l.qty)}</span>
-                      <button
-                        type="button"
-                        aria-label={`Remover ${l.name}`}
-                        onClick={() => setCart((prev) => prev.filter((x) => x.key !== l.key))}
-                        className="inline-flex h-7 w-7 items-center justify-center rounded-full text-suave hover:text-coral"
-                      >
-                        <Trash2 size={14} />
+                    <div className="mt-1 flex items-center justify-between">
+                      {passos(l.key, l.name, l.qty)}
+                      <button type="button" aria-label={`Remover ${l.name}`} onClick={() => setCart((prev) => prev.filter((x) => x.key !== l.key))} className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-suave hover:text-coral">
+                        <Trash2 size={18} />
                       </button>
                     </div>
                   </li>
@@ -632,7 +595,7 @@ export function Pdv() {
               </ul>
             )}
 
-            <div className="grid grid-cols-2 gap-3 border-t border-linha pt-3">
+            <div className="grid grid-cols-1 gap-3 border-t border-linha pt-3 min-[420px]:grid-cols-2">
               <div>
                 <label htmlFor="pdv-desc" className="block text-xs font-bold text-suave">Desconto (R$)</label>
                 <input
@@ -662,17 +625,18 @@ export function Pdv() {
             <div>
               <p className="mb-1.5 text-xs font-bold text-suave">Forma de pagamento</p>
               <div className="grid grid-cols-2 gap-2">
-                {PAGAMENTOS.map(([k, t, sub]) => (
+                {PAGAMENTOS.map(([k, t, Icone]) => (
                   <button
                     key={k}
                     type="button"
+                    aria-pressed={paymentMethod === k}
                     onClick={() => setPaymentMethod(k)}
-                    className={`rounded-xl border p-2 text-left transition ${
-                      paymentMethod === k ? 'border-laranja bg-laranja/10' : 'border-linha bg-creme'
+                    className={`flex min-h-[52px] items-center gap-2 rounded-xl border p-2 text-left text-sm font-extrabold transition ${
+                      paymentMethod === k ? 'border-laranja bg-laranja/10 ring-1 ring-laranja' : 'border-linha bg-creme'
                     }`}
                   >
-                    <p className="text-sm font-extrabold">{t}</p>
-                    <p className="text-[11px] text-suave">{sub}</p>
+                    <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${paymentMethod === k ? 'bg-laranja text-white' : 'bg-card'}`}><Icone size={20} /></span>
+                    {t}
                   </button>
                 ))}
               </div>
@@ -691,10 +655,10 @@ export function Pdv() {
               )}
             </div>
 
-            <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-linha bg-creme px-3 py-2.5 text-sm font-bold">
+            <label className="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-linha bg-creme px-3 py-2.5 text-sm font-bold">
               <input
                 type="checkbox"
-                className="h-4 w-4 accent-laranja"
+                className="h-6 w-6 shrink-0 accent-laranja"
                 checked={paid}
                 onChange={(e) => setPaid(e.target.checked)}
               />
@@ -726,13 +690,14 @@ export function Pdv() {
                 <span className="text-laranja">{brl(total)}</span>
               </div>
             </div>
+          </section>
 
+          <div className="sticky bottom-[calc(56px+env(safe-area-inset-bottom))] space-y-2 bg-creme py-2 lg:static lg:py-0">
             {erro && <p role="alert" className="rounded-xl bg-coral/15 p-3 text-sm font-bold text-coral">{erro}</p>}
-
-            <button type="submit" disabled={salvando || cart.length === 0} className="btn w-full">
+            <button type="submit" disabled={salvando || cart.length === 0} className="btn !min-h-[52px] w-full !text-base disabled:opacity-50">
               {salvando ? 'Registrando venda…' : `Finalizar venda · ${brl(total)}`}
             </button>
-          </section>
+          </div>
         </div>
       </form>
     </>
