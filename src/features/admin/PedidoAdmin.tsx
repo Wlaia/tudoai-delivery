@@ -7,6 +7,7 @@ import { imprimirCupom58mm, rawbtHref } from '@/lib/printer'
 import { adminFriendly, getBooking, patchBooking } from './adminApi'
 import { useConfig } from './useConfig'
 import { AcoesPedido } from './AcoesPedido'
+import { MotoboyDoPedido } from './MotoboyDoPedido'
 import { Carregando, Falha, Selo } from './ui'
 import { useAsync } from './useAsync'
 
@@ -51,6 +52,8 @@ export function PedidoAdmin() {
         <p className="flex justify-between text-lg font-extrabold"><span>Total</span><span>{brl(b.total)}</span></p>
         {b.decline_reason && <p className="mt-2"><b>Motivo da recusa:</b> {b.decline_reason}</p>}
       </section>
+
+      {settings.motoboy_ativo === 'on' && <MotoboyDoPedido b={b} onChanged={r.recarregar} />}
 
       <div className="mt-4"><AcoesPedido b={b} onChanged={r.recarregar} /></div>
 

@@ -1,13 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import { useStore } from '@/features/store/StoreContext'
-import { loginCustomer, registerCustomer, type CustomerOrder, type CustomerProfile, type CustomerSession } from '@/lib/customerApi'
+import { customerHistory, loginCustomer, logoutCustomer, registerCustomer, type CustomerSession } from '@/lib/customerApi'
 
 interface CustomerCtx {
   session: CustomerSession | null
   entrar: (whatsapp: string, pin: string) => Promise<void>
   cadastrar: (p: { name: string; whatsapp: string; pin: string; zoneId?: string | null; address?: string; numero?: string; ref?: string }) => Promise<void>
   atualizarHistorico: () => Promise<void>
-  definirSessao: (customer: CustomerProfile, pin: string, orders?: CustomerOrder[]) => void
   sair: () => void
 }
 
@@ -17,7 +16,9 @@ const keyFor = (slug: string) => `tudoai-cliente-${slug}`
 const ler = (key: string): CustomerSession | null => {
   try {
     const raw = localStorage.getItem(key)
-    return raw ? (JSON.parse(raw) as CustomerSession) : null
+    const s = raw ? (JSON.parse(raw) as CustomerSession) : null
+    if (s && (!s.token || !s.customer)) { localStorage.removeItem(key); return null } // formato antigo guardava o PIN
+    return s
   } catch {
     return null
   }
@@ -45,30 +46,33 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
 
   const entrar = useCallback(async (whatsapp: string, pin: string) => {
     if (!store?.id) throw new Error('loja_invalida')
-    const res = await loginCustomer(store.id, whatsapp, pin)
-    gravar({ customer: res.customer, pin, orders: res.orders })
+    gravar(await loginCustomer(store.id, whatsapp, pin))
   }, [store?.id, gravar])
 
   const cadastrar = useCallback(async (p: { name: string; whatsapp: string; pin: string; zoneId?: string | null; address?: string; numero?: string; ref?: string }) => {
     if (!store?.id) throw new Error('loja_invalida')
-    const customer = await registerCustomer({ storeId: store.id, ...p })
-    gravar({ customer, pin: p.pin, orders: [] })
+    const res = await registerCustomer({ storeId: store.id, ...p })
+    gravar({ ...res, orders: [] })
   }, [store?.id, gravar])
 
   const atualizarHistorico = useCallback(async () => {
     if (!store?.id || !session) return
-    const res = await loginCustomer(store.id, session.customer.whatsapp, session.pin)
-    gravar({ customer: res.customer, pin: session.pin, orders: res.orders })
+    try {
+      const res = await customerHistory(store.id, session.token)
+      gravar({ customer: res.customer, token: session.token, orders: res.orders })
+    } catch (e) {
+      if (e instanceof Error && e.message === 'sessao_invalida') gravar(null)
+      else throw e
+    }
   }, [store?.id, session, gravar])
 
-  const definirSessao = useCallback((customer: CustomerProfile, pin: string, orders: CustomerOrder[] = []) => {
-    gravar({ customer, pin, orders })
-  }, [gravar])
-
-  const sair = useCallback(() => gravar(null), [gravar])
+  const sair = useCallback(() => {
+    if (session) void logoutCustomer(session.token).catch(() => {})
+    gravar(null)
+  }, [session, gravar])
 
   return (
-    <Ctx.Provider value={{ session, entrar, cadastrar, atualizarHistorico, definirSessao, sair }}>
+    <Ctx.Provider value={{ session, entrar, cadastrar, atualizarHistorico, sair }}>
       {children}
     </Ctx.Provider>
   )

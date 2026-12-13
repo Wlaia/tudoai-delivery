@@ -35,12 +35,14 @@ npm run build     # checagem de tipos + build de produção em dist/
 ## Criar o Supabase (uma vez) — crie um projeto NOVO para o TudoAi
 
 1. Crie um projeto em https://supabase.com (o plano gratuito basta).
-2. No **SQL Editor**, rode **na ordem numérica** todas as migrations de `supabase/migrations/` (`0001_schema` → `0015_sinal_buffet`).
+2. No **SQL Editor**, rode **na ordem numérica** todas as migrations de `supabase/migrations/` (`0001_schema` → `0023_motoboy`).
 3. Rode `supabase/seed.sql` (itens “exemplo”, pacotes, bairros, modelos de mensagem).
 4. Em **Authentication → Users**, crie o usuário da loja (e-mail e senha). Depois, no SQL Editor:
 
 ```sql
-insert into admins (user_id) select id from auth.users where email = 'EMAIL-DA-LOJA';
+insert into store_members (store_id, user_id, role)
+select s.id, u.id, 'owner' from stores s, auth.users u
+where s.slug = 'tudoai' and u.email = 'EMAIL-DA-LOJA';
 ```
 
 5. Copie `.env.example` para `.env.local` e preencha: `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` (Project Settings → API; a chave publishable/anon é pública, pode ficar no site) e `VITE_VAPID_PUBLIC_KEY` (chave pública do aviso no celular, abaixo). Nunca coloque a chave `service_role` no site nem no repositório.
@@ -50,6 +52,16 @@ insert into admins (user_id) select id from auth.users where email = 'EMAIL-DA-L
 > Troque também o **WhatsApp da loja** em `supabase/seed.sql` (configurações da loja) pelo número do TudoAi. O número que vem no código é só um placeholder.
 >
 > Troque o domínio placeholder `tudoai.com.br` em `index.html`, `public/robots.txt` e `public/sitemap.xml` pelo domínio real, e deixe o `og:image` do `index.html` com o endereço completo (ex.: `https://seudominio.com.br/og.jpg`), para a prévia no WhatsApp.
+
+## Várias lojas
+
+Cada loja tem catálogo, pedidos, configurações e avisos próprios, em `/l/<slug>` (painel em `/l/<slug>/admin`). A loja `tudoai` é a padrão, na raiz do site.
+
+Para cadastrar uma loja: crie o usuário do dono em **Authentication → Users**, edite o bloco de configuração de `supabase/novo_cliente.sql` e rode o arquivo no SQL Editor.
+
+## Motoboys
+
+Ligue em **Mais → Configurações → Usar motoboys**. Cadastre em **Mais → Motoboys**. Ao tocar em "Saiu para entrega", escolha quem leva: a taxa do bairro entra na conta dele, mesmo quando o cliente ganhou entrega grátis. "Marcar como pago" baixa as entregas mostradas. Pedidos de retirada, cancelados e recusados não entram.
 
 ## Aviso no celular (Web Push)
 
@@ -66,11 +78,24 @@ insert into push_config values ('function_url', 'https://SEU-PROJETO.supabase.co
 
 5. Com o site publicado, a loja abre **Mais → Configurações → Ativar avisos neste aparelho** e aceita a permissão. No iPhone é preciso antes instalar o site na tela inicial (iOS 16.4 ou mais novo).
 
+### Atualizando um projeto que já está no ar
+
+Siga esta ordem para os avisos por loja: 1) rode `0019_avisos_por_loja.sql`, `0020_limite_pin.sql`, `0021_pin_forte_e_sessao.sql`, `0022_horario_de_funcionamento.sql` e `0023_motoboy.sql`, nessa ordem; 2) publique de novo a função `notify-booking`; 3) publique o site. Entre o passo 1 e o 2 a função antiga ainda avisa os aparelhos de todas as lojas, então faça os dois em seguida. Publique o site logo em seguida: até lá, o site antigo não entende a resposta de PIN errado. Quem estava com a conta conectada precisa entrar de novo.
+
 ## Publicar o site (Vercel, Netlify ou Coolify)
 
 1. Suba o repositório e conecte na Vercel/Netlify (ou use o `Dockerfile` + `nginx.conf` no Coolify). Comando de build: `npm run build`; pasta: `dist`.
 2. Cadastre as variáveis `VITE_*` no painel da hospedagem (as do **novo** projeto Supabase).
 3. A navegação do site é por rotas no navegador: `vercel.json` e `public/_redirects` já mandam qualquer endereço para o `index.html`.
+
+## Como publicar uma mudança (PR e versão)
+
+1. Crie um branch a partir do `main` atualizado: `git switch -c feat/nome-curto` (ou `fix/...`). Um assunto por PR.
+2. Suba a versão: `npm version minor --no-git-tag-version` para recurso novo, `patch` para correção. Ela aparece no rodapé do painel.
+3. Rode `npm test` e `npm run build`.
+4. Commit, push e `gh pr create`.
+5. Se o PR trouxer migration, aplique no Supabase de produção **antes** do merge. A migration precisa funcionar com o site que já está no ar.
+6. Faça o merge com **Squash and merge**, publique o site e confira a versão no rodapé do painel.
 
 ## Como o sistema se protege
 
@@ -79,6 +104,9 @@ insert into push_config values ('function_url', 'https://SEU-PROJETO.supabase.co
 - Sem pedido duplicado: a criação trava por item e data e confere o estoque na mesma transação.
 - A chave Pix só aparece para o cliente depois que o pedido é aceito.
 - Funções internas do banco têm o `EXECUTE` retirado de `anon`/`authenticated` (migração `0006`).
+- Loja fechada não recebe pedido (conferido no banco, horário de Brasília). O horário de cada loja fica em **Mais → Configurações**; o padrão é 10h às 23h.
+- PIN novo tem 6 números e recusa os óbvios. O aparelho guarda só uma chave de sessão (90 dias sem uso vencem), nunca o PIN.
+- PIN do cliente com limite: a cada 5 erros a conta bloqueia (15 minutos, depois 1 hora, depois 24 horas). Para liberar um cliente antes, no SQL Editor: `update customers set pin_fails = 0, pin_locked_until = null where whatsapp = 'DDD+NUMERO';`
 - Campo-isca anti-robô no formulário; HTML sem conteúdo digitado pelo cliente injetado.
 
 ## Estrutura

@@ -72,7 +72,7 @@ export function Pedido() {
   }, [token, store?.slug])
 
   if (b === undefined) return <Carregando />
-  if (b === null) return <main className="mx-auto max-w-md px-5 py-16"><Vazio>Pedido não encontrado. Confira o link ou <Link className="font-bold underline" to="/">volte ao início</Link>.</Vazio></main>
+  if (b === null) return <main className="mx-auto max-w-md px-5 py-16"><Vazio>Pedido não encontrado. Confira o link ou <Link className="font-bold underline" to={href('/')}>volte ao início</Link>.</Vazio></main>
 
   // festa para hoje/amanhã (ou sinal de 100%): o banco grava o sinal igual ao total
   const integral = b.total > 0 && b.deposit_amount >= b.total

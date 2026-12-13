@@ -50,6 +50,7 @@ const ERROS: Record<string, string> = {
   quantidade_minima: 'A quantidade está abaixo do mínimo. Ajuste o seu pedido.',
   pedido_minimo: 'O pedido está abaixo do valor mínimo desta loja.',
   loja_invalida: 'Esta loja não está disponível no momento.',
+  loja_fechada: 'A loja está fechada agora e não está recebendo pedidos',
   pessoas_invalidas: 'O número de pessoas não é atendido. Remova o item e adicione de novo.',
   tamanho_invalido: 'Esse tamanho não está mais disponível. Remova o item e adicione de novo.',
   escolha_invalida: 'Remova o item e adicione de novo para escolher as opções.',
@@ -64,7 +65,7 @@ export const friendlyError = (e: unknown) => {
 }
 
 export async function createBooking(b: BookingInput & {
-  storeId?: string; pin?: string; savePin?: boolean; rawAddress?: string; rawNumero?: string; rawRef?: string
+  storeId?: string; pin?: string; savePin?: boolean; session?: string; rawAddress?: string; rawNumero?: string; rawRef?: string
 }): Promise<string> {
   const items = b.lines.map((l) => (l.kind === 'item' ? { item_id: l.id, qty: l.qty, ...l.sel } : { package_id: l.id, qty: l.qty }))
   if (!supabase) { // modo demonstração: guarda só neste navegador
@@ -92,6 +93,7 @@ export async function createBooking(b: BookingInput & {
       p_change_for: b.paymentMethod === 'dinheiro' && b.changeFor && b.changeFor > 0 ? b.changeFor : null,
       ...(b.pin ? { p_pin: b.pin } : {}),
       ...(b.savePin ? { p_save_pin: true } : {}),
+      ...(b.session ? { p_session: b.session } : {}),
       ...(b.rawAddress ? { p_raw_address: b.rawAddress } : {}),
       ...(b.rawNumero ? { p_raw_numero: b.rawNumero } : {}),
       ...(b.rawRef ? { p_raw_ref: b.rawRef } : {}),

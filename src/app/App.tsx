@@ -24,6 +24,7 @@ import { Galeria } from '@/features/admin/Galeria'
 import { PacotesAdmin } from '@/features/admin/PacotesAdmin'
 import { Clientes } from '@/features/admin/Clientes'
 import { Taxas } from '@/features/admin/Taxas'
+import { Motoboys } from '@/features/admin/Motoboys'
 import { Mais, Financeiro, Config } from '@/features/admin/Mais'
 import { CatalogProvider } from '@/features/catalog/CatalogContext'
 import { StoreProvider, useStore } from '@/features/store/StoreContext'
@@ -61,6 +62,7 @@ const storeRoutes = (prefix = '') => (
       <Route path="pacotes" element={<PacotesAdmin />} />
       <Route path="clientes" element={<Clientes />} />
       <Route path="taxas" element={<Taxas />} />
+      <Route path="motoboys" element={<Motoboys />} />
     </Route>
   </>
 )

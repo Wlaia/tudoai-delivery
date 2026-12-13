@@ -6,15 +6,17 @@ import { createClient } from 'npm:@supabase/supabase-js@2'
 
 Deno.serve(async (req) => {
   if (req.headers.get('x-push-secret') !== Deno.env.get('PUSH_SECRET')) return new Response('forbidden', { status: 403 })
-  const { booking_id, name, date, title, body, url } = await req.json()
+  const { store_id, booking_id, name, date, title, body, url } = await req.json()
+  // sem a loja não há como saber quem avisar: melhor não avisar ninguém do que avisar todas
+  if (!store_id) return new Response('store_id obrigatorio', { status: 400 })
   webpush.setVapidDetails(Deno.env.get('VAPID_SUBJECT')!, Deno.env.get('VAPID_PUBLIC')!, Deno.env.get('VAPID_PRIVATE')!)
   const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
-  const { data: subs } = await db.from('push_subscriptions').select('*')
+  const { data: subs } = await db.from('push_subscriptions').select('*').eq('store_id', store_id)
   const [y, m, d] = String(date).split('-')
   const payload = JSON.stringify(title ? { title, body, url } : {
     title: 'Nova pedido! 🎉',
     body: `${name || 'Cliente'} pediu para ${d}/${m}/${y}`,
-    url: `/admin/pedidos/${booking_id}`,
+    url: url || `/admin/pedidos/${booking_id}`,
   })
   let enviados = 0
   for (const s of subs ?? []) {

@@ -2,14 +2,17 @@ import { useState } from 'react'
 import { useStore } from '@/features/store/StoreContext'
 import { waLink } from '@/lib/format'
 import { fillTemplate, varsDoPedido } from '@/lib/messages'
+import { pedeMotoboy } from '@/lib/motoboy'
 import { imprimirCupom58mm } from '@/lib/printer'
 import { adminFriendly, patchBooking, type AdminBooking } from './adminApi'
+import { EscolhaMotoboy } from './EscolhaMotoboy'
 import { useConfig } from './useConfig'
 
 /** Botões de ação conforme o status. Para WhatsApp usa <a> (celulares bloqueiam janela aberta após await). */
 export function AcoesPedido({ b, onChanged, compacto = false }: { b: AdminBooking; onChanged: () => void; compacto?: boolean }) {
   const { href } = useStore()
-  const { settings, templates } = useConfig()
+  const { settings, templates, carregado } = useConfig()
+  const [escolhendo, setEscolhendo] = useState(false)
   const [recusando, setRecusando] = useState(false)
   const [motivo, setMotivo] = useState('')
   const [novaData, setNovaData] = useState('')
@@ -36,6 +39,13 @@ export function AcoesPedido({ b, onChanged, compacto = false }: { b: AdminBookin
     }
   }
   const confirmar = (msg: string, fn: () => void) => { if (window.confirm(msg)) fn() }
+  const sair = () => {
+    if (pedeMotoboy(settings.motoboy_ativo === 'on', b)) setEscolhendo(true)
+    else void mudar({ status: 'confirmado' })
+  }
+  const levar = async (id: string | null) => {
+    if (await mudar({ status: 'confirmado', ...(id ? { courier_id: id } : {}) })) setEscolhendo(false)
+  }
 
   // compacto (lista e cards): botões pequenos lado a lado; o resto fica no detalhe do pedido.
   const peq = 'inline-flex min-h-[40px] flex-1 items-center justify-center rounded-full px-3 text-center text-sm font-bold leading-tight'
@@ -65,8 +75,10 @@ export function AcoesPedido({ b, onChanged, compacto = false }: { b: AdminBookin
           <button className={sec} onClick={() => setRecusando(false)}>Voltar</button>
         </div>
       )}
-      {b.status === 'aguardando_sinal' && (
-        <button className={bt} disabled={ocupado} onClick={() => mudar({ status: 'confirmado' })}>
+      {b.status === 'aguardando_sinal' && escolhendo && <EscolhaMotoboy ocupado={ocupado} onEscolher={levar} onVoltar={() => setEscolhendo(false)} />}
+      {b.status === 'aguardando_sinal' && !escolhendo && (
+        // sem as configurações carregadas não se sabe se a loja usa motoboy
+        <button className={bt} disabled={ocupado || !carregado} onClick={sair}>
           {compacto ? 'Saiu p/ entrega' : 'Saiu para entrega'}
         </button>
       )}

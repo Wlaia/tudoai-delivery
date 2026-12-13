@@ -38,7 +38,9 @@ begin
     (v_store, 'pix_key', '', false),
     (v_store, 'pix_name', v_name, false),
     (v_store, 'pix_city', 'Angra dos Reis', false),
-    (v_store, 'hours', 'Todos os dias, 10h às 23h', true);
+    (v_store, 'hours', 'Todos os dias, 10h às 23h', true),
+    (v_store, 'opens_at', '10:00', true),
+    (v_store, 'closes_at', '23:00', true);
 
   insert into delivery_zones (store_id, name, city, fee) values
     (v_store, 'Centro', 'Angra dos Reis', 5.00),

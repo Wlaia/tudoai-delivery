@@ -1,4 +1,7 @@
 import { test, expect } from '@playwright/test'
+
+// a loja recusa pedido fora do horário: os testes rodam sempre ao meio-dia de hoje
+test.beforeEach(({ page }) => page.clock.setFixedTime(new Date(`${new Date().toISOString().slice(0, 10)}T12:00:00-03:00`)))
 test('ponto da carne: opcao unica e radio, da para trocar de ponto', async ({ page }) => {
   await page.goto('/item/i4')
   const aoPonto = page.getByRole('radio', { name: 'Ao ponto' })
