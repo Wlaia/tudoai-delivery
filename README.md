@@ -88,7 +88,7 @@ Siga esta ordem para os avisos por loja: 1) rode `0019_avisos_por_loja.sql`, `00
 
 ## WhatsApp automático
 
-A loja conecta o próprio número em **Mais → Configurações → WhatsApp automático** (QR Code) e o sistema avisa o cliente a cada etapa do pedido, e o motoboy escolhido. Vem desligado. Usa a [Evolution API](https://doc.evolution-api.com), que não é oficial: o WhatsApp pode bloquear o número. Os textos se editam em **Modelos de mensagem** ("Automática: ...").
+A loja conecta o próprio número em **Mais → Configurações → WhatsApp automático** (QR Code) e o sistema avisa o cliente a cada etapa do pedido, e o motoboy escolhido. Vem desligado. Usa a [Evolution API](https://doc.evolution-api.com), que não é oficial: o WhatsApp pode bloquear o número. Os textos se editam em **Modelos de mensagem** ("Automática: ..."). Nenhuma mensagem padrão leva link; no aceite vai o resumo do pedido (`{resumo}`) e o número (`{pedido}`, o mesmo do painel). Quem quiser o link de acompanhamento pode escrever `{link}` no texto.
 
 Como funciona: o banco grava o aviso em `whatsapp_outbox` e chama a função `whatsapp-enviar`; um agendamento repete a chamada enquanto houver pendência. São até 5 tentativas, e o que passa de 2 horas sem sair é descartado. Limites contra abuso: 1 "pedido recebido" por telefone a cada 10 minutos e 200 mensagens por loja por dia.
 

@@ -68,21 +68,33 @@ describe('função whatsapp-enviar', () => {
     expect(h.chamadas).toEqual([])
   })
 
-  it('envia pela instância da loja, com o nome da loja e o link do pedido', async () => {
+  it('envia pela instância da loja, com o nome da loja e o número do pedido, sem link', async () => {
     h.settings = [{ store_id: 'loja-1', key: 'company_name', value: 'Açaí da Praça' }]
     expect(await (await chamar()).json()).toEqual({ enviadas: 1, falhas: 0 })
     expect(evolution.mock.calls[0][0]).toBe('http://evo/message/sendText/tudoai-loja-1')
     expect(evolution.mock.calls[0][1].headers.apikey).toBe('chave-secreta')
     expect(enviado()).toMatchObject({ number: '5524999990000', delay: 1500 })
     expect(enviado().text).toContain('Açaí da Praça')
-    expect(enviado().text).toContain('https://site/pedido/abc')
+    expect(enviado().text).toContain('*nº ABC*')
+    expect(enviado().text).not.toContain('https://')
     expect(conclusoes()).toEqual([{ p_id: 'a', p_ok: true }])
   })
 
-  it('o link usa /l/<slug> para lojas que não são a tudoai', async () => {
+  it('modelo da loja que ainda usa {link} recebe o link, com /l/<slug> fora da tudoai', async () => {
+    h.modelos = [{ store_id: 'loja-1', key: 'auto_pedido_recebido', body: '{link}' }]
     h.pedidos.p1 = pedido({ stores: { name: 'Loja Dois', slug: 'dois' } })
     await chamar()
     expect(enviado().text).toContain('https://site/l/dois/pedido/abc')
+  })
+
+  it('o aceite leva itens, pagamento, entrega, desconto e a previsão contada do aceite', async () => {
+    h.fila = [linha('a', { kind: 'em_preparo', created_at: '2026-12-13T23:12:00Z' })]
+    h.settings = [{ store_id: 'loja-1', key: 'delivery_eta', value: '20-40 min' }]
+    h.pedidos.p1 = pedido({ delivery_fee: '5.00', discount: '1.36', change_for: '100' })
+    await chamar()
+    const texto = enviado().text.replace(/\u00a0/g, ' ')
+    for (const s of ['➡️ 2x Pizza (calabresa)', 'troco para *R$ 100,00*', 'taxa: *R$ 5,00*', '🏠 Rua A, 10, Centro', 'entre 20:32 e 20:52', 'Desconto: *R$ 1,36*', 'Total: *R$ 42,50*'])
+      expect(texto).toContain(s)
   })
 
   it('usa o modelo editado pela loja', async () => {

@@ -2,13 +2,10 @@
 // Segredos da função: WHATSAPP_SECRET, EVOLUTION_API_URL, EVOLUTION_API_KEY, SITE_URL.
 // SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY já existem no ambiente. Desligue "Verify JWT" ao publicar.
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { montarMensagem, type DadosPedido, type TipoAviso } from '../_shared/whatsappMensagem.ts'
+import { montarMensagem, montarResumo, nomePagamento, type DadosPedido, type TipoAviso } from '../_shared/whatsappMensagem.ts'
 
-interface Aviso { id: string; store_id: string; booking_id: string; kind: TipoAviso; phone: string }
+interface Aviso { id: string; store_id: string; booking_id: string; kind: TipoAviso; phone: string; created_at?: string }
 
-const PAGAMENTOS: Record<string, string> = {
-  pix_maquininha: 'Pix na maquininha', credito: 'Cartão de crédito', debito: 'Cartão de débito', dinheiro: 'Dinheiro', pix_online: 'Pix (QR Code)',
-}
 const env = (k: string) => Deno.env.get(k) ?? ''
 
 Deno.serve(async (req) => {
@@ -50,9 +47,10 @@ Deno.serve(async (req) => {
 })
 
 async function lerPedido(db: ReturnType<typeof createClient>, a: Aviso): Promise<{ pedido: DadosPedido; modelos: Record<string, string> } | null> {
-  const [p, nome, modelos] = await Promise.all([
+  const [p, nome, tempo, modelos] = await Promise.all([
     db.from('bookings').select('*, customers(name), booking_items(name, qty, details), delivery_zones(name), stores(name, slug)').eq('id', a.booking_id).maybeSingle(),
     db.from('settings').select('value').eq('store_id', a.store_id).eq('key', 'company_name').maybeSingle(),
+    db.from('settings').select('value').eq('store_id', a.store_id).eq('key', 'delivery_eta').maybeSingle(),
     db.from('message_templates').select('key, body').eq('store_id', a.store_id),
   ])
   if (p.error) throw new Error(p.error.message)
@@ -63,6 +61,8 @@ async function lerPedido(db: ReturnType<typeof createClient>, a: Aviso): Promise
   const pago = Boolean(b.balance_paid || b.deposit_paid)
   const troco = b.payment_method === 'dinheiro' && Number(b.change_for) > 0
     ? `, troco para ${Number(b.change_for).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}` : ''
+  const itens = b.booking_items as { name: string; qty: number; details?: string }[]
+  const retirada = !b.zone_id
   return {
     modelos: Object.fromEntries(((modelos.data ?? []) as { key: string; body: string }[]).map((m) => [m.key, m.body])),
     pedido: {
@@ -73,10 +73,16 @@ async function lerPedido(db: ReturnType<typeof createClient>, a: Aviso): Promise
       motivo: b.decline_reason ?? '',
       endereco: b.address,
       bairro: b.delivery_zones?.name ?? '',
-      retirada: !b.zone_id,
-      pagamento: pago ? 'já pago' : (PAGAMENTOS[b.payment_method] ?? 'Pix na maquininha') + troco,
-      itens: (b.booking_items as { name: string; qty: number; details?: string }[])
-        .map((i) => `${i.qty}x ${i.name}${i.details ? ` (${i.details})` : ''}`).join(', '),
+      retirada,
+      pagamento: pago ? 'já pago' : nomePagamento(b.payment_method) + troco,
+      itens: itens.map((i) => `${i.qty}x ${i.name}${i.details ? ` (${i.details})` : ''}`).join(', '),
+      pedido: String(b.token).slice(0, 6).toUpperCase(), // o mesmo número que o painel mostra
+      resumo: montarResumo({
+        itens, metodo: b.payment_method, pago, troco: Number(b.change_for), retirada, taxa: Number(b.delivery_fee ?? 0),
+        endereco: b.address, bairro: b.delivery_zones?.name ?? '', desconto: Number(b.discount ?? 0),
+        tempo: (tempo.data as { value?: string } | null)?.value || '30–50 min',
+        aceitoEm: a.created_at ? new Date(a.created_at) : new Date(), // a fila é criada na hora do aceite
+      }),
     },
   }
 }

@@ -198,7 +198,7 @@ function Avisos() {
   )
 }
 
-const VARIAVEIS = '{nome} {data} {total} {link} {motivo} — nas automáticas também {loja} {pagamento} {endereco} {bairro} {itens}'
+const VARIAVEIS = '{nome} {data} {total} {link} {motivo} — nas automáticas também {loja} {pedido} {resumo} {pagamento} {endereco} {bairro} {itens}'
 const GRUPOS: [string, (chave: string) => boolean][] = [
   ['Enviadas por você', (k) => !k.startsWith('auto_')],
   ['Automáticas do WhatsApp', (k) => k.startsWith('auto_')],
