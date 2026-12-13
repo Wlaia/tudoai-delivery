@@ -35,7 +35,7 @@ npm run build     # checagem de tipos + build de produção em dist/
 ## Criar o Supabase (uma vez) — crie um projeto NOVO para o TudoAi
 
 1. Crie um projeto em https://supabase.com (o plano gratuito basta).
-2. No **SQL Editor**, rode **na ordem numérica** todas as migrations de `supabase/migrations/` (`0001_schema` → `0023_motoboy`).
+2. No **SQL Editor**, rode **na ordem numérica** todas as migrations de `supabase/migrations/` (`0001_schema` → `0024_descontos`).
 3. Rode `supabase/seed.sql` (itens “exemplo”, pacotes, bairros, modelos de mensagem).
 4. Em **Authentication → Users**, crie o usuário da loja (e-mail e senha). Depois, no SQL Editor:
 
@@ -59,6 +59,10 @@ Cada loja tem catálogo, pedidos, configurações e avisos próprios, em `/l/<sl
 
 Para cadastrar uma loja: crie o usuário do dono em **Authentication → Users**, edite o bloco de configuração de `supabase/novo_cliente.sql` e rode o arquivo no SQL Editor.
 
+## Descontos
+
+Ligue em **Mais → Configurações → Usar descontos**. Cupons ficam em **Mais → Cupons**; a promoção é definida no cadastro de cada item. O cupom desconta só os itens. Pedido mínimo e entrega grátis contam o valor antes do cupom. Quem calcula o preço é o banco (`0024_descontos.sql`).
+
 ## Motoboys
 
 Ligue em **Mais → Configurações → Usar motoboys**. Cadastre em **Mais → Motoboys**. Ao tocar em "Saiu para entrega", escolha quem leva: a taxa do bairro entra na conta dele, mesmo quando o cliente ganhou entrega grátis. "Marcar como pago" baixa as entregas mostradas. Pedidos de retirada, cancelados e recusados não entram.
@@ -80,7 +84,7 @@ insert into push_config values ('function_url', 'https://SEU-PROJETO.supabase.co
 
 ### Atualizando um projeto que já está no ar
 
-Siga esta ordem para os avisos por loja: 1) rode `0019_avisos_por_loja.sql`, `0020_limite_pin.sql`, `0021_pin_forte_e_sessao.sql`, `0022_horario_de_funcionamento.sql` e `0023_motoboy.sql`, nessa ordem; 2) publique de novo a função `notify-booking`; 3) publique o site. Entre o passo 1 e o 2 a função antiga ainda avisa os aparelhos de todas as lojas, então faça os dois em seguida. Publique o site logo em seguida: até lá, o site antigo não entende a resposta de PIN errado. Quem estava com a conta conectada precisa entrar de novo.
+Siga esta ordem para os avisos por loja: 1) rode `0019_avisos_por_loja.sql`, `0020_limite_pin.sql`, `0021_pin_forte_e_sessao.sql`, `0022_horario_de_funcionamento.sql`, `0023_motoboy.sql` e `0024_descontos.sql`, nessa ordem; 2) publique de novo a função `notify-booking`; 3) publique o site. Entre o passo 1 e o 2 a função antiga ainda avisa os aparelhos de todas as lojas, então faça os dois em seguida. Publique o site logo em seguida: até lá, o site antigo não entende a resposta de PIN errado. Quem estava com a conta conectada precisa entrar de novo.
 
 ## WhatsApp automático
 

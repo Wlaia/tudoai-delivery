@@ -73,6 +73,7 @@ export function montarLinhasCupom(b: AdminBooking, empresa = 'TudoAi Delivery'):
 
   linhas.push(linhaSep('-'))
   linhas.push(par('Itens', preco(b.items_total)))
+  if (b.discount) linhas.push(par(`Cupom ${b.coupon_code ?? ''}`, `-${preco(b.discount)}`))
   linhas.push(par('Entrega', b.delivery_fee > 0 ? preco(b.delivery_fee) : 'Gratis'))
   linhas.push(...quebrar(`Pgto: ${formatPagamento(b.payment_method, b.change_for)}`))
   linhas.push(linhaSep('='))
@@ -173,7 +174,9 @@ export function imprimirCupom58mm(b: AdminBooking, empresa = 'TudoAi Delivery'):
   r2.append(el('span', '', 'Entrega'), el('span', 'cp-val', b.delivery_fee > 0 ? brl(b.delivery_fee) : 'Grátis'))
   const r3 = el('div', 'cp-row cp-total')
   r3.append(el('span', '', 'TOTAL'), el('span', 'cp-val', brl(b.total)))
-  tot.append(r1, r2, el('div', 'cp-pgto', `Pagamento: ${formatPagamento(b.payment_method, b.change_for)}`), r3)
+  const cupom = el('div', 'cp-row')
+  cupom.append(el('span', '', `Cupom ${b.coupon_code ?? ''}`), el('span', 'cp-val', `-${brl(b.discount ?? 0)}`))
+  tot.append(r1, ...(b.discount ? [cupom] : []), r2, el('div', 'cp-pgto', `Pagamento: ${formatPagamento(b.payment_method, b.change_for)}`), r3)
   root.appendChild(tot)
 
   window.print()

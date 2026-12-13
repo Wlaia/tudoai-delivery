@@ -14,6 +14,7 @@ import type { Catalog, PaymentMethod } from '@/types'
 import { useCustomer } from '@/features/customer/CustomerContext'
 import { useStore } from '@/features/store/StoreContext'
 import { useCart } from './CartContext'
+import { CampoCupom, type Cupom } from './CampoCupom'
 
 function Erro({ id, msg }: { id: string; msg?: string }) {
   return msg ? <p id={id} role="alert" className="mt-1 text-sm font-bold text-coral" style={{ color: '#B3261E' }}>{msg}</p> : null
@@ -60,6 +61,7 @@ function Pedido({ c }: { c: Catalog }) {
   const [erros, setErros] = useState<Record<string, string>>({})
   const [envio, setEnvio] = useState<{ status: 'idle' | 'enviando'; erro?: string }>({ status: 'idle' })
   const [disp, setDisp] = useState<Record<string, number> | null>(null)
+  const [cupom, setCupom] = useState<Cupom | null>(null)
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }))
 
   useEffect(() => {
@@ -116,6 +118,9 @@ function Pedido({ c }: { c: Catalog }) {
   const faltam = useMemo(() => (disp ? unavailableItems(itemNeeds(lines, c.packages), disp) : []), [disp, lines, c.packages])
   const linhaIndisp = (l: (typeof linhas)[number]) => Object.keys(itemNeeds([l], c.packages)).some((id) => faltam.includes(id))
   const trocoNum = Number(f.changeFor.replace(',', '.')) || 0
+  // o cupom desconta só os itens; a entrega grátis continua contando o valor antes dele
+  const desconto = cupom ? Math.min(cupom.desconto, t.items) : 0
+  const total = Math.round((t.total - desconto) * 100) / 100
 
   const enviar = async (e: FormEvent) => {
     e.preventDefault()
@@ -128,8 +133,8 @@ function Pedido({ c }: { c: Catalog }) {
       if (!f.numero.trim()) er.numero = 'Informe o número.'
       if (!f.zoneId) er.bairro = 'Escolha o bairro.'
     }
-    if (f.paymentMethod === 'dinheiro' && f.changeFor.trim() !== '' && trocoNum < t.total) {
-      er.troco = `O valor para troco deve ser maior ou igual a ${brl(t.total)}.`
+    if (f.paymentMethod === 'dinheiro' && f.changeFor.trim() !== '' && trocoNum < total) {
+      er.troco = `O valor para troco deve ser maior ou igual a ${brl(total)}.`
     }
     const pinRuim = !session && salvarCadastro ? problemaPin(novoPin, f.whatsapp) : null
     if (pinRuim) er.pin = pinRuim
@@ -171,6 +176,7 @@ function Pedido({ c }: { c: Catalog }) {
         storeId: store?.id,
         pin: !session && salvarCadastro ? novoPin : undefined,
         session: session?.token,
+        coupon: cupom?.codigo,
         savePin: !session && salvarCadastro,
         rawAddress: f.modo === 'entrega' ? f.address.trim() : undefined,
         rawNumero: f.modo === 'entrega' ? f.numero.trim() : undefined,
@@ -362,11 +368,14 @@ function Pedido({ c }: { c: Catalog }) {
         )}
         <input type="text" name="website" value={f.website} onChange={set('website')} tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
 
+        {c.settings.descontos_ativo === 'on' && store && <CampoCupom storeId={store.id} itens={t.items} cupom={cupom} onMudar={setCupom} />}
+
         <dl className="space-y-1 rounded-2xl bg-macio p-4">
           <div className="flex justify-between"><dt>Itens</dt><dd>{brl(t.items)}</dd></div>
+          {desconto > 0 && <div className="flex justify-between font-bold text-verde"><dt>Desconto ({cupom?.codigo})</dt><dd>− {brl(desconto)}</dd></div>}
           <div className="flex justify-between"><dt>Taxa de entrega</dt><dd>{f.modo === 'retirada' ? 'Sem taxa' : t.fee ? brl(t.fee) : 'Grátis'}</dd></div>
           <div className="flex justify-between"><dt>Pagamento</dt><dd className="font-bold">{pagResumo}</dd></div>
-          <div className="flex justify-between text-lg font-extrabold"><dt>Total</dt><dd>{brl(t.total)}</dd></div>
+          <div className="flex justify-between text-lg font-extrabold"><dt>Total</dt><dd>{brl(total)}</dd></div>
         </dl>
 
         {!minimoOk && <p role="alert" className="font-bold" style={{ color: '#B3261E' }}>Pedido mínimo de R$ 20 — faltam {brl(faltaMinimo / 100)}.</p>}
@@ -378,7 +387,7 @@ function Pedido({ c }: { c: Catalog }) {
         {envio.erro && (
           <div role="alert" className="mt-3 rounded-2xl bg-[#F8D7DA] p-4">
             <p className="font-bold text-[#58151C]">Não foi possível enviar: {envio.erro}.</p>
-            <a className="btn-verde mt-3" target="_blank" rel="noreferrer" href={waLink(c.settings.whatsapp ?? '5524992777262', `Olá! Quero fazer um pedido. Itens: ${linhas.map((l) => `${l.qty}x ${comEscolhas(l)}`).join(', ')}. Pagamento: ${pagResumo}. Total: ${brl(t.total)}.`)}>Pedir pelo WhatsApp</a>
+            <a className="btn-verde mt-3" target="_blank" rel="noreferrer" href={waLink(c.settings.whatsapp ?? '5524992777262', `Olá! Quero fazer um pedido. Itens: ${linhas.map((l) => `${l.qty}x ${comEscolhas(l)}`).join(', ')}. Pagamento: ${pagResumo}.${desconto > 0 ? ` Cupom: ${cupom?.codigo}.` : ''} Total: ${brl(total)}.`)}>Pedir pelo WhatsApp</a>
           </div>
         )}
         <button type="submit" className="btn relative z-10 w-full" disabled={!aberta || envio.status === 'enviando'} onClick={(e) => enviar(e as unknown as FormEvent)}>{!aberta ? 'Loja fechada' : envio.status === 'enviando' ? 'Enviando…' : 'Enviar pedido'}</button>

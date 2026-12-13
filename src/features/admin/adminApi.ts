@@ -7,6 +7,7 @@ export interface AdminBooking {
   items_total: number; delivery_fee: number; total: number; deposit_amount: number; deposit_paid: boolean; balance_paid?: boolean
   payment_method?: PaymentMethod; change_for?: number | null
   zone_id?: string | null; courier_id?: string | null; courier_fee?: number | null; courier_paid_at?: string | null
+  discount?: number; coupon_id?: string | null; coupon_code?: string | null
   created_at: string
   customers: { name: string; whatsapp: string }
   booking_items: { name: string; qty: number; unit_price: number; item_id: string | null; package_id: string | null; details?: string }[]
@@ -20,7 +21,7 @@ const sid = () => { if (!activeStoreId) throw new Error('Loja não selecionada')
 const db = () => { if (!supabase) throw new Error('Supabase não configurado'); return supabase }
 const eqStore = <T>(q: T): T => (activeStoreId ? (q as unknown as { eq: (c: string, v: string) => T }).eq('store_id', activeStoreId) : q)
 const must = <T,>(r: { data: T | null; error: { message: string } | null }) => { if (r.error) throw new Error(r.error.message); return r.data as T }
-const num = (b: AdminBooking): AdminBooking => ({ ...b, items_total: Number(b.items_total), delivery_fee: Number(b.delivery_fee), total: Number(b.total), deposit_amount: Number(b.deposit_amount), change_for: b.change_for != null ? Number(b.change_for) : null, courier_fee: b.courier_fee != null ? Number(b.courier_fee) : null })
+const num = (b: AdminBooking): AdminBooking => ({ ...b, items_total: Number(b.items_total), delivery_fee: Number(b.delivery_fee), total: Number(b.total), deposit_amount: Number(b.deposit_amount), change_for: b.change_for != null ? Number(b.change_for) : null, courier_fee: b.courier_fee != null ? Number(b.courier_fee) : null, discount: Number(b.discount ?? 0) })
 const SEL = '*, customers(name, whatsapp), booking_items(name, qty, unit_price, item_id, package_id, details), booking_events(to_status, note, created_at)'
 
 export const listBookings = async (): Promise<AdminBooking[]> =>
@@ -39,6 +40,7 @@ const ERROS_MOTOBOY: Record<string, string> = {
 }
 export const adminFriendly = (e: unknown) => {
   const m = e instanceof Error ? e.message : String(e)
+  if (m.includes('coupons_store_id_code_key')) return 'Já existe um cupom com esse código.'
   const moto = Object.keys(ERROS_MOTOBOY).find((k) => m.includes(k))
   if (moto) return ERROS_MOTOBOY[moto]
   const ind = m.match(/indisponivel:(.+)/)
@@ -51,7 +53,8 @@ export const addBlocked = async (day: string, item_id: string | null, reason: st
 export const removeBlocked = async (id: string) => must(await db().from('blocked_dates').delete().eq('id', id).select('id'))
 
 export const listAllItems = async (): Promise<Item[]> =>
-  must(await eqStore(db().from('items').select('*')).order('sort_order')).map((i: Item) => ({ ...i, price: Number(i.price) }))
+  must(await eqStore(db().from('items').select('*')).order('sort_order')).map((i: Item) => ({ ...i, price: Number(i.price),
+    promo_price: i.promo_price == null ? null : Number(i.promo_price), promo_percent: i.promo_percent == null ? null : Number(i.promo_percent) }))
 export const saveItem = async (i: Partial<Item> & { id?: string }) => {
   const { id, ...rest } = i
   return id ? must(await db().from('items').update(rest).eq('id', id).select('id'))
@@ -85,7 +88,7 @@ export async function uploadPhoto(file: File): Promise<string> {
 export const listSettings = async (): Promise<Record<string, string>> =>
   Object.fromEntries(must(await eqStore(db().from('settings').select('key,value'))).map((s: { key: string; value: string }) => [s.key, s.value]))
 // o site do cliente precisa ler o horário: sem is_public a chave nova nasceria escondida
-const PUBLICAS = ['opens_at', 'closes_at']
+const PUBLICAS = ['opens_at', 'closes_at', 'descontos_ativo']
 export const saveSetting = async (key: string, value: string) => must(await db().from('settings').upsert({ store_id: sid(), key, value, ...(PUBLICAS.includes(key) ? { is_public: true } : {}) }).select('key'))
 export const listTemplates = async (): Promise<Record<string, string>> =>
   Object.fromEntries(must(await eqStore(db().from('message_templates').select('key,body'))).map((s: { key: string; body: string }) => [s.key, s.body]))
@@ -221,3 +224,17 @@ export const deleteCourier = async (id: string) => must(await db().from('courier
 /** Baixa só as entregas que estavam na tela: uma que chegou depois continua em aberto. */
 export const payCourier = async (bookingIds: string[]) =>
   must(await db().from('bookings').update({ courier_paid_at: new Date().toISOString() }).in('id', bookingIds).is('courier_paid_at', null).select('id'))
+
+export interface Coupon {
+  id: string; code: string; kind: 'percent' | 'valor'; value: number; min_order: number
+  valid_until: string | null; max_uses: number | null; once_per_customer: boolean; active: boolean
+}
+export const listCoupons = async (): Promise<Coupon[]> =>
+  must(await eqStore(db().from('coupons').select('*')).order('created_at', { ascending: false }))
+    .map((c: Coupon) => ({ ...c, value: Number(c.value), min_order: Number(c.min_order) }))
+export const saveCoupon = async (c: Partial<Coupon>) => {
+  const { id, ...rest } = c
+  return id ? must(await db().from('coupons').update(rest).eq('id', id).select('id'))
+            : must(await db().from('coupons').insert({ ...rest, store_id: sid() }).select('id'))
+}
+export const deleteCoupon = async (id: string) => must(await db().from('coupons').delete().eq('id', id).select('id'))

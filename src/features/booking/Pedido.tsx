@@ -134,6 +134,7 @@ Acompanhar: ${location.href}`
         <h2 className="text-xl font-extrabold">Resumo</h2>
         <p className="mt-1">{dateBR(b.event_date)} às {b.event_time.slice(0, 5)} · {b.address}</p>
         <ul className="mt-3 space-y-1">{b.items.map((i, n) => <li key={n} className="flex justify-between"><span>{i.qty}× {i.name}{i.details && <span className="block text-sm text-suave">{i.details}</span>}</span><span>{brl(i.unit_price * i.qty)}</span></li>)}</ul>
+        {!!b.discount && <p className="mt-2 flex justify-between font-bold text-verde"><span>Desconto ({b.coupon_code})</span><span>− {brl(b.discount)}</span></p>}
         <p className="mt-2 flex justify-between"><span>Taxa de entrega</span><span>{b.delivery_fee > 0 ? brl(b.delivery_fee) : 'Grátis'}</span></p>
         <p className="mt-1 flex justify-between"><span>Pagamento</span><span className="font-bold">{pagamentoTexto}{b.deposit_paid ? ' · Pago ✔' : ''}</span></p>
         <p className="mt-1 flex justify-between text-lg font-extrabold"><span>Total</span><span>{brl(b.total)}</span></p>
