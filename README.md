@@ -86,6 +86,30 @@ insert into push_config values ('function_url', 'https://SEU-PROJETO.supabase.co
 
 Siga esta ordem para os avisos por loja: 1) rode `0019_avisos_por_loja.sql`, `0020_limite_pin.sql`, `0021_pin_forte_e_sessao.sql`, `0022_horario_de_funcionamento.sql`, `0023_motoboy.sql` e `0024_descontos.sql`, nessa ordem; 2) publique de novo a função `notify-booking`; 3) publique o site. Entre o passo 1 e o 2 a função antiga ainda avisa os aparelhos de todas as lojas, então faça os dois em seguida. Publique o site logo em seguida: até lá, o site antigo não entende a resposta de PIN errado. Quem estava com a conta conectada precisa entrar de novo.
 
+## WhatsApp automático
+
+A loja conecta o próprio número em **Mais → Configurações → WhatsApp automático** (QR Code) e o sistema avisa o cliente a cada etapa do pedido, e o motoboy escolhido. Vem desligado. Usa a [Evolution API](https://doc.evolution-api.com), que não é oficial: o WhatsApp pode bloquear o número. Os textos se editam em **Modelos de mensagem** ("Automática: ...").
+
+Como funciona: o banco grava o aviso em `whatsapp_outbox` e chama a função `whatsapp-enviar`; um agendamento repete a chamada enquanto houver pendência. São até 5 tentativas, e o que passa de 2 horas sem sair é descartado. Limites contra abuso: 1 "pedido recebido" por telefone a cada 10 minutos e 200 mensagens por loja por dia.
+
+Para ligar em um projeto:
+
+1. Rode `0025_whatsapp.sql` (precisa das extensões `pg_net` e `pg_cron`).
+2. Segredos das funções: `EVOLUTION_API_URL`, `EVOLUTION_API_KEY`, `WHATSAPP_SECRET` (texto longo e aleatório) e `SITE_URL` (ex.: `https://tudoai.snappage.com.br`).
+3. Publique `whatsapp-enviar` e `whatsapp-conexao`, junto com a pasta `functions/_shared`. A `whatsapp-enviar` fica **sem** "Verify JWT" (se protege com `WHATSAPP_SECRET`); a `whatsapp-conexao` confere o login e o dono da loja por conta própria. No Supabase próprio (Docker), o "Verify JWT" vale para todas as funções (`FUNCTIONS_VERIFY_JWT`): deixe `false`.
+4. No SQL Editor:
+
+```sql
+insert into push_config values
+  ('whatsapp_url', 'https://SEU-PROJETO.supabase.co/functions/v1/whatsapp-enviar'),
+  ('whatsapp_secret', 'O-MESMO-WHATSAPP_SECRET')
+on conflict (key) do update set value = excluded.value;
+```
+
+5. Publique o site.
+
+Para ver o que não saiu: `select * from whatsapp_outbox where status <> 'enviada' order by created_at desc;`
+
 ## Publicar o site (Vercel, Netlify ou Coolify)
 
 1. Suba o repositório e conecte na Vercel/Netlify (ou use o `Dockerfile` + `nginx.conf` no Coolify). Comando de build: `npm run build`; pasta: `dist`.

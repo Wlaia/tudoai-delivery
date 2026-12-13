@@ -2,7 +2,7 @@
 
 Nada disto é necessário para vender hoje; entra conforme o uso mostrar a dor.
 
-1. **WhatsApp oficial (API):** enviar confirmações e lembretes sozinho, sem abrir a conversa.
+1. **WhatsApp oficial (API):** enviar confirmações e lembretes sozinho, sem abrir a conversa. *As confirmações já saem sozinhas pela Evolution API (não oficial, ver README); faltam os lembretes e a API oficial.*
 2. **Pix com confirmação automática:** cobrança dinâmica de um provedor (webhook) para marcar o sinal como pago sem conferência manual.
 3. **Assinatura digital do contrato** (aceite com data/hora e IP, ou assinatura certificada).
 4. **Vários usuários** (equipe/funcionárias) com permissões diferentes: só agenda, só financeiro etc.

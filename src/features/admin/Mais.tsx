@@ -11,6 +11,7 @@ import { listBookings, listSettings, listTemplates, saveSetting, saveTemplate, T
 import { useAuth } from './AuthContext'
 import { normalizarChavePix } from '@/lib/pix'
 import { Notificacoes } from './Notificacoes'
+import { WhatsAppConfig } from './WhatsAppConfig'
 import { Carregando, Falha, Titulo } from './ui'
 import { useAsync } from './useAsync'
 import { useConfig } from './useConfig'
@@ -118,6 +119,7 @@ export function Config() {
         ajuda="Ao sair para entrega, escolha quem leva e a taxa do bairro soma na conta dele." />
       <Liga chave="descontos_ativo" ligado={r.data.descontos_ativo === 'on'} titulo="Usar descontos" rota="/admin/cupons" atalho="Criar cupons"
         ajuda="Cupom na sacola e preço promocional nos itens (a promoção é definida no cadastro de cada item)." />
+      <WhatsAppConfig valores={r.data} />
       <Notificacoes valores={r.data} />
       <Modelos />
     </>
@@ -171,7 +173,7 @@ function Avisos() {
   )
 }
 
-const VARIAVEIS = '{nome} {data} {total} {link} {motivo}'
+const VARIAVEIS = '{nome} {data} {total} {link} {motivo} — nas automáticas também {loja} {pagamento} {endereco} {bairro} {itens}'
 function Modelos() {
   const r = useAsync(listTemplates)
   const [edit, setEdit] = useState<Record<string, string>>({})

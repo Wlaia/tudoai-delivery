@@ -23,7 +23,9 @@ export default {
         corpo: ['Archivo', 'system-ui', 'sans-serif'],
         estreita: ['Archivo Narrow', 'Archivo', 'system-ui', 'sans-serif'],
       },
-      borderRadius: { festa: '1.25rem' },
+      // cantos discretos (pedido do dono): valem para o app inteiro. `full` em 8px mantém
+      // redondos os pontos de até 16px e deixa botões e chips levemente arredondados.
+      borderRadius: { lg: '0.375rem', xl: '0.5rem', '2xl': '0.625rem', '3xl': '0.75rem', full: '0.5rem', festa: '0.625rem' },
     },
   },
   plugins: [],
