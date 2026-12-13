@@ -1,14 +1,15 @@
-import { useMemo, useState, type ComponentType, type FormEvent, type KeyboardEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type ComponentType, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, Banknote, Bike, CheckCircle2, CreditCard, Minus, Plus, Printer, Search, ShoppingBag, Store, Trash2, UserCheck, WalletCards } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Banknote, Bike, CheckCircle2, CreditCard, Minus, Plus, Printer, Search, ShoppingBag, Store, Trash2, UserCheck, WalletCards, X } from 'lucide-react'
 import { Foto } from '@/components/Foto'
 import { IconePix } from '@/components/IconePix'
+import { EscolhaOpcoes, temRegras } from '@/features/catalog/EscolhaOpcoes'
 import { useStore } from '@/features/store/StoreContext'
 import { brl, onlyDigits, todayISO } from '@/lib/format'
-import { parsePreco } from '@/lib/opcoes'
+import { chaveLinha, parsePreco, pedePessoas, validarSelecao } from '@/lib/opcoes'
 import { aplicarPromocao } from '@/lib/promocao'
 import { imprimirCupom58mm, rawbtHref } from '@/lib/printer'
-import type { BookingStatus, PaymentMethod } from '@/types'
+import type { BookingStatus, PaymentMethod, Item, Selection } from '@/types'
 import {
   adminFriendly,
   createPdvOrder,
@@ -31,6 +32,7 @@ interface PdvCartLine {
   name: string
   unit_price: number
   qty: number
+  details?: string
 }
 
 const PAGAMENTOS: [PaymentMethod, string, ComponentType<{ size?: number }>][] = [
@@ -64,6 +66,34 @@ const carregarDadosPdv = async () => {
   }
 }
 
+/** Linha da venda; guarda as escolhas para conferir de novo ao mudar a quantidade. */
+type Linha = PdvCartLine & { sel?: Selection }
+
+function JanelaOpcoes({ item, onAdd, onClose }: { item: Item; onAdd: (sel: Selection, qty: number, preco: number, detalhes: string) => void; onClose: () => void }) {
+  const caixa = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    if (!caixa.current?.open) caixa.current?.showModal()
+  }, [])
+  return (
+    <dialog
+      ref={caixa}
+      onCancel={onClose}
+      aria-labelledby="titulo-opcoes"
+      className="m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto rounded-t-2xl border border-linha bg-creme p-0 text-tinta shadow-xl backdrop:bg-black/60 sm:m-auto sm:max-w-lg sm:rounded-2xl"
+    >
+      <div className="sticky top-0 flex items-start justify-between gap-3 border-b border-linha bg-creme px-4 py-2">
+        <h2 id="titulo-opcoes" className="min-w-0 py-2 text-lg font-extrabold leading-snug">{item.name}</h2>
+        <button type="button" aria-label="Fechar" onClick={onClose} className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-suave">
+          <X size={22} />
+        </button>
+      </div>
+      <div className="px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] [&>div]:mt-4">
+        <EscolhaOpcoes item={item} onAdd={onAdd} />
+      </div>
+    </dialog>
+  )
+}
+
 export function Pdv() {
   const { href } = useStore()
   const { settings } = useConfig()
@@ -82,7 +112,8 @@ export function Pdv() {
 
   const [catFiltro, setCatFiltro] = useState<string>('todos')
   const [buscaItem, setBuscaItem] = useState('')
-  const [cart, setCart] = useState<PdvCartLine[]>([])
+  const [cart, setCart] = useState<Linha[]>([])
+  const [escolhendo, setEscolhendo] = useState<Item | null>(null)
   const [descontoTxt, setDescontoTxt] = useState('')
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('pix_maquininha')
   const [trocoTxt, setTrocoTxt] = useState('')
@@ -110,6 +141,13 @@ export function Pdv() {
   if (r.status === 'error') return <Falha onRetry={r.recarregar} />
 
   const { cats, items, packages, zones, customers } = r.data
+  // preço de hoje, com a mesma regra de promoção do site
+  const vitrine = items.map((i) => aplicarPromocao({
+    ...i,
+    price: Number(i.price),
+    promo_price: i.promo_price == null ? null : Number(i.promo_price),
+    promo_percent: i.promo_percent == null ? null : Number(i.promo_percent),
+  }, settings.descontos_ativo === 'on', todayISO()))
 
   const aplicarCliente = (c: ClienteAdmin) => {
     setSelectedCustomer(c)
@@ -146,19 +184,34 @@ export function Pdv() {
     }
   }
 
-  const addLine = (line: Omit<PdvCartLine, 'qty'>) => {
+  const addLine = (line: Omit<Linha, 'qty'>, qty = 1) => {
     setCart((prev) => {
       const idx = prev.findIndex((l) => l.key === line.key)
-      if (idx >= 0) return prev.map((l, i) => (i === idx ? { ...l, qty: l.qty + 1 } : l))
-      return [...prev, { ...line, qty: 1 }]
+      if (idx >= 0) return prev.map((l, i) => (i === idx ? { ...l, qty: l.qty + qty } : l))
+      return [...prev, { ...line, qty }]
     })
   }
 
+  // item com opções respeita o mínimo do cadastro: abaixo dele a linha sai da venda
   const setQty = (key: string, delta: number) => {
-    setCart((prev) => prev.map((l) => (l.key === key ? { ...l, qty: l.qty + delta } : l)).filter((l) => l.qty > 0))
+    setCart((prev) => prev.flatMap((l) => {
+      if (l.key !== key) return [l]
+      const qty = l.qty + delta
+      const item = l.sel && vitrine.find((i) => i.id === l.item_id)
+      if (qty <= 0 || (item && qty < (item.min_qty ?? 1))) return []
+      if (item && validarSelecao(item, l.sel!, qty)) return [l]
+      return [{ ...l, qty }]
+    }))
   }
 
   const qtyOf = (key: string) => cart.find((l) => l.key === key)?.qty ?? 0
+
+  const adicionarComOpcoes = (item: Item, sel: Selection, qty: number, preco: number, details: string) => {
+    // item por pessoas vai sempre com quantidade 1: cada escolha é uma linha
+    const key = chaveLinha('item', item.id, sel) + (pedePessoas(item.price_mode) ? `#${cart.length}-${Date.now()}` : '')
+    addLine({ key, item_id: item.id, package_id: null, name: item.name, unit_price: preco, details, sel }, qty)
+    setEscolhendo(null)
+  }
 
   const selectedZone = zones.find((z) => z.id === zoneId) ?? null
   const deliveryFee = mode === 'delivery' ? (selectedZone?.fee ?? 0) : 0
@@ -167,8 +220,7 @@ export function Pdv() {
   const total = Math.max(0, itemsTotal + deliveryFee - discount)
 
   const qItem = buscaItem.trim().toLowerCase()
-  const comDescontos = settings.descontos_ativo === 'on'
-  const itensFiltrados = items.filter((i) => {
+  const itensFiltrados = vitrine.filter((i) => {
     if (catFiltro === 'combos') return false
     if (catFiltro !== 'todos' && i.category_id !== catFiltro) return false
     if (!qItem) return true
@@ -263,6 +315,7 @@ export function Pdv() {
           name: l.name,
           qty: l.qty,
           unit_price: l.unit_price,
+          details: l.details,
         })),
       })
       setPedidoCriado(criado)
@@ -331,8 +384,7 @@ export function Pdv() {
     </div>
   )
 
-  const produto = (key: string, nome: string, foto: string | null | undefined, legenda: string, linha: Omit<PdvCartLine, 'qty'>) => {
-    const q = qtyOf(key)
+  const produto = (key: string, nome: string, foto: string | null | undefined, legenda: string, q: number, acao: ReactNode) => {
     return (
       <li key={key} className={`flex items-center gap-3 rounded-xl border bg-card p-2 ${q > 0 ? 'border-laranja' : 'border-linha'}`}>
         <Foto path={foto} alt="" className="h-14 w-14 shrink-0 rounded-lg" />
@@ -340,14 +392,16 @@ export function Pdv() {
           <p className="line-clamp-3 text-sm font-extrabold leading-snug">{nome}</p>
           <p className="mt-0.5 text-sm font-bold text-suave">{legenda}</p>
         </div>
-        {q === 0 ? (
-          <button type="button" aria-label={`Adicionar ${nome}`} onClick={() => addLine(linha)} className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-laranja text-white">
-            <Plus size={20} />
-          </button>
-        ) : passos(key, nome, q)}
+        {acao}
       </li>
     )
   }
+
+  const botaoMais = (nome: string, onClick: () => void) => (
+    <button type="button" aria-label={`Adicionar ${nome}`} onClick={onClick} className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-laranja text-white">
+      <Plus size={20} />
+    </button>
+  )
 
   return (
     <>
@@ -388,12 +442,21 @@ export function Pdv() {
             <ul className="space-y-2 lg:max-h-[560px] lg:overflow-y-auto lg:pr-1">
               {pacotesFiltrados.map((p) => {
                 const key = `pkg:${p.id}`
-                return produto(key, p.name, p.photo, `${brl(p.price)} · Combo`, { key, item_id: null, package_id: p.id, name: p.name, unit_price: p.price })
+                const q = qtyOf(key)
+                return produto(key, p.name, p.photo, `${brl(p.price)} · Combo`, q,
+                  q > 0 ? passos(key, p.name, q) : botaoMais(p.name, () => addLine({ key, item_id: null, package_id: p.id, name: p.name, unit_price: p.price })))
               })}
               {itensFiltrados.map((i) => {
                 const key = `item:${i.id}`
-                const preco = aplicarPromocao(i, comDescontos, todayISO()).price
-                return produto(key, i.name, i.photos[0], brl(preco), { key, item_id: i.id, package_id: null, name: i.name, unit_price: preco })
+                if (temRegras(i)) {
+                  // pode haver várias linhas do mesmo item, uma por combinação de escolhas
+                  const q = cart.filter((l) => l.item_id === i.id).reduce((s, l) => s + l.qty, 0)
+                  const legenda = `${i.price_from ? 'a partir de ' : ''}${brl(i.price)} · Opções${q > 0 ? ` · ${q} na venda` : ''}`
+                  return produto(key, i.name, i.photos[0], legenda, q, botaoMais(i.name, () => setEscolhendo(i)))
+                }
+                const q = qtyOf(key)
+                return produto(key, i.name, i.photos[0], brl(i.price), q,
+                  q > 0 ? passos(key, i.name, q) : botaoMais(i.name, () => addLine({ key, item_id: i.id, package_id: null, name: i.name, unit_price: i.price })))
               })}
               {pacotesFiltrados.length === 0 && itensFiltrados.length === 0 && (
                 <li className="p-4 text-center text-sm text-suave">Nenhum produto encontrado.</li>
@@ -581,7 +644,7 @@ export function Pdv() {
                 {cart.map((l) => (
                   <li key={l.key} className="py-2.5 text-sm">
                     <div className="flex items-start justify-between gap-2">
-                      <p className="min-w-0 font-bold">{l.name}<span className="block text-xs font-normal text-suave">{brl(l.unit_price)} cada</span></p>
+                      <p className="min-w-0 font-bold">{l.name}{l.details && <span className="block text-xs font-normal">{l.details}</span>}<span className="block text-xs font-normal text-suave">{brl(l.unit_price)} cada</span></p>
                       <span className="shrink-0 font-extrabold">{brl(l.unit_price * l.qty)}</span>
                     </div>
                     <div className="mt-1 flex items-center justify-between">
@@ -700,6 +763,10 @@ export function Pdv() {
           </div>
         </div>
       </form>
+
+      {escolhendo && (
+        <JanelaOpcoes item={escolhendo} onClose={() => setEscolhendo(null)} onAdd={(sel, qty, preco, detalhes) => adicionarComOpcoes(escolhendo, sel, qty, preco, detalhes)} />
+      )}
     </>
   )
 }
