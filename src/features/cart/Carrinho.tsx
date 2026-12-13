@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type ComponentType, type FormEvent } from 'react'
+import { Banknote, CreditCard, WalletCards } from 'lucide-react'
+import { IconePix } from '@/components/IconePix'
 import { Link, useNavigate } from 'react-router-dom'
 import { ComCatalogo, Vazio } from '@/components/Estados'
 import { guardarPedido } from '@/lib/meusPedidos'
@@ -25,11 +27,11 @@ const horaAgora = () => {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }
 
-const PAGAMENTOS: { id: PaymentMethod; label: string; desc: string }[] = [
-  { id: 'pix_maquininha', label: 'Pix na maquininha', desc: 'Pague por QR na entrega' },
-  { id: 'credito', label: 'Crédito', desc: 'Maquininha na entrega' },
-  { id: 'debito', label: 'Débito', desc: 'Maquininha na entrega' },
-  { id: 'dinheiro', label: 'Dinheiro', desc: 'Com opção de troco' },
+const PAGAMENTOS: { id: PaymentMethod; label: string; desc: string; Icone: ComponentType<{ size?: number }> }[] = [
+  { id: 'pix_maquininha', label: 'Pix na maquininha', desc: 'Pague por QR na entrega', Icone: IconePix },
+  { id: 'credito', label: 'Crédito', desc: 'Maquininha na entrega', Icone: CreditCard },
+  { id: 'debito', label: 'Débito', desc: 'Maquininha na entrega', Icone: WalletCards },
+  { id: 'dinheiro', label: 'Dinheiro', desc: 'Com opção de troco', Icone: Banknote },
 ]
 
 function Pedido({ c }: { c: Catalog }) {
@@ -311,7 +313,7 @@ function Pedido({ c }: { c: Catalog }) {
 
         <div>
           <span className="mb-1.5 block font-bold">Forma de pagamento</span>
-          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Forma de pagamento">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Forma de pagamento">
             {PAGAMENTOS.map((p) => {
               const ativo = f.paymentMethod === p.id
               return (
@@ -321,10 +323,17 @@ function Pedido({ c }: { c: Catalog }) {
                   role="radio"
                   aria-checked={ativo}
                   onClick={() => setF((s) => ({ ...s, paymentMethod: p.id }))}
-                  className={`rounded-2xl border p-3 text-left transition ${ativo ? 'border-laranja bg-laranja/10 ring-1 ring-laranja' : 'border-linha bg-card hover:border-laranja/60'}`}
+                  className={`flex min-h-[64px] items-center gap-3 rounded-2xl border p-2.5 text-left transition ${ativo ? 'border-laranja bg-laranja/10 ring-1 ring-laranja' : 'border-linha bg-card hover:border-laranja/60'}`}
                 >
-                  <span className="block text-sm font-extrabold text-tinta">{p.label}</span>
-                  <span className="block text-xs text-suave">{p.desc}</span>
+                  <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${ativo ? 'bg-laranja text-white' : 'bg-creme text-tinta'}`}>
+                    <p.Icone size={22} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-extrabold text-tinta">{p.label}</span>
+                    <span className="block text-xs text-suave">{p.desc}</span>
+                  </span>
+                  {/* marca de escolhido: não depende só da cor */}
+                  <span className={`h-5 w-5 shrink-0 rounded-[50%] border-2 ${ativo ? 'border-[6px] border-laranja bg-white' : 'border-linha'}`} aria-hidden="true" />
                 </button>
               )
             })}
