@@ -90,6 +90,15 @@ export const saveSetting = async (key: string, value: string) => must(await db()
 export const listTemplates = async (): Promise<Record<string, string>> =>
   Object.fromEntries(must(await eqStore(db().from('message_templates').select('key,body'))).map((s: { key: string; body: string }) => [s.key, s.body]))
 
+export interface FalhaWhats { id: string; kind: string; phone: string; last_error: string; created_at: string }
+export const listFalhasWhats = async (): Promise<FalhaWhats[]> =>
+  must(await eqStore(db().from('whatsapp_outbox').select('id, kind, phone, last_error, created_at')).eq('status', 'erro').order('created_at', { ascending: false }).limit(10))
+export const whatsappConexao = async (acao: 'status' | 'conectar' | 'desconectar') => {
+  const r = await db().functions.invoke<{ estado: 'conectado' | 'desconectado'; qrcode?: string }>('whatsapp-conexao', { body: { store_id: sid(), acao } })
+  if (r.error || !r.data) throw new Error(r.error?.message ?? 'sem resposta')
+  return r.data
+}
+
 export const countPending = async (): Promise<number> => {
   const r = await eqStore(db().from('bookings').select('id', { count: 'exact', head: true })).eq('status', 'pendente')
   if (r.error) throw new Error(r.error.message)
