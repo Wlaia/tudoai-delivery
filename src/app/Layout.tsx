@@ -66,7 +66,7 @@ export function Layout() {
   const abertoAgora = lojaAberta(horas?.opens_at, horas?.closes_at, agora)
   const rotulo = rotuloHorario(horas?.opens_at, horas?.closes_at)
   const subtotal = lines.reduce((soma, linha) => soma + linha.price * linha.qty, 0)
-  const mostrarSacola = count > 0 && pathname !== '/carrinho' && !pathname.startsWith('/pedido/') && !pathname.startsWith('/admin')
+  const mostrarSacola = count > 0 && !pathname.endsWith('/carrinho') && !pathname.includes('/pedido/') && !pathname.includes('/admin')
   const alternarTema = () => {
     const proximo = !escuro
     setEscuro(proximo)
