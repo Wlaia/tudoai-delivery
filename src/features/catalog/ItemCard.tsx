@@ -51,7 +51,7 @@ export const ItemCard = ({ item, i = 0 }: { item: Item; i?: number }) => {
               {item.price_mode === 'por_pessoa' && <span className="text-xs font-semibold text-suave"> /pessoa</span>}
             </p>
             {temRegras ? (
-              <Link to={href(`/item/${item.id}`)} className="btn min-h-[36px] shrink-0 px-3.5 text-xs sm:min-h-[40px] sm:px-4 sm:text-sm">
+              <Link to={href(`/item/${item.id}`)} className="btn min-h-[40px] shrink-0 px-3.5 sm:px-4">
                 Opções
               </Link>
             ) : qtd > 0 ? (
@@ -61,7 +61,7 @@ export const ItemCard = ({ item, i = 0 }: { item: Item; i?: number }) => {
                 <button type="button" aria-label="Aumentar quantidade" onClick={() => setQty(chave, qtd + 1)}>+</button>
               </div>
             ) : (
-              <button type="button" className="btn min-h-[36px] shrink-0 px-3.5 text-xs sm:min-h-[40px] sm:px-4 sm:text-sm" onClick={adicionar}>
+              <button type="button" className="btn min-h-[40px] shrink-0 px-3.5 sm:px-4" onClick={adicionar}>
                 Adicionar
               </button>
             )}
