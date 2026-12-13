@@ -91,12 +91,11 @@ export function Pedido() {
       : b.status === 'confirmado'
         ? { t: 'Saiu para entrega', d: `Seu pedido está a caminho! Pagamento na entrega: ${pagamentoTexto}.` }
         : TEXTO[b.status]
-  const msg = `Olá! Acabei de fazer uma pedido para ${dateBR(b.event_date)} às ${b.event_time.slice(0, 5)}.\n` +
-    b.items.map((i) => `• ${i.qty}x ${comEscolhas(i)}`).join('\n') + `\nTotal estimado: ${brl(b.total)}\nAcompanhar: ${location.href}`
-  const msgComprovante = `Olá! Segue o comprovante do ${integral ? 'pagamento' : 'sinal'} do meu pedido para ${dateBR(b.event_date)} (${b.customer_name}).
-Acompanhar: ${location.href}`
-  const msgContato = `Olá! Sobre o meu pedido para ${dateBR(b.event_date)} (${b.customer_name}).
-Acompanhar: ${location.href}`
+  const numero = token.slice(0, 6).toUpperCase() // o mesmo do painel
+  const msg = `Olá! Acabei de fazer o pedido nº ${numero} para ${dateBR(b.event_date)} às ${b.event_time.slice(0, 5)}.\n` +
+    b.items.map((i) => `• ${i.qty}x ${comEscolhas(i)}`).join('\n') + `\nTotal estimado: ${brl(b.total)}`
+  const msgComprovante = `Olá! Segue o comprovante do ${integral ? 'pagamento' : 'sinal'} do meu pedido nº ${numero} (${b.customer_name}).`
+  const msgContato = `Olá! Sobre o meu pedido nº ${numero} (${b.customer_name}).`
   const etapa = ETAPAS.indexOf(b.status)
 
   return (
