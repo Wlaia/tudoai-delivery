@@ -128,6 +128,9 @@ export const conteudoPacotes = async (ids: string[]): Promise<Record<string, { n
 
 export const TITULOS_MODELO: Record<string, string> = {
   confirmacao: 'Confirmação do pedido', pedido_sinal: 'Em produção', pedido_total: 'Saiu para entrega', saldo: 'Cobrança na entrega', recusa: 'Cancelamento / Recusa', lembrete: 'Aviso ao cliente', agradecimento: 'Pós-entrega (agradecimento)',
+  auto_pedido_recebido: 'Automática: pedido recebido', auto_em_preparo: 'Automática: em preparo', auto_saiu_entrega: 'Automática: saiu para entrega',
+  auto_pronto_retirada: 'Automática: pronto para retirada', auto_entregue: 'Automática: entregue', auto_recusado: 'Automática: recusado',
+  auto_cancelado: 'Automática: cancelado', auto_motoboy: 'Automática: entrega para o motoboy',
 }
 export const saveTemplate = async (key: string, body: string) =>
   must(await db().from('message_templates').upsert({ store_id: sid(), key, title: TITULOS_MODELO[key] ?? key, body }).select('key'))

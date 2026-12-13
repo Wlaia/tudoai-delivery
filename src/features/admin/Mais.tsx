@@ -166,7 +166,7 @@ function Avisos() {
   )
 }
 
-const VARIAVEIS = '{nome} {data} {total} {link} {motivo}'
+const VARIAVEIS = '{nome} {data} {total} {link} {motivo} — nas automáticas também {loja} {pagamento} {endereco} {bairro} {itens}'
 function Modelos() {
   const r = useAsync(listTemplates)
   const [edit, setEdit] = useState<Record<string, string>>({})
