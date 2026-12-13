@@ -1,6 +1,6 @@
 import { onlyDigits, todayISO } from '@/lib/format'
 import { supabase } from '@/lib/supabase'
-import type { BookingStatus, Item, PaymentMethod, Pkg } from '@/types'
+import type { BookingStatus, Item, PaymentMethod, Pkg, PrintSector } from '@/types'
 
 export interface AdminBooking {
   id: string; token: string; event_date: string; event_time: string; address: string; guests: number | null
@@ -11,7 +11,7 @@ export interface AdminBooking {
   discount?: number; coupon_id?: string | null; coupon_code?: string | null
   created_at: string
   customers: { name: string; whatsapp: string }
-  booking_items: { name: string; qty: number; unit_price: number; item_id: string | null; package_id: string | null; details?: string }[]
+  booking_items: { name: string; qty: number; unit_price: number; item_id: string | null; package_id: string | null; details?: string; sector_name?: string }[]
   booking_events?: { to_status: BookingStatus; note: string; created_at: string }[]
 }
 export interface Blocked { id: string; day: string; item_id: string | null; reason: string }
@@ -23,7 +23,7 @@ const db = () => { if (!supabase) throw new Error('Supabase não configurado'); 
 const eqStore = <T>(q: T): T => (activeStoreId ? (q as unknown as { eq: (c: string, v: string) => T }).eq('store_id', activeStoreId) : q)
 const must = <T,>(r: { data: T | null; error: { message: string } | null }) => { if (r.error) throw new Error(r.error.message); return r.data as T }
 const num = (b: AdminBooking): AdminBooking => ({ ...b, items_total: Number(b.items_total), delivery_fee: Number(b.delivery_fee), total: Number(b.total), deposit_amount: Number(b.deposit_amount), change_for: b.change_for != null ? Number(b.change_for) : null, courier_fee: b.courier_fee != null ? Number(b.courier_fee) : null, discount: Number(b.discount ?? 0) })
-const SEL = '*, customers(name, whatsapp), booking_items(name, qty, unit_price, item_id, package_id, details), booking_events(to_status, note, created_at)'
+const SEL = '*, customers(name, whatsapp), booking_items(name, qty, unit_price, item_id, package_id, details, sector_name), booking_events(to_status, note, created_at)'
 
 export const listBookings = async (): Promise<AdminBooking[]> =>
   must(await eqStore(db().from('bookings').select(SEL)).order('event_date')).map(num)
@@ -239,6 +239,19 @@ export const saveCoupon = async (c: Partial<Coupon>) => {
             : must(await db().from('coupons').insert({ ...rest, store_id: sid() }).select('id'))
 }
 export const deleteCoupon = async (id: string) => must(await db().from('coupons').delete().eq('id', id).select('id'))
+
+export const listPrintSectors = async (): Promise<PrintSector[]> =>
+  must(await eqStore(db().from('print_sectors').select('id,name,sort_order,print_prices,active')).order('sort_order').order('name'))
+
+export const savePrintSector = async (s: Partial<PrintSector> & { id?: string }) => {
+  const { id, ...rest } = s
+  return id
+    ? must(await db().from('print_sectors').update(rest).eq('id', id).select('id'))
+    : must(await db().from('print_sectors').insert({ ...rest, store_id: sid() }).select('id'))
+}
+
+export const deletePrintSector = async (id: string) =>
+  must(await db().from('print_sectors').delete().eq('id', id).select('id'))
 
 export interface PdvOrderInput {
   customerId?: string

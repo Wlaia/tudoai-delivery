@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Bell, Bike, DollarSign, Image, LogOut, MessageSquare, Package, Settings, ShoppingBag, Tag, Ticket, Users } from 'lucide-react'
+import { Bell, Bike, DollarSign, Image, LogOut, MessageSquare, Package, Printer, Settings, ShoppingBag, Tag, Ticket, Users } from 'lucide-react'
 import { useStore } from '@/features/store/StoreContext'
 import { MESES } from '@/lib/calendar'
 import { computeFinance } from '@/lib/finance'
@@ -24,6 +24,7 @@ export function Mais() {
         {settings.motoboy_ativo === 'on' && <li><Link className={link} to={href('/admin/motoboys')}><Bike size={20} className="text-laranja" /> Motoboys</Link></li>}
         {settings.descontos_ativo === 'on' && <li><Link className={link} to={href('/admin/cupons')}><Ticket size={20} className="text-laranja" /> Cupons</Link></li>}
         <li><Link className={link} to={href('/admin/taxas')}><Bike size={20} className="text-laranja" /> Taxas de entrega</Link></li>
+        <li><Link className={link} to={href('/admin/setores')}><Printer size={20} className="text-laranja" /> Setores de impressão</Link></li>
         <li><Link className={link} to={href('/admin/pacotes')}><Package size={20} className="text-laranja" /> Combos e pacotes</Link></li>
         <li><Link className={link} to={href('/admin/categorias')}><Tag size={20} className="text-laranja" /> Categorias</Link></li>
         <li><Link className={link} to={href('/admin/lembretes')}><Bell size={20} className="text-laranja" /> Lembretes de hoje</Link></li>

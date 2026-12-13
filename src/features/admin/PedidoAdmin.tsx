@@ -3,7 +3,8 @@ import { Link, useParams } from 'react-router-dom'
 import { Printer } from 'lucide-react'
 import { useStore } from '@/features/store/StoreContext'
 import { brl, dateBR, formatPagamento, onlyDigits, toWaNumber, waLink } from '@/lib/format'
-import { imprimirCupom58mm, rawbtHref } from '@/lib/printer'
+import { agruparItensPorSetor, imprimirCupom58mm, rawbtHref } from '@/lib/printer'
+import type { PrintMode } from '@/types'
 import { adminFriendly, getBooking, patchBooking } from './adminApi'
 import { useConfig } from './useConfig'
 import { AcoesPedido } from './AcoesPedido'
@@ -60,12 +61,39 @@ export function PedidoAdmin() {
 
       <section className="mt-6 space-y-2 rounded-2xl border border-linha bg-card p-4">
         <h2 className="text-lg font-extrabold">Impressão térmica (58mm)</h2>
-        <button type="button" className="btn w-full gap-2" onClick={() => imprimirCupom58mm(b, settings.company_name || 'TudoAi Delivery')}>
-          <Printer size={18} /> Imprimir cupom (58mm)
-        </button>
-        <a className="btn-contorno w-full gap-2" href={rawbtHref(b, settings.company_name || 'TudoAi Delivery')}>
-          <Printer size={18} /> Imprimir direto no Android (RawBT)
-        </a>
+        {(() => {
+          const mode = (settings.print_mode as PrintMode) || 'unico'
+          const grupos = agruparItensPorSetor(b)
+          const empresa = settings.company_name || 'TudoAi Delivery'
+          const temSetores = grupos.length > 0 && mode !== 'unico'
+          return (
+            <>
+              <button type="button" className="btn w-full gap-2" onClick={() => imprimirCupom58mm(b, empresa, { mode })}>
+                <Printer size={18} /> {temSetores ? 'Imprimir tudo (Caixa + Setores)' : 'Imprimir cupom (58mm)'}
+              </button>
+              <a className="btn-contorno w-full gap-2" href={rawbtHref(b, empresa, { mode })}>
+                <Printer size={18} /> Imprimir direto no Android (RawBT)
+              </a>
+              {grupos.length > 0 && (
+                <div className="pt-2">
+                  <p className="mb-1.5 text-xs font-bold text-suave">Imprimir comanda por setor:</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {grupos.map((g) => (
+                      <button
+                        key={g.sector}
+                        type="button"
+                        onClick={() => imprimirCupom58mm(b, empresa, { sector: g.sector })}
+                        className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-linha bg-creme px-3 text-xs font-bold"
+                      >
+                        <Printer size={13} /> {g.sector} ({g.items.length})
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
+          )
+        })()}
       </section>
 
       <section className="mt-6 rounded-2xl border border-linha bg-card p-4">

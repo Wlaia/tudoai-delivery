@@ -8,8 +8,8 @@ import { useStore } from '@/features/store/StoreContext'
 import { brl, onlyDigits, todayISO } from '@/lib/format'
 import { chaveLinha, parsePreco, pedePessoas, validarSelecao } from '@/lib/opcoes'
 import { aplicarPromocao } from '@/lib/promocao'
-import { imprimirCupom58mm, rawbtHref } from '@/lib/printer'
-import type { BookingStatus, PaymentMethod, Item, Selection } from '@/types'
+import { agruparItensPorSetor, imprimirCupom58mm, rawbtHref } from '@/lib/printer'
+import type { BookingStatus, PaymentMethod, Item, PrintMode, Selection } from '@/types'
 import {
   adminFriendly,
   createPdvOrder,
@@ -341,19 +341,43 @@ export function Pdv() {
         </div>
 
         <div className="space-y-2 rounded-2xl border border-linha bg-card p-4">
-          <button
-            type="button"
-            className="btn w-full gap-2"
-            onClick={() => imprimirCupom58mm(pedidoCriado, settings.company_name || 'TudoAi Delivery')}
-          >
-            <Printer size={18} /> Imprimir cupom (58mm)
-          </button>
-          <a
-            className="btn-contorno w-full gap-2"
-            href={rawbtHref(pedidoCriado, settings.company_name || 'TudoAi Delivery')}
-          >
-            <Printer size={18} /> Imprimir direto no Android (RawBT)
-          </a>
+          {(() => {
+            const mode = (settings.print_mode as PrintMode) || 'unico'
+            const grupos = agruparItensPorSetor(pedidoCriado)
+            const empresa = settings.company_name || 'TudoAi Delivery'
+            const temSetores = grupos.length > 0 && mode !== 'unico'
+            return (
+              <>
+                <button
+                  type="button"
+                  className="btn w-full gap-2"
+                  onClick={() => imprimirCupom58mm(pedidoCriado, empresa, { mode })}
+                >
+                  <Printer size={18} /> {temSetores ? 'Imprimir tudo (Caixa + Setores)' : 'Imprimir cupom (58mm)'}
+                </button>
+                <a
+                  className="btn-contorno w-full gap-2"
+                  href={rawbtHref(pedidoCriado, empresa, { mode })}
+                >
+                  <Printer size={18} /> Imprimir direto no Android (RawBT)
+                </a>
+                {grupos.length > 0 && (
+                  <div className="flex flex-wrap justify-center gap-1.5 pt-1">
+                    {grupos.map((g) => (
+                      <button
+                        key={g.sector}
+                        type="button"
+                        onClick={() => imprimirCupom58mm(pedidoCriado, empresa, { sector: g.sector })}
+                        className="inline-flex min-h-[34px] items-center gap-1 rounded-full border border-linha bg-creme px-3 text-xs font-bold"
+                      >
+                        <Printer size={13} /> {g.sector}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </>
+            )
+          })()}
         </div>
 
         <div className="grid grid-cols-2 gap-2">

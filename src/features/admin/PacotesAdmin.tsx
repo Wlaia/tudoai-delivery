@@ -4,14 +4,14 @@ import { Foto } from '@/components/Foto'
 import { brl } from '@/lib/format'
 import { parsePreco } from '@/lib/opcoes'
 import { validarPacote } from '@/lib/pacote'
-import type { Item, Pkg } from '@/types'
-import { adminFriendly, deletePackage, listAllItems, listAllPackages, savePackage, setPackageActive, uploadPhoto } from './adminApi'
+import type { Item, Pkg, PrintSector } from '@/types'
+import { adminFriendly, deletePackage, listAllItems, listAllPackages, listPrintSectors, savePackage, setPackageActive, uploadPhoto } from './adminApi'
 import { Carregando, Falha, Titulo } from './ui'
 import { useAsync } from './useAsync'
 
 const VAZIO: Partial<Pkg> = { name: '', description: '', price: 0, photo: null, featured: false, items: [] }
 
-function Formulario({ inicial, itens, onFim }: { inicial: Partial<Pkg>; itens: Item[]; onFim: (salvou: boolean) => void }) {
+function Formulario({ inicial, itens, setores, onFim }: { inicial: Partial<Pkg>; itens: Item[]; setores: PrintSector[]; onFim: (salvou: boolean) => void }) {
   const [p, setP] = useState(inicial)
   const [precoTxt, setPrecoTxt] = useState(() => (inicial.price ? Number(inicial.price).toLocaleString('pt-BR', { minimumFractionDigits: 2 }) : ''))
   const [msg, setMsg] = useState('')
@@ -27,7 +27,7 @@ function Formulario({ inicial, itens, onFim }: { inicial: Partial<Pkg>; itens: I
     setOcupado(true); setMsg('')
     try {
       await savePackage({ id: p.id, name: p.name!.trim(), description: (p.description ?? '').trim(), price: parsePreco(precoTxt)!, photo: p.photo ?? null,
-        featured: !!p.featured, active: p.active !== false, sort_order: p.sort_order ?? 0, is_example: false }, escolhidos)
+        sector_id: p.sector_id ?? null, featured: !!p.featured, active: p.active !== false, sort_order: p.sort_order ?? 0, is_example: false }, escolhidos)
       onFim(true)
     } catch (err) { setMsg(adminFriendly(err)) } finally { setOcupado(false) }
   }
@@ -44,6 +44,13 @@ function Formulario({ inicial, itens, onFim }: { inicial: Partial<Pkg>; itens: I
       <div><label htmlFor="p-nome" className="block font-bold">Nome</label><input id="p-nome" className="campo" value={p.name ?? ''} onChange={(e) => set({ name: e.target.value })} /></div>
       <div><label htmlFor="p-desc" className="block font-bold">Descrição</label><textarea id="p-desc" rows={3} className="campo" value={p.description ?? ''} onChange={(e) => set({ description: e.target.value })} /></div>
       <div><label htmlFor="p-preco" className="block font-bold">Preço do pacote (R$)</label><input id="p-preco" inputMode="decimal" placeholder="0,00" className="campo" value={precoTxt} onChange={(e) => setPrecoTxt(e.target.value)} /></div>
+      {setores.length > 0 && (
+        <div><label htmlFor="p-setor" className="block font-bold">Setor de preparo / impressão</label>
+          <select id="p-setor" className="campo" value={p.sector_id ?? ''} onChange={(e) => set({ sector_id: e.target.value || null })}>
+            <option value="">Padrão / Caixa</option>
+            {setores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </select></div>
+      )}
 
       <div>
         <label htmlFor="p-item" className="block font-bold">Itens do pacote</label>
@@ -83,14 +90,14 @@ function Formulario({ inicial, itens, onFim }: { inicial: Partial<Pkg>; itens: I
 }
 
 export function PacotesAdmin() {
-  const r = useAsync(async () => ({ pacotes: await listAllPackages(), itens: await listAllItems() }))
+  const r = useAsync(async () => ({ pacotes: await listAllPackages(), itens: await listAllItems(), setores: await listPrintSectors().catch(() => []) }))
   const [edit, setEdit] = useState<Partial<Pkg> | null>(null)
   if (r.status === 'loading') return <><Titulo>Pacotes</Titulo><Carregando /></>
   if (r.status === 'error') return <Falha onRetry={r.recarregar} />
-  const { pacotes, itens } = r.data
+  const { pacotes, itens, setores } = r.data
 
   if (edit) return <><Titulo>{edit.id ? 'Editar pacote' : 'Novo pacote'}</Titulo>
-    <Formulario inicial={edit} itens={itens} onFim={(ok) => { setEdit(null); if (ok) r.recarregar() }} /></>
+    <Formulario inicial={edit} itens={itens} setores={setores} onFim={(ok) => { setEdit(null); if (ok) r.recarregar() }} /></>
 
   const alternar = async (p: Pkg) => { await setPackageActive(p.id, !p.active); r.recarregar() }
   const apagar = async (p: Pkg) => {

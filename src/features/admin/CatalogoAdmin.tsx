@@ -7,8 +7,8 @@ import { filtrarItens, type FiltroItens } from '@/lib/filtroItens'
 import { brl } from '@/lib/format'
 import { parsePreco, prepararRegras, validarRegras } from '@/lib/opcoes'
 import { lerPromocao } from '@/lib/promocao'
-import type { Item } from '@/types'
-import { adminFriendly, deleteItem, listAllItems, listCategories, saveItem, uploadPhoto } from './adminApi'
+import type { Item, PrintSector } from '@/types'
+import { adminFriendly, deleteItem, listAllItems, listCategories, listPrintSectors, saveItem, uploadPhoto } from './adminApi'
 import { RegrasItem } from './RegrasItem'
 import { useConfig } from './useConfig'
 import { Carregando, Falha, Titulo } from './ui'
@@ -16,7 +16,7 @@ import { useAsync } from './useAsync'
 
 const VAZIO: Partial<Item> = { name: '', short_description: '', description: '', includes: [], price: 0, price_from: false, stock: 1, photos: [] }
 
-function Formulario({ inicial, cats, onFim }: { inicial: Partial<Item>; cats: { id: string; name: string }[]; onFim: (salvou: boolean) => void }) {
+function Formulario({ inicial, cats, setores, onFim }: { inicial: Partial<Item>; cats: { id: string; name: string }[]; setores: PrintSector[]; onFim: (salvou: boolean) => void }) {
   const [i, setI] = useState<Partial<Item> & { includesTxt?: string }>({ ...inicial, category_id: inicial.category_id ?? cats[0]?.id, includesTxt: (inicial.includes ?? []).join('\n') })
   const [msg, setMsg] = useState('')
   // texto, para aceitar "4.900,00" (campo numérico devolvia vazio e gravava R$ 0,00)
@@ -64,6 +64,13 @@ function Formulario({ inicial, cats, onFim }: { inicial: Partial<Item>; cats: { 
       <div><label htmlFor="f-nome" className="block font-bold">Nome</label><input id="f-nome" className="campo" value={i.name ?? ''} onChange={(e) => set('name', e.target.value)} /></div>
       <div><label htmlFor="f-cat" className="block font-bold">Categoria</label>
         <select id="f-cat" className="campo" value={i.category_id} onChange={(e) => set('category_id', e.target.value)}>{cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
+      {setores.length > 0 && (
+        <div><label htmlFor="f-setor" className="block font-bold">Setor de preparo / impressão</label>
+          <select id="f-setor" className="campo" value={i.sector_id ?? ''} onChange={(e) => set('sector_id', e.target.value || null)}>
+            <option value="">Padrão / Caixa</option>
+            {setores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </select></div>
+      )}
       <div><label htmlFor="f-curta" className="block font-bold">Descrição curta</label><input id="f-curta" className="campo" value={i.short_description ?? ''} onChange={(e) => set('short_description', e.target.value)} /></div>
       <div><label htmlFor="f-desc" className="block font-bold">Descrição</label><textarea id="f-desc" rows={3} className="campo" value={i.description ?? ''} onChange={(e) => set('description', e.target.value)} /></div>
       <div><label htmlFor="f-inc" className="block font-bold">Acompanhamentos / embalagem (opcional, um por linha)</label><textarea id="f-inc" rows={3} className="campo" value={i.includesTxt} onChange={(e) => setI((s) => ({ ...s, includesTxt: e.target.value }))} /></div>
@@ -114,17 +121,17 @@ const SEM_FILTRO: FiltroItens = { busca: '', categoria: '', situacao: 'todos' }
 
 export function CatalogoAdmin() {
   const { href } = useStore()
-  const r = useAsync(async () => ({ itens: await listAllItems(), cats: await listCategories() }))
+  const r = useAsync(async () => ({ itens: await listAllItems(), cats: await listCategories(), setores: await listPrintSectors().catch(() => []) }))
   const [edit, setEdit] = useState<Partial<Item> | null>(null)
   const [filtro, setFiltro] = useState(SEM_FILTRO)
   const [vista, setVista] = useState<Vista>(vistaSalva)
   const trocar = (v: Vista) => { setVista(v); try { localStorage.setItem(CHAVE_VISTA, v) } catch { /* modo privado */ } }
   if (r.status === 'loading') return <><Titulo>Catálogo</Titulo><Carregando /></>
   if (r.status === 'error') return <Falha onRetry={r.recarregar} />
-  const { itens, cats } = r.data
+  const { itens, cats, setores } = r.data
 
   if (edit) return <><Titulo>{edit.id ? 'Editar item' : 'Novo item'}</Titulo>
-    <Formulario inicial={edit} cats={cats} onFim={(ok) => { setEdit(null); if (ok) r.recarregar() }} /></>
+    <Formulario inicial={edit} cats={cats} setores={setores} onFim={(ok) => { setEdit(null); if (ok) r.recarregar() }} /></>
 
   const alternar = async (i: Item) => { await saveItem({ id: i.id, active: !i.active }); r.recarregar() }
   const apagar = async (i: Item) => {

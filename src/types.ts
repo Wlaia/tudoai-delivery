@@ -14,11 +14,15 @@ export interface Item {
   includes: string[]; price: number; price_from: boolean; stock: number; photos: string[]; is_example: boolean
   active: boolean; sort_order: number; featured?: boolean; old_price?: number | null
   promo_price?: number | null; promo_percent?: number | null; promo_until?: string | null
+  sector_id?: string | null
 }
 export interface Pkg {
   id: string; name: string; description: string; price: number; photo: string | null
-  featured: boolean; is_example: boolean; active?: boolean; sort_order?: number; items: { item_id: string; qty: number }[]
+  featured: boolean; is_example: boolean; active?: boolean; sort_order?: number; sector_id?: string | null
+  items: { item_id: string; qty: number }[]
 }
+export type PrintMode = 'unico' | 'caixa_e_setores' | 'somente_setores'
+export interface PrintSector { id: string; name: string; sort_order: number; print_prices: boolean; active: boolean }
 export interface Zone { id: string; name: string; city: string; fee: number }
 export interface Testimonial { id: string; author: string; body: string }
 export interface GalleryPhoto { id: string; path: string }
