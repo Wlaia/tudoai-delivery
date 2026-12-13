@@ -39,9 +39,9 @@ export function Notificacoes({ valores }: { valores: Record<string, string> }) {
   }
 
   return (
-    <section aria-labelledby="titulo-notificacoes" className="mt-4 rounded-festa bg-card p-4">
+    <section aria-labelledby="titulo-notificacoes" className="mt-3 rounded-2xl border border-linha bg-card p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="titulo-notificacoes" className="text-xl font-extrabold">Notificações</h2>
+        <h2 id="titulo-notificacoes" className="text-xl font-extrabold">Lembretes</h2>
         <button
           type="button"
           disabled={salvando}
