@@ -20,9 +20,9 @@ export function WhatsAppConfig({ valores }: { valores: Record<string, string> })
   }
 
   return (
-    <section aria-labelledby="titulo-whatsapp" className="mt-8 rounded-2xl border border-linha bg-card p-4">
-      <h2 id="titulo-whatsapp" className="text-xl font-extrabold">WhatsApp automático</h2>
-      <label className="mt-2 flex min-h-[44px] items-center gap-3 font-extrabold">
+    <section aria-labelledby="titulo-whatsapp" className="rounded-2xl border border-linha bg-card p-4">
+      <h2 id="titulo-whatsapp" className="sr-only">WhatsApp automático</h2>
+      <label className="flex min-h-[44px] items-center gap-3 font-extrabold">
         <input type="checkbox" className="h-6 w-6 shrink-0 accent-laranja" checked={ligado} onChange={(e) => void gravar('whatsapp_auto', e.target.checked)} />
         Avisar clientes pelo WhatsApp
       </label>
