@@ -36,7 +36,7 @@ function Lista({ c }: { c: Catalog }) {
       <div className="sticky top-[65px] z-30 -mx-4 mt-2 border-b border-linha bg-creme/95 px-4 py-2.5 backdrop-blur sm:-mx-5 sm:px-5">
         <label className="flex min-h-[46px] items-center gap-2.5 rounded-xl border border-linha bg-card px-3.5 focus-within:border-laranja">
           <Search size={18} className="shrink-0 text-suave" aria-hidden="true" />
-          <input className="w-full bg-transparent text-base text-tinta outline-none placeholder:text-suave" type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar no cardápio…" aria-label="Buscar" />
+          <input className="w-full bg-transparent text-base text-tinta outline-none placeholder:text-suave focus-visible:outline-none" type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar no cardápio…" aria-label="Buscar" />
         </label>
         <div className="sem-barra -mx-4 mt-2 flex gap-2 overflow-x-auto px-4 py-0.5 sm:-mx-5 sm:px-5" role="group" aria-label="Categorias">
           <button type="button" aria-pressed={!cat} className={`chip${!cat ? ' chip-ativo' : ''}`} onClick={() => escolher()}>Tudo</button>
