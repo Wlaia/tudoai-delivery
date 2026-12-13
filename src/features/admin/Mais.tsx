@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Bell, Bike, DollarSign, Image, LogOut, MessageSquare, Package, Settings, Tag, Users } from 'lucide-react'
+import { Bell, Bike, DollarSign, Image, LogOut, MessageSquare, Package, Settings, Tag, Ticket, Users } from 'lucide-react'
 import { useStore } from '@/features/store/StoreContext'
 import { MESES } from '@/lib/calendar'
 import { computeFinance } from '@/lib/finance'
@@ -26,6 +26,7 @@ export function Mais() {
       <ul className="space-y-2.5">
         <li><Link className={link} to={href('/admin/clientes')}><Users size={20} className="text-laranja" /> Clientes</Link></li>
         {settings.motoboy_ativo === 'on' && <li><Link className={link} to={href('/admin/motoboys')}><Bike size={20} className="text-laranja" /> Motoboys</Link></li>}
+        {settings.descontos_ativo === 'on' && <li><Link className={link} to={href('/admin/cupons')}><Ticket size={20} className="text-laranja" /> Cupons</Link></li>}
         <li><Link className={link} to={href('/admin/taxas')}><Bike size={20} className="text-laranja" /> Taxas de entrega</Link></li>
         <li><Link className={link} to={href('/admin/pacotes')}><Package size={20} className="text-laranja" /> Combos e pacotes</Link></li>
         <li><Link className={link} to={href('/admin/categorias')}><Tag size={20} className="text-laranja" /> Categorias</Link></li>
@@ -113,29 +114,33 @@ export function Config() {
       {v('pix_key').trim() && <p className="mt-2 text-sm">A chave será usada no Pix como <b className="break-all">{normalizarChavePix(v('pix_key'))}</b></p>}
       <button className="btn mt-4 w-full" onClick={salvar}>Salvar</button>
       <p role="status" className="mt-2 font-bold">{msg}</p>
-      <UsarMotoboys ligado={r.data.motoboy_ativo === 'on'} />
+      <Liga chave="motoboy_ativo" ligado={r.data.motoboy_ativo === 'on'} titulo="Usar motoboys" rota="/admin/motoboys" atalho="Cadastrar e pagar motoboys"
+        ajuda="Ao sair para entrega, escolha quem leva e a taxa do bairro soma na conta dele." />
+      <Liga chave="descontos_ativo" ligado={r.data.descontos_ativo === 'on'} titulo="Usar descontos" rota="/admin/cupons" atalho="Criar cupons"
+        ajuda="Cupom na sacola e preço promocional nos itens (a promoção é definida no cadastro de cada item)." />
       <Notificacoes valores={r.data} />
       <Modelos />
     </>
   )
 }
 
-function UsarMotoboys({ ligado }: { ligado: boolean }) {
+/** Liga/desliga de um recurso da loja, com atalho para a tela dele. */
+function Liga({ chave, ligado, titulo, ajuda, rota, atalho }: { chave: string; ligado: boolean; titulo: string; ajuda: string; rota: string; atalho: string }) {
   const { href } = useStore()
   const [ativo, setAtivo] = useState(ligado)
   const [msg, setMsg] = useState('')
   const mudar = async (novo: boolean) => {
     setAtivo(novo); setMsg('')
-    try { await saveSetting('motoboy_ativo', novo ? 'on' : 'off'); setMsg('Salvo!') } catch { setAtivo(!novo); setMsg('Não foi possível salvar.') }
+    try { await saveSetting(chave, novo ? 'on' : 'off'); setMsg('Salvo!') } catch { setAtivo(!novo); setMsg('Não foi possível salvar.') }
   }
   return (
     <section className="mt-8 rounded-2xl border border-linha bg-card p-4">
       <label className="flex items-center gap-3 text-lg font-extrabold">
         <input type="checkbox" className="h-6 w-6 accent-laranja" checked={ativo} onChange={(e) => void mudar(e.target.checked)} />
-        Usar motoboys
+        {titulo}
       </label>
-      <p className="mt-1 text-sm text-suave">Ao sair para entrega, escolha quem leva e a taxa do bairro soma na conta dele.</p>
-      {ativo && <Link className="inline-flex min-h-[44px] items-center font-bold underline" to={href('/admin/motoboys')}>Cadastrar e pagar motoboys</Link>}
+      <p className="mt-1 text-sm text-suave">{ajuda}</p>
+      {ativo && <Link className="inline-flex min-h-[44px] items-center font-bold underline" to={href(rota)}>{atalho}</Link>}
       <p role="status" className="font-bold">{msg}</p>
     </section>
   )

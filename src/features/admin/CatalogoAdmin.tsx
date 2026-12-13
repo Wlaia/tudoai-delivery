@@ -6,9 +6,11 @@ import { Foto } from '@/components/Foto'
 import { filtrarItens, type FiltroItens } from '@/lib/filtroItens'
 import { brl } from '@/lib/format'
 import { parsePreco, prepararRegras, validarRegras } from '@/lib/opcoes'
+import { lerPromocao } from '@/lib/promocao'
 import type { Item } from '@/types'
 import { adminFriendly, deleteItem, listAllItems, listCategories, saveItem, uploadPhoto } from './adminApi'
 import { RegrasItem } from './RegrasItem'
+import { useConfig } from './useConfig'
 import { Carregando, Falha, Titulo } from './ui'
 import { useAsync } from './useAsync'
 
@@ -20,6 +22,10 @@ function Formulario({ inicial, cats, onFim }: { inicial: Partial<Item>; cats: { 
   // texto, para aceitar "4.900,00" (campo numérico devolvia vazio e gravava R$ 0,00)
   const [precoTxt, setPrecoTxt] = useState(() => (inicial.price ? Number(inicial.price).toLocaleString('pt-BR', { minimumFractionDigits: 2 }) : ''))
   const [ocupado, setOcupado] = useState(false)
+  const { settings } = useConfig()
+  const [promoTxt, setPromoTxt] = useState(() => (inicial.promo_price != null ? Number(inicial.promo_price).toLocaleString('pt-BR', { minimumFractionDigits: 2 }) : ''))
+  const [pctTxt, setPctTxt] = useState(() => (inicial.promo_percent ? String(inicial.promo_percent).replace('.', ',') : ''))
+  const comDescontos = settings.descontos_ativo === 'on'
   const set = <K extends keyof Item>(k: K, v: Item[K]) => setI((s) => ({ ...s, [k]: v }))
 
   const enviar = async (e: FormEvent) => {
@@ -29,11 +35,14 @@ function Formulario({ inicial, cats, onFim }: { inicial: Partial<Item>; cats: { 
     if (preco === null) return setMsg('Preço inválido. Exemplo: 4.900,00')
     const regra = validarRegras(i)
     if (regra) return setMsg(regra)
+    // com os descontos desligados a promoção guardada fica como está
+    const promo = comDescontos ? lerPromocao(i.price_mode ?? 'fixo', preco, promoTxt, pctTxt, i.promo_until ?? '') : {}
+    if (typeof promo === 'string') return setMsg(promo)
     setOcupado(true); setMsg('')
     try {
       const { includesTxt, ...resto } = i
       await saveItem({ ...prepararRegras({ ...resto, price: preco }), name: i.name.trim(), stock: Number(i.stock ?? 1),
-        includes: (includesTxt ?? '').split('\n').map((x) => x.trim()).filter(Boolean), is_example: false })
+        includes: (includesTxt ?? '').split('\n').map((x) => x.trim()).filter(Boolean), is_example: false, ...promo })
       onFim(true)
     } catch (err) { setMsg(adminFriendly(err)) } finally { setOcupado(false) }
   }
@@ -64,6 +73,15 @@ function Formulario({ inicial, cats, onFim }: { inicial: Partial<Item>; cats: { 
       </div>
       <p className="text-xs text-suave">Estoque diário disponível para venda.</p>
       <RegrasItem valor={i} onChange={(patch) => setI((s) => ({ ...s, ...patch }))} />
+      {comDescontos && (
+        <fieldset className="grid grid-cols-2 gap-3 rounded-2xl border border-linha p-3">
+          <legend className="px-1 font-bold">Promoção (opcional)</legend>
+          {(i.price_mode ?? 'fixo') === 'fixo'
+            ? <label className="block font-bold">Preço promocional<input inputMode="decimal" placeholder="0,00" className="campo" value={promoTxt} onChange={(e) => setPromoTxt(e.target.value)} /></label>
+            : <label className="block font-bold">% de desconto<input inputMode="decimal" placeholder="10" className="campo" value={pctTxt} onChange={(e) => setPctTxt(e.target.value)} /></label>}
+          <label className="block font-bold">Até<input type="date" className="campo" value={i.promo_until ?? ''} onChange={(e) => set('promo_until', e.target.value)} /></label>
+        </fieldset>
+      )}
       {(i.price_mode ?? 'fixo') === 'fixo' && <label className="flex min-h-[44px] items-center gap-3 font-bold"><input type="checkbox" className="h-6 w-6" checked={!!i.price_from} onChange={(e) => set('price_from', e.target.checked)} /> Mostrar "a partir de"</label>}
       <label className="flex min-h-[44px] items-center gap-3 font-bold"><input type="checkbox" className="h-6 w-6" checked={i.active !== false} onChange={(e) => set('active', e.target.checked)} /> Ativo no site</label>
       <label className="flex min-h-[44px] items-center gap-3 font-bold"><input type="checkbox" className="h-6 w-6" checked={!!i.featured} onChange={(e) => set('featured', e.target.checked)} /> Destacar na página inicial</label>

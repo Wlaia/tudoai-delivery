@@ -13,6 +13,7 @@ export interface Item {
   id: string; category_id: string; name: string; short_description: string; description: string
   includes: string[]; price: number; price_from: boolean; stock: number; photos: string[]; is_example: boolean
   active: boolean; sort_order: number; featured?: boolean; old_price?: number | null
+  promo_price?: number | null; promo_percent?: number | null; promo_until?: string | null
 }
 export interface Pkg {
   id: string; name: string; description: string; price: number; photo: string | null
@@ -33,6 +34,7 @@ export interface BookingView {
   total: number; delivery_fee: number; deposit_amount: number; deposit_paid: boolean
   payment_method?: PaymentMethod; change_for?: number | null; delivery_eta?: string | null
   decline_reason: string | null; customer_name: string; pix_key: string | null
+  discount?: number; coupon_code?: string | null
   pix_name?: string | null; pix_city?: string | null; txid?: string | null
   items: { name: string; qty: number; unit_price: number; details?: string }[]
 }

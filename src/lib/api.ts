@@ -1,6 +1,8 @@
 import { supabase } from './supabase'
 import { demoCatalog } from './demoData'
 import { comLimite } from './limite'
+import { todayISO } from './format'
+import { aplicarPromocao } from './promocao'
 import type { BookingInput, BookingView, Catalog, Item, Pkg } from '@/types'
 
 export const isDemo = !supabase
@@ -24,14 +26,18 @@ export async function loadCatalog(storeId?: string): Promise<Catalog> {
   ])
   const categorias = must(cats) as Catalog['categories']
   const visiveis = new Set(categorias.map((c) => c.id)) // categoria oculta some do site (RLS) e leva os itens junto
+  const settings: Record<string, string> = Object.fromEntries(must(sets).map((s: { key: string; value: string }) => [s.key, s.value]))
+  const hoje = todayISO()
+  const vitrine = (i: Item) => aplicarPromocao({ ...i, price: Number(i.price), promo_price: i.promo_price == null ? null : Number(i.promo_price),
+    promo_percent: i.promo_percent == null ? null : Number(i.promo_percent) }, settings.descontos_ativo === 'on', hoje)
   return {
     categories: categorias,
-    items: must(items).filter((i: Item) => visiveis.has(i.category_id)).map((i: Item) => ({ ...i, price: Number(i.price) })),
+    items: must(items).filter((i: Item) => visiveis.has(i.category_id)).map(vitrine),
     packages: must(pkgs).map((p: Pkg & { package_items: Pkg['items'] }) => ({ ...p, price: Number(p.price), items: p.package_items })),
     zones: must(zones).map((z) => ({ ...z, fee: Number(z.fee) })),
     testimonials: must(tests),
     gallery: must(fotos),
-    settings: Object.fromEntries(must(sets).map((s: { key: string; value: string }) => [s.key, s.value])),
+    settings,
   }
 }
 
@@ -43,6 +49,8 @@ export async function loadAvailability(date: string, catalog: Catalog, storeId?:
 }
 
 const ERROS: Record<string, string> = {
+  cupom_invalido: 'Esse cupom não existe ou não está mais valendo.', cupom_minimo: 'O pedido ainda não atingiu o mínimo deste cupom.',
+  cupom_esgotado: 'Esse cupom já atingiu o limite de usos.', cupom_usado: 'Esse cupom vale uma vez por cliente e já foi usado.',
   nome_invalido: 'Informe seu nome.', whatsapp_invalido: 'WhatsApp inválido. Use DDD + número.',
   data_invalida: 'Escolha uma data válida.', endereco_invalido: 'Informe o endereço de entrega ou o bairro.',
   pedido_vazio: 'Seu pedido está vazio.', bairro_invalido: 'Bairro/cidade inválido.',
@@ -64,8 +72,15 @@ export const friendlyError = (e: unknown) => {
   return key ? ERROS[key] : `Não foi possível enviar agora. Tente novamente ou chame no WhatsApp. (código: ${m.slice(0, 60)})`
 }
 
+/** Prévia do desconto na sacola. O valor que vale é o que o banco calcular no pedido. */
+export async function simularCupom(storeId: string, codigo: string, itens: number): Promise<{ codigo: string; desconto: number }> {
+  if (!supabase) throw new Error('cupom_invalido')
+  const r = must(await supabase.rpc('simular_cupom', { p_store: storeId, p_code: codigo, p_itens: itens })) as { codigo: string; desconto: number }
+  return { codigo: r.codigo, desconto: Number(r.desconto) }
+}
+
 export async function createBooking(b: BookingInput & {
-  storeId?: string; pin?: string; savePin?: boolean; session?: string; rawAddress?: string; rawNumero?: string; rawRef?: string
+  coupon?: string; storeId?: string; pin?: string; savePin?: boolean; session?: string; rawAddress?: string; rawNumero?: string; rawRef?: string
 }): Promise<string> {
   const items = b.lines.map((l) => (l.kind === 'item' ? { item_id: l.id, qty: l.qty, ...l.sel } : { package_id: l.id, qty: l.qty }))
   if (!supabase) { // modo demonstração: guarda só neste navegador
@@ -94,6 +109,7 @@ export async function createBooking(b: BookingInput & {
       ...(b.pin ? { p_pin: b.pin } : {}),
       ...(b.savePin ? { p_save_pin: true } : {}),
       ...(b.session ? { p_session: b.session } : {}),
+      ...(b.coupon ? { p_coupon: b.coupon } : {}),
       ...(b.rawAddress ? { p_raw_address: b.rawAddress } : {}),
       ...(b.rawNumero ? { p_raw_numero: b.rawNumero } : {}),
       ...(b.rawRef ? { p_raw_ref: b.rawRef } : {}),
@@ -110,7 +126,7 @@ export async function loadBooking(token: string): Promise<BookingView | null> {
     return raw ? JSON.parse(raw) : null
   }
   const v = must(await supabase.rpc('get_booking_by_token', { p_token: token })) as BookingView | null
-  return v ? { ...v, total: Number(v.total), delivery_fee: Number(v.delivery_fee), deposit_amount: Number(v.deposit_amount) } : null
+  return v ? { ...v, total: Number(v.total), delivery_fee: Number(v.delivery_fee), deposit_amount: Number(v.deposit_amount), discount: Number(v.discount ?? 0) } : null
 }
 
 export function photoUrl(path: string | null | undefined): string | null {

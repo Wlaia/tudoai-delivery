@@ -47,6 +47,7 @@ export function PedidoAdmin() {
       <section className="mt-4 rounded-2xl border border-linha bg-card p-4">
         <h2 className="text-lg font-extrabold">Itens e valores</h2>
         <ul className="mt-2 space-y-1">{b.booking_items.map((i, n) => <li key={n} className="flex justify-between"><span>{i.qty}× {i.name}{i.details && <span className="block text-sm text-suave">{i.details}</span>}</span><span>{brl(i.unit_price * i.qty)}</span></li>)}</ul>
+        {!!b.discount && <p className="mt-2 flex justify-between font-bold"><span>Cupom {b.coupon_code}</span><span>− {brl(b.discount)}</span></p>}
         <p className="mt-2 flex justify-between"><span>Taxa de entrega</span><span>{b.delivery_fee > 0 ? brl(b.delivery_fee) : 'Grátis'}</span></p>
         <p className="flex justify-between"><span>Pagamento</span><span className="font-bold">{formatPagamento(b.payment_method, b.change_for)}</span></p>
         <p className="flex justify-between text-lg font-extrabold"><span>Total</span><span>{brl(b.total)}</span></p>
