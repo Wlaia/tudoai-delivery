@@ -33,14 +33,14 @@ h2, h3 { @apply font-titulo; }
 ::selection { background: rgb(var(--amarelo)); color: #16130f; }
 :focus-visible { outline: 3px solid rgb(var(--vermelho)); outline-offset: 2px; }
 
-/* Botoes em pilula (Manual v1.0): vermelho acao principal, contorno secundaria, verde so WhatsApp. */
+/* Botoes: vermelho acao principal, contorno secundaria, verde so WhatsApp. Raios em tailwind.config.js. */
 .btn { @apply inline-flex min-h-[42px] items-center justify-center rounded-full bg-laranja px-5 text-sm font-extrabold text-white transition hover:bg-coral active:scale-95; }
 .btn-contorno { @apply inline-flex min-h-[42px] items-center justify-center rounded-full border-2 border-linha bg-card px-5 text-sm font-extrabold text-tinta transition hover:border-tinta active:scale-95; }
 .btn-claro { @apply bg-amarelo text-[#16130f] hover:brightness-95; }
 .btn-verde { @apply inline-flex min-h-[52px] w-full items-center justify-center rounded-full bg-whats px-6 font-extrabold text-white transition hover:brightness-110 active:scale-95; }
 
-/* Cartao: branco sobre fundo claro, raio bem arredondado. */
-.card-festa { @apply overflow-hidden rounded-2xl border border-linha/80 bg-card shadow-sm transition hover:-translate-y-0.5 hover:shadow-md; }
+/* Cartao: branco sobre fundo claro, separado pela linha (sem sombra parada). */
+.card-festa { @apply overflow-hidden rounded-2xl border border-linha bg-card transition hover:shadow-md; }
 .campo { @apply mt-1 min-h-[44px] w-full rounded-xl border border-linha bg-card px-3.5 py-2 text-tinta placeholder:text-suave; }
 .campo:focus-visible { border-color: rgb(var(--vermelho)); }
 
@@ -51,8 +51,10 @@ h2, h3 { @apply font-titulo; }
 .selo-oferta { @apply inline-block rotate-[-1.5deg] rounded-full bg-laranja px-3 py-1 font-estreita text-xs font-bold uppercase tracking-wide text-white; }
 .logo-quadrado { @apply flex h-[42px] w-[42px] shrink-0 rotate-[-4deg] items-center justify-center rounded-[12px_12px_12px_3px] bg-laranja text-white; }
 
-/* Pilulas de categoria e segmentos entrega/retirada. */
+/* Chips de categoria e segmentos entrega/retirada. */
 .chip { @apply inline-flex min-h-[38px] shrink-0 items-center rounded-full border border-linha bg-card px-4 py-1.5 text-sm font-bold text-tinta transition hover:border-laranja; }
+.sem-barra { scrollbar-width: none; }
+.sem-barra::-webkit-scrollbar { display: none; }
 .chip-ativo { @apply border-laranja bg-laranja text-white hover:border-laranja; }
 .segmento { @apply flex rounded-full border border-linha bg-black/5 p-1 dark:bg-white/10; }
 .segmento button { @apply flex-1 rounded-full px-4 py-2 text-sm font-bold text-suave transition; }

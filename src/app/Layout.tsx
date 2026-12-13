@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { Menu, Moon, ShoppingBag, Sun } from 'lucide-react'
+import { ClipboardList, Home, Menu, Moon, Package, ShoppingBag, Sun, UtensilsCrossed, X } from 'lucide-react'
 import { Credito } from '@/components/Credito'
 import { Logo } from '@/components/Logo'
 import { isDemo, loadBooking } from '@/lib/api'
@@ -13,10 +13,10 @@ import { useStore } from '@/features/store/StoreContext'
 import { lojaAberta, rotuloHorario, useAgora } from '@/lib/horario'
 
 const nav = [
-  { to: '/', label: 'Início', end: true },
-  { to: '/catalogo', label: 'Catálogo' },
-  { to: '/pacotes', label: 'Pacotes' },
-  { to: '/meus-pedidos', label: 'Meus pedidos' },
+  { to: '/', label: 'Início', icone: Home },
+  { to: '/catalogo', label: 'Catálogo', icone: UtensilsCrossed },
+  { to: '/pacotes', label: 'Pacotes', icone: Package },
+  { to: '/meus-pedidos', label: 'Meus pedidos', icone: ClipboardList },
 ]
 
 export function Layout() {
@@ -82,46 +82,44 @@ export function Layout() {
   return (
     <>
       {isDemo && <p className="border-b border-linha bg-card px-3 py-1 text-center text-xs font-medium text-suave">Modo demonstração — dados de exemplo</p>}
-      <header className="sticky top-0 z-40 border-b border-tinta/10 bg-creme/95 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-2.5">
-          <div className="flex items-center gap-3">
-            <Link to={href('/')} aria-label={`${store?.name ?? 'TudoAi Delivery'} — voltar para o início`}>
-              <Logo />
-            </Link>
-            {horas && (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-linha bg-card px-2.5 py-1 font-estreita text-xs font-bold uppercase tracking-wide">
+      <header className="sticky top-0 z-40 border-b border-linha bg-creme/95 backdrop-blur">
+        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-2 pl-4 pr-2 sm:pr-4">
+          <Link to={href('/')} aria-label={`${store?.name ?? 'TudoAi Delivery'} — voltar para o início`} aria-describedby={horas ? 'status-loja' : undefined} className="shrink-0">
+            <Logo sub={horas ? (
+              <span id="status-loja" className="mt-1 flex items-center gap-1.5 whitespace-nowrap font-estreita text-[11px] font-bold uppercase tracking-wide">
                 <span className={`h-2 w-2 rounded-full ${abertoAgora ? 'bg-verde' : 'bg-laranja'}`} aria-hidden="true" />
                 <span>{abertoAgora ? 'Aberto agora' : 'Fechado'}</span>
-                {rotulo && <span className="hidden font-normal text-suave md:inline">· {rotulo}</span>}
+                {rotulo && <span className="hidden font-medium text-suave min-[400px]:inline">· {rotulo}</span>}
               </span>
-            )}
-          </div>
-          <div ref={caixa} className="flex items-center gap-2">
-            <nav aria-label="Principal" className="hidden items-center gap-1 sm:flex">
+            ) : undefined} />
+          </Link>
+          <div ref={caixa} className="flex items-center gap-1 sm:gap-2">
+            <nav aria-label="Principal" className="hidden items-center gap-1 md:flex">
               {nav.map((n) => (
-                <NavLink key={n.to} to={href(n.to)} end={n.to === '/'} className={({ isActive }) => `flex min-h-[44px] items-center rounded-full px-4 text-base font-bold${isActive ? ' bg-amarelo text-[#16130f]' : ''}`}>
+                <NavLink key={n.to} to={href(n.to)} end={n.to === '/'} className={({ isActive }) => `flex min-h-[44px] items-center whitespace-nowrap rounded-xl px-3 text-sm font-bold lg:px-4 lg:text-base${isActive ? ' bg-amarelo text-[#16130f]' : ''}`}>
                   {n.label}
                 </NavLink>
               ))}
             </nav>
-            <button type="button" onClick={alternarTema} aria-label={escuro ? 'Usar tema claro' : 'Usar tema escuro'} className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-linha bg-card text-tinta">
-              {escuro ? <Sun size={20} strokeWidth={2.2} aria-hidden="true" /> : <Moon size={20} strokeWidth={2.2} aria-hidden="true" />}
+            <button type="button" onClick={alternarTema} aria-label={escuro ? 'Usar tema claro' : 'Usar tema escuro'} className="flex h-11 w-11 items-center justify-center rounded-xl text-tinta hover:bg-card">
+              {escuro ? <Sun size={22} strokeWidth={2} aria-hidden="true" /> : <Moon size={22} strokeWidth={2} aria-hidden="true" />}
             </button>
-            <Link to={href('/carrinho')} aria-label={`Meu pedido, ${count} itens`} className="relative flex min-h-[48px] min-w-[48px] items-center justify-center gap-1 rounded-full bg-laranja px-3 font-bold text-white">
+            <Link to={href('/carrinho')} aria-label={`Meu pedido, ${count} itens`} className="relative flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-xl bg-laranja px-2.5 font-extrabold text-white">
               <ShoppingBag size={20} strokeWidth={2.2} aria-hidden="true" />
               {count > 0 && <span>{count}</span>}
             </Link>
-            <button type="button" aria-label="Abrir menu" aria-expanded={aberto} aria-controls="menu-topo" onClick={() => setAberto((v) => !v)} className="flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-laranja bg-card text-laranja sm:hidden">
-              <Menu size={22} strokeWidth={2.5} aria-hidden="true" />
+            <button type="button" aria-label="Abrir menu" aria-expanded={aberto} aria-controls="menu-topo" onClick={() => setAberto((v) => !v)} className="flex h-11 w-11 items-center justify-center rounded-xl text-tinta hover:bg-card md:hidden">
+              {aberto ? <X size={24} strokeWidth={2.2} aria-hidden="true" /> : <Menu size={24} strokeWidth={2.2} aria-hidden="true" />}
             </button>
             {aberto && (
-              <div id="menu-topo" className="absolute left-0 right-0 top-full z-50 border-b border-tinta/10 bg-creme py-2 shadow-lg sm:hidden">
+              <div id="menu-topo" className="absolute left-0 right-0 top-full z-50 border-b border-linha bg-card p-2 shadow-lg md:hidden">
                 {nav.map((n) => (
-                  <NavLink key={n.to} to={href(n.to)} end={n.to === '/'} className={({ isActive }) => `flex min-h-[52px] items-center px-5 text-lg font-extrabold${isActive ? ' bg-amarelo text-[#16130f]' : ''}`}>
+                  <NavLink key={n.to} to={href(n.to)} end={n.to === '/'} className={({ isActive }) => `flex min-h-[52px] items-center gap-3 rounded-xl px-3 text-base font-extrabold${isActive ? ' bg-amarelo text-[#16130f]' : ''}`}>
+                    <n.icone size={20} strokeWidth={2.2} aria-hidden="true" />
                     {n.label}
                   </NavLink>
                 ))}
-                <a href={waLink(wa, 'Olá! Vim pelo site.')} className="mx-5 mt-2 flex min-h-[48px] items-center justify-center rounded-full bg-laranja font-bold text-white">
+                <a href={waLink(wa, 'Olá! Vim pelo site.')} className="btn mt-2 flex min-h-[48px] w-full">
                   Falar no WhatsApp
                 </a>
               </div>
