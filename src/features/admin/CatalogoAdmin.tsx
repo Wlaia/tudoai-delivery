@@ -14,7 +14,7 @@ import { useConfig } from './useConfig'
 import { Carregando, Falha, Titulo } from './ui'
 import { useAsync } from './useAsync'
 
-const VAZIO: Partial<Item> = { name: '', short_description: '', description: '', includes: [], price: 0, price_from: false, stock: 1, photos: [] }
+const VAZIO: Partial<Item> = { name: '', short_description: '', description: '', includes: [], price: 0, price_from: false, stock: 50, photos: [] }
 
 function Formulario({ inicial, cats, setores, onFim }: { inicial: Partial<Item>; cats: { id: string; name: string }[]; setores: PrintSector[]; onFim: (salvou: boolean) => void }) {
   const [i, setI] = useState<Partial<Item> & { includesTxt?: string }>({ ...inicial, category_id: inicial.category_id ?? cats[0]?.id, includesTxt: (inicial.includes ?? []).join('\n') })
@@ -41,7 +41,7 @@ function Formulario({ inicial, cats, setores, onFim }: { inicial: Partial<Item>;
     setOcupado(true); setMsg('')
     try {
       const { includesTxt, ...resto } = i
-      await saveItem({ ...prepararRegras({ ...resto, price: preco }), name: i.name.trim(), stock: Number(i.stock ?? 1),
+      await saveItem({ ...prepararRegras({ ...resto, price: preco }), name: i.name.trim(), stock: Number(i.stock ?? 50),
         includes: (includesTxt ?? '').split('\n').map((x) => x.trim()).filter(Boolean), is_example: false, ...promo })
       onFim(true)
     } catch (err) { setMsg(adminFriendly(err)) } finally { setOcupado(false) }
@@ -76,7 +76,7 @@ function Formulario({ inicial, cats, setores, onFim }: { inicial: Partial<Item>;
       <div><label htmlFor="f-inc" className="block font-bold">Acompanhamentos / embalagem (opcional, um por linha)</label><textarea id="f-inc" rows={3} className="campo" value={i.includesTxt} onChange={(e) => setI((s) => ({ ...s, includesTxt: e.target.value }))} /></div>
       <div className="grid grid-cols-2 gap-3">
         {(i.price_mode ?? 'fixo') === 'fixo' && <div><label htmlFor="f-preco" className="block font-bold">Preço (R$)</label><input id="f-preco" inputMode="decimal" placeholder="0,00" className="campo" value={precoTxt} onChange={(e) => setPrecoTxt(e.target.value)} /></div>}
-        <div><label htmlFor="f-estoque" className="block font-bold">Estoque (por dia)</label><input id="f-estoque" type="number" min="0" inputMode="numeric" className="campo" value={i.stock ?? 1} onChange={(e) => set('stock', e.target.value as unknown as number)} /></div>
+        <div><label htmlFor="f-estoque" className="block font-bold">Máximo em preparo ao mesmo tempo</label><input id="f-estoque" type="number" min="0" inputMode="numeric" className="campo" value={i.stock ?? 50} onChange={(e) => set('stock', e.target.value as unknown as number)} /></div>
       </div>
       <p className="text-xs text-suave">Estoque diário disponível para venda.</p>
       <RegrasItem valor={i} onChange={(patch) => setI((s) => ({ ...s, ...patch }))} />

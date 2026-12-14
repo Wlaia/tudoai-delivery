@@ -135,6 +135,8 @@ Para ver o que não saiu: `select * from whatsapp_outbox where status <> 'enviad
 - Loja fechada não recebe pedido (conferido no banco, horário de Brasília). O horário de cada loja fica em **Mais → Configurações**; o padrão é 10h às 23h.
 - PIN novo tem 6 números e recusa os óbvios. O aparelho guarda só uma chave de sessão (90 dias sem uso vencem), nunca o PIN.
 - PIN do cliente com limite: a cada 5 erros a conta bloqueia (15 minutos, depois 1 hora, depois 24 horas). Para liberar um cliente antes, no SQL Editor: `update customers set pin_fails = 0, pin_locked_until = null where whatsapp = 'DDD+NUMERO';`
+- Limite de pedidos do público: 8 a cada 10 minutos e 20 por dia por WhatsApp, 100 a cada 10 minutos por loja, 60 linhas por pedido e 20 envios por minuto por aparelho (nginx). A loja logada não é limitada.
+- Uma loja não bloqueia data nem usa produto, categoria, bairro ou cliente de outra. `slug`, domínio e `active` da loja só mudam pelo SQL Editor.
 - Campo-isca anti-robô no formulário; HTML sem conteúdo digitado pelo cliente injetado.
 
 ## Estrutura
