@@ -49,6 +49,9 @@ export async function loadAvailability(date: string, catalog: Catalog, storeId?:
 }
 
 const ERROS: Record<string, string> = {
+  muitos_pedidos: 'Muitos pedidos seguidos. Aguarde alguns minutos ou chame a loja no WhatsApp.',
+  http_429: 'Muitos pedidos seguidos. Aguarde alguns minutos ou chame a loja no WhatsApp.',
+  pedido_grande: 'Seu pedido tem itens demais de uma vez. Divida em dois pedidos.',
   cupom_invalido: 'Esse cupom não existe ou não está mais valendo.', cupom_minimo: 'O pedido ainda não atingiu o mínimo deste cupom.',
   cupom_esgotado: 'Esse cupom já atingiu o limite de usos.', cupom_usado: 'Esse cupom vale uma vez por cliente e já foi usado.',
   nome_invalido: 'Informe seu nome.', whatsapp_invalido: 'WhatsApp inválido. Use DDD + número.',

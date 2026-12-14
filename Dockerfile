@@ -12,5 +12,8 @@ RUN npm run build
 # Servidor estático
 FROM nginx:1.27-alpine
 COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY cabecalhos.conf /etc/nginx/cabecalhos.conf
 COPY --from=build /app/dist /usr/share/nginx/html
+# configuração com erro quebra o build, e o site no ar continua o antigo
+RUN nginx -t
 EXPOSE 80
