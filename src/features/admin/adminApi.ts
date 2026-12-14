@@ -89,7 +89,7 @@ export async function uploadPhoto(file: File): Promise<string> {
 export const listSettings = async (): Promise<Record<string, string>> =>
   Object.fromEntries(must(await eqStore(db().from('settings').select('key,value'))).map((s: { key: string; value: string }) => [s.key, s.value]))
 // o site do cliente precisa ler o horário: sem is_public a chave nova nasceria escondida
-const PUBLICAS = ['opens_at', 'closes_at', 'descontos_ativo', 'whatsapp_auto']
+const PUBLICAS = ['opens_at', 'closes_at', 'descontos_ativo', 'whatsapp_auto', 'logo']
 export const saveSetting = async (key: string, value: string) => must(await db().from('settings').upsert({ store_id: sid(), key, value, ...(PUBLICAS.includes(key) ? { is_public: true } : {}) }).select('key'))
 export const listTemplates = async (): Promise<Record<string, string>> =>
   Object.fromEntries(must(await eqStore(db().from('message_templates').select('key,body'))).map((s: { key: string; body: string }) => [s.key, s.body]))

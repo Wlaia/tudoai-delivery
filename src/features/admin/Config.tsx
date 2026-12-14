@@ -7,6 +7,7 @@ import { MODELOS_PADRAO } from '@/lib/messages'
 import { normalizarChavePix } from '@/lib/pix'
 import { ativarAvisos, avisosAtivos, desativarAvisos, pushDisponivel } from '@/lib/push'
 import { listSettings, listTemplates, saveSetting, saveTemplate, TITULOS_MODELO } from './adminApi'
+import { LogoDaLoja } from './LogoDaLoja'
 import { Notificacoes } from './Notificacoes'
 import { WhatsAppConfig } from './WhatsAppConfig'
 import { Carregando, Falha, Titulo } from './ui'
@@ -87,7 +88,7 @@ export function Config() {
         </ul>
       )}
       {/* a chave reinicia o formulário ao trocar de assunto */}
-      {secao === 'loja' && <Formulario key="loja" campos={CAMPOS_LOJA} valores={v} />}
+      {secao === 'loja' && <><LogoDaLoja atual={v.logo} /><Formulario key="loja" campos={CAMPOS_LOJA} valores={v} /></>}
       {secao === 'horarios' && <Formulario key="horarios" campos={CAMPOS_HORARIO} valores={v} nota="Fora do horário o site não aceita pedidos." />}
       {secao === 'pagamento' && <Formulario key="pagamento" campos={CAMPOS_PIX} valores={v} />}
       {secao === 'whatsapp' && <WhatsAppConfig valores={v} />}

@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { ClipboardList, Home, Menu, Moon, Package, ShoppingBag, Sun, UtensilsCrossed, X } from 'lucide-react'
 import { Credito } from '@/components/Credito'
 import { Logo } from '@/components/Logo'
-import { isDemo, loadBooking } from '@/lib/api'
+import { isDemo, loadBooking, photoUrl } from '@/lib/api'
 import { brl, waLink } from '@/lib/format'
 import { esquecerPedido, listarPedidos } from '@/lib/meusPedidos'
 import { faltaParaFreteGratis, temFreteGratis } from '@/lib/pricing'
@@ -63,6 +63,9 @@ export function Layout() {
   const insta = state.status === 'ok' ? state.catalog.settings.instagram : 'tudoai'
   const agora = useAgora()
   const horas = state.status === 'ok' ? state.catalog.settings : null
+  const logo = photoUrl(horas?.logo)
+  // loja com marca própria aparece com o nome dela; a loja padrão sem logo continua TUDO AÍ
+  const nomeLoja = store && (logo || store.slug !== 'tudoai') ? horas?.company_name || store.name : undefined
   const abertoAgora = lojaAberta(horas?.opens_at, horas?.closes_at, agora)
   const rotulo = rotuloHorario(horas?.opens_at, horas?.closes_at)
   const subtotal = lines.reduce((soma, linha) => soma + linha.price * linha.qty, 0)
@@ -84,8 +87,8 @@ export function Layout() {
       {isDemo && <p className="border-b border-linha bg-card px-3 py-1 text-center text-xs font-medium text-suave">Modo demonstração — dados de exemplo</p>}
       <header className="sticky top-0 z-40 border-b border-linha bg-creme/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-2 pl-4 pr-2 sm:pr-4">
-          <Link to={href('/')} aria-label={`${store?.name ?? 'TudoAi Delivery'} — voltar para o início`} aria-describedby={horas ? 'status-loja' : undefined} className="shrink-0">
-            <Logo sub={horas ? (
+          <Link to={href('/')} aria-label={`${nomeLoja ?? store?.name ?? 'TudoAi Delivery'} — voltar para o início`} aria-describedby={horas ? 'status-loja' : undefined} className="min-w-0 shrink">
+            <Logo nome={nomeLoja} imagem={logo} sub={horas ? (
               <span id="status-loja" className="mt-1 flex items-center gap-1.5 whitespace-nowrap font-estreita text-[11px] font-bold uppercase tracking-wide">
                 <span className={`h-2 w-2 rounded-full ${abertoAgora ? 'bg-verde' : 'bg-laranja'}`} aria-hidden="true" />
                 <span>{abertoAgora ? 'Aberto agora' : 'Fechado'}</span>
